@@ -9,20 +9,31 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/targets.dart';
 import '../main.dart';
+import '../platform/notifications.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart';
+import 'exercises.dart' show showExerciseDetail;
 import 'finish.dart';
 import 'shell.dart';
+import 'swap_sheet.dart';
 
-/// Lives outside the widget so minimizing keeps the current exercise and the
-/// rest countdown (an end time, not a ticking counter).
+/// Lives outside the widget so minimizing keeps the current exercise, the
+/// rest countdown (an end time, not a ticking counter), a running hold and the
+/// next-set draft.
 class _Session {
   String? workoutId;
   int? index;
   DateTime? restEnd;
   int restTotal = 0;
   bool buzzed = false;
+
+  /// Start of the current hold (3 s get-ready first).
+  DateTime? holdStart;
+
+  /// Draft of the next set and the exercise it belongs to.
+  WorkoutExercise? draftFor;
+  LoggedSet? draft;
 }
 
 final _s = _Session();
@@ -33,9 +44,64 @@ _Session _sessionFor(Workout w) {
       ..workoutId = w.id
       ..index = null
       ..restEnd = null
-      ..buzzed = false;
+      ..buzzed = false
+      ..holdStart = null
+      ..draftFor = null
+      ..draft = null;
   }
   return _s;
+}
+
+/// Sets or clears the rest countdown and keeps the background alert in step.
+void _setRest(AppState st, _Session s, DateTime? end, {int? total}) {
+  s
+    ..restEnd = end
+    ..buzzed = false;
+  if (total != null) s.restTotal = total;
+  end == null ? reminderSync.cancelRest() : reminderSync.scheduleRest(end, st.restAlert);
+}
+
+/// In-app rest-over alert; called by every visible workout ticker (screen,
+/// Resume bar, Resume card) so it also fires while minimized.
+void checkRestAlert(AppState st, Workout w) {
+  final s = _sessionFor(w);
+  final end = s.restEnd;
+  if (end == null || s.buzzed || DateTime.now().isBefore(end)) return;
+  s.buzzed = true;
+  // Back from the background long after: the notification already did the job.
+  if (DateTime.now().difference(end).inSeconds > 5) return;
+  final a = st.restAlert;
+  if (a != 'sound') HapticFeedback.heavyImpact();
+  if (a != 'vibrate') SystemSound.play(SystemSoundType.alert);
+}
+
+/// Next set's values: the last logged set of [e] (what they are lifting),
+/// else today's target.
+LoggedSet nextDraft(AppState st, WorkoutExercise e) {
+  final last = e.logged.lastOrNull;
+  if (last != null) {
+    return LoggedSet(weight: last.weight, reps: last.reps, seconds: last.seconds, distanceKm: last.distanceKm);
+  }
+  final t = st.activeTarget(e);
+  return LoggedSet(weight: t.weight, reps: t.reps, seconds: t.seconds);
+}
+
+int _indexOf(Workout w) {
+  final s = _sessionFor(w);
+  if (s.index != null && s.index! < w.exercises.length) return s.index!;
+  final first = w.exercises.indexWhere((e) => !_done(e));
+  return s.index = first < 0 ? w.exercises.length - 1 : first;
+}
+
+/// Resume card line: "12:40 · 1 of 5 exercises · resting 0:45".
+String resumeMeta(Workout w) {
+  final now = DateTime.now();
+  final end = _sessionFor(w).restEnd;
+  return [
+    _clock(now.difference(w.startedAt)),
+    if (w.exercises.isNotEmpty) '${_indexOf(w) + 1} of ${w.exercises.length} exercises',
+    if (end != null && end.isAfter(now)) 'resting ${_clock(end.difference(now) + const Duration(milliseconds: 999))}',
+  ].join(' · ');
 }
 
 bool _done(WorkoutExercise e) => e.skipped || e.logged.length >= e.planned;
@@ -62,18 +128,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Timer? _tick;
   LoggedSet? _editing;
 
-  // Draft of the next set, reset to the target when the exercise changes.
-  int? _draftFor;
-  LoggedSet _draft = LoggedSet();
-
-  // Hold: start time of the current hold (3 s get-ready first).
-  DateTime? _holdStart;
+  // Both live in the session so they survive Minimize.
+  LoggedSet get _draft => _s.draft ?? LoggedSet();
+  DateTime? get _holdStart => _s.holdStart;
+  set _holdStart(DateTime? v) => _s.holdStart = v;
 
   @override
   void initState() {
     super.initState();
     // The web build is a preview only; its wakelock loader throws uncaught JS errors.
-    if (!kIsWeb) WakelockPlus.enable().catchError((_) {});
+    if (!kIsWeb) {
+      if (AppScope.read(context).keepScreenOn) WakelockPlus.enable().catchError((_) {});
+    }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybePickFirst());
   }
@@ -90,12 +156,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final st = AppScope.read(context);
     final w = st.active;
     if (w == null) return;
-    final s = _sessionFor(w);
-    if (s.restEnd != null && !s.buzzed && !DateTime.now().isBefore(s.restEnd!)) {
-      s.buzzed = true;
-      HapticFeedback.heavyImpact();
-    }
-    if (_holdStart != null) {
+    checkRestAlert(st, w);
+    if (_holdStart != null && w.exercises.isNotEmpty) {
       final e = w.exercises[_index(w)];
       final held = DateTime.now().difference(_holdStart!).inSeconds - 3;
       if (held >= (_draft.seconds ?? 0)) _logHold(st, e, _draft.seconds ?? 0);
@@ -116,12 +178,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
   }
 
-  int _index(Workout w) {
-    final s = _sessionFor(w);
-    if (s.index != null && s.index! < w.exercises.length) return s.index!;
-    final first = w.exercises.indexWhere((e) => !_done(e));
-    return s.index = first < 0 ? w.exercises.length - 1 : first;
-  }
+  int _index(Workout w) => _indexOf(w);
 
   void _jump(int i) => setState(() {
     _s.index = i;
@@ -129,13 +186,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _holdStart = null;
   });
 
-  LoggedSet _draftOf(AppState st, WorkoutExercise e, int i) {
-    if (_draftFor != i) {
-      final t = st.activeTarget(e);
-      _draftFor = i;
-      _draft = LoggedSet(weight: t.weight, reps: t.reps, seconds: t.seconds);
+  LoggedSet _draftOf(AppState st, WorkoutExercise e) {
+    if (!identical(_s.draftFor, e) || _s.draft == null) {
+      _s
+        ..draftFor = e
+        ..draft = nextDraft(st, e);
     }
-    return _draft;
+    return _s.draft!;
   }
 
   void _log(AppState st, Workout w, WorkoutExercise e, Exercise ex, {int? seconds}) {
@@ -147,12 +204,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final ses = _sessionFor(w);
     final allDone = w.exercises.every(_done);
     if (ex.type != SetType.timeDistance && !allDone) {
-      ses
-        ..restEnd = DateTime.now().add(Duration(seconds: ex.restSec))
-        ..restTotal = ex.restSec
-        ..buzzed = false;
+      _setRest(st, ses, DateTime.now().add(Duration(seconds: ex.restSec)), total: ex.restSec);
     } else {
-      ses.restEnd = null;
+      _setRest(st, ses, null);
     }
     _editing = null;
     final n = e.logged.length;
@@ -162,7 +216,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       action: 'Undo',
       onAction: () {
         st.deleteSet(e, s);
-        ses.restEnd = null;
+        _setRest(st, ses, null);
       },
     );
     setState(() {});
@@ -176,14 +230,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Future<void> _finish() async {
     final saved = await showFinishSheet(context);
     if (!saved || !mounted) return;
+    reminderSync.cancelRest();
     // A set's Undo must not outlive the workout it belongs to.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.pop(context);
   }
 
   Future<void> _discard(AppState st) async {
-    final ok = await showGpConfirm(context, title: 'Delete this workout?', text: "This can't be undone.", action: 'Delete', danger: true);
+    final ok = await showGpConfirm(context, title: 'Discard this workout?', text: "This can't be undone.", action: 'Discard', danger: true);
     if (!ok || !mounted) return;
+    reminderSync.cancelRest();
     st.dropActive();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.pop(context);
@@ -199,7 +255,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final i = _index(w);
     final e = w.exercises[i];
     final ex = st.exercise(e.exerciseId);
-    final draft = _draftOf(st, e, i);
+    final draft = _draftOf(st, e);
     final elapsed = _clock(DateTime.now().difference(w.startedAt));
     final ses = _sessionFor(w);
 
@@ -247,34 +303,47 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(s1, s2, s1, s2),
-              child: Builder(builder: (context) {
-                final title = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Overline('$elapsed · Exercise ${i + 1} of ${w.exercises.length}'),
-                    Text(w.routineNameSnapshot, style: GpText.title.copyWith(color: g.ink)),
-                  ],
-                );
-                final actions = [
-                  GpButton('Finish', kind: BtnKind.ghost, onPressed: _finish),
-                  PopupMenuButton<int>(
-                    tooltip: 'More',
-                    icon: Icon(Icons.more_vert, color: g.ink),
-                    onSelected: (_) => _discard(st),
-                    itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Discard workout'))],
-                  ),
-                ];
-                final minimize =
-                    GpIconButton(Icons.keyboard_arrow_down, label: 'Minimize', onPressed: () => Navigator.pop(context));
-                // At large text the title gets its own line; squeezed between the buttons it grows too tall.
-                if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
-                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [minimize, const Spacer(), ...actions]),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: s3), child: title),
-                  ]);
-                }
-                return Row(children: [minimize, Expanded(child: title), ...actions]);
-              }),
+              child: Builder(
+                builder: (context) {
+                  final title = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Overline('$elapsed · Exercise ${i + 1} of ${w.exercises.length}'),
+                      Text(w.routineNameSnapshot, style: GpText.title.copyWith(color: g.ink)),
+                    ],
+                  );
+                  final actions = [
+                    GpButton('Finish', kind: BtnKind.ghost, onPressed: _finish),
+                    PopupMenuButton<int>(
+                      tooltip: 'More',
+                      icon: Icon(Icons.more_vert, color: g.ink),
+                      onSelected: (_) => _discard(st),
+                      itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Discard workout'))],
+                    ),
+                  ];
+                  final minimize = GpIconButton(Icons.keyboard_arrow_down, label: 'Minimize', onPressed: () => Navigator.pop(context));
+                  // At large text the title gets its own line; squeezed between the buttons it grows too tall.
+                  if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [minimize, const Spacer(), ...actions]),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: s3),
+                          child: title,
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      minimize,
+                      Expanded(child: title),
+                      ...actions,
+                    ],
+                  );
+                },
+              ),
             ),
             Expanded(
               child: ListView(
@@ -285,6 +354,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       'Not this one? Back to Train',
                       kind: BtnKind.ghost,
                       onPressed: () {
+                        reminderSync.cancelRest();
                         st.dropActive();
                         Navigator.pop(context);
                       },
@@ -337,12 +407,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
-  /// What the next set is, for the rest band.
-  String _nextText(AppState st, Workout w) {
+  /// What the next set is, for the rest band: "Next: 82.5 kg × 8" while
+  /// resting, "Set 2 of 3 · 82.5 kg × 8" once rest is over.
+  String _nextText(AppState st, Workout w, {required bool resting}) {
     final i = _index(w);
     final e = w.exercises[i];
     final ex = st.exercise(e.exerciseId);
-    if (!_done(e)) return 'Set ${e.logged.length + 1} of ${e.planned} · ${fmtSet(ex, _draft)}';
+    if (!_done(e)) {
+      return resting ? 'Next: ${fmtSet(ex, _draft)}' : 'Set ${e.logged.length + 1} of ${e.planned} · ${fmtSet(ex, _draft)}';
+    }
     final next = _nextOpen(w, i);
     return next == null ? 'Last one done' : 'Next: ${st.exercise(w.exercises[next].exerciseId).name}';
   }
@@ -363,7 +436,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           children: [
             Overline('Rest over', color: g.onAccent),
             Text('GO', style: GpText.numLg.copyWith(color: g.onAccent)),
-            Text(_nextText(st, w), style: GpText.caption.copyWith(color: g.onAccent)),
+            Text(_nextText(st, w, resting: false), style: GpText.caption.copyWith(color: g.onAccent)),
           ],
         ),
       );
@@ -408,20 +481,21 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     label: 'Rest ${_clock(left + const Duration(milliseconds: 999))} left',
                     child: Text(_clock(left + const Duration(milliseconds: 999)), style: GpText.numLg.copyWith(color: g.ink)),
                   ),
-                  Text(_nextText(st, w), style: GpText.caption.copyWith(color: g.ink)),
+                  Text(_nextText(st, w, resting: true), style: GpText.caption.copyWith(color: g.ink)),
                 ],
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  btn('−15', 'Rest 15 seconds less', () => ses.restEnd = end.subtract(const Duration(seconds: 15))),
+                  btn('−15', 'Rest 15 seconds less', () => _setRest(st, ses, end.subtract(const Duration(seconds: 15)))),
                   const SizedBox(width: s2),
-                  btn('+15', 'Rest 15 seconds more', () {
-                    ses.restEnd = end.add(const Duration(seconds: 15));
-                    ses.restTotal += 15;
-                  }),
+                  btn(
+                    '+15',
+                    'Rest 15 seconds more',
+                    () => _setRest(st, ses, end.add(const Duration(seconds: 15)), total: ses.restTotal + 15),
+                  ),
                   const SizedBox(width: s2),
-                  btn('', 'Skip rest', () => ses.restEnd = null, icon: Icons.skip_next),
+                  btn('', 'Skip rest', () => _setRest(st, ses, null), icon: Icons.skip_next),
                 ],
               ),
             ],
@@ -631,6 +705,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final rows = <Widget>[];
     final total = e.planned > e.logged.length ? e.planned : e.logged.length;
+    // The same set last session, shown as "last 80 × 8" on rows not yet logged.
+    final lastSets = history(ex.id, st.workouts).firstOrNull?.$2.logged ?? const <LoggedSet>[];
     for (var k = 0; k < total; k++) {
       final logged = k < e.logged.length ? e.logged[k] : null;
       rows.add(
@@ -638,6 +714,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           k + 1,
           ex,
           logged ?? draft,
+          last: logged == null && k < lastSets.length ? fmtSet(ex, lastSets[k]).replaceFirst(' kg', '') : null,
           logged: logged != null,
           current: k == e.logged.length,
           editing: logged != null && identical(logged, editing),
@@ -664,19 +741,24 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Overline('Exercise ${i + 1} of ${w.exercises.length}'),
-                    Text(ex.name, style: GpText.title.copyWith(color: g.ink)),
+                    // Name opens the Exercise detail sheet.
+                    Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap: () => showExerciseDetail(context, ex.id),
+                        borderRadius: BorderRadius.circular(rSm),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: tapMin),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 1,
+                            child: Text(ex.name, style: GpText.title.copyWith(color: g.ink)),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              PopupMenuButton<int>(
-                tooltip: 'Exercise options',
-                icon: Icon(Icons.more_vert, color: g.ink),
-                onSelected: (_) {
-                  st.skipExercise(e);
-                  final next = _nextOpen(w, i);
-                  if (next != null) _jump(next);
-                },
-                itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Skip it today'))],
               ),
             ],
           ),
@@ -684,7 +766,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Wrap(
             spacing: s2,
             runSpacing: s2,
-            children: [GpButton('How to', kind: BtnKind.secondary, icon: Icons.info_outline, onPressed: () => _howTo(ex))],
+            children: [
+              GpButton('How to', kind: BtnKind.secondary, icon: Icons.info_outline, onPressed: () => _howTo(ex)),
+              GpButton('Can’t do this?', kind: BtnKind.secondary, icon: Icons.swap_horiz, onPressed: () => _swap(st, w, i, e)),
+            ],
           ),
           const SizedBox(height: s3),
           for (final h in hints) ...[h, const SizedBox(height: s2)],
@@ -719,6 +804,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     int n,
     Exercise ex,
     LoggedSet s, {
+    String? last,
     required bool logged,
     required bool current,
     required bool editing,
@@ -758,6 +844,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 Expanded(
                   child: Text(fmtSet(ex, s), style: GpText.numMd.copyWith(color: fg)),
                 ),
+                if (last != null) ...[Text('last $last', style: GpText.caption.copyWith(color: g.inkMuted)), const SizedBox(width: s2)],
                 if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events), const SizedBox(width: s2)],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,
@@ -807,6 +894,24 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _swap(AppState st, Workout w, int i, WorkoutExercise e) async {
+    final r = await showSwapSheet(context, e);
+    if (!mounted || r == null || st.active != w) return;
+    if (r.skip) {
+      st.skipExercise(e);
+      setState(() => _holdStart = null);
+      if (_nextOpen(w, i) case final next?) _jump(next);
+    } else {
+      st.swapExercise(e, r.exerciseId!, always: r.always);
+      setState(() => _holdStart = null);
+      final r2 = r.always ? st.routines[w.routineId] : null;
+      showGpSnack(
+        context,
+        r2 == null ? '${st.exercise(r.exerciseId!).name} for today' : '${st.exercise(r.exerciseId!).name} is now in ${r2.name}',
+      );
+    }
   }
 
   void _howTo(Exercise ex) => showGpSheet<void>(
@@ -973,8 +1078,10 @@ class _ResumeBarState extends State<ResumeBar> {
 
   @override
   Widget build(BuildContext context) {
-    final w = AppScope.of(context).active;
+    final st = AppScope.of(context);
+    final w = st.active;
     if (w == null) return const SizedBox.shrink();
+    checkRestAlert(st, w);
     final g = context.gp;
     final end = _sessionFor(w).restEnd;
     final now = DateTime.now();

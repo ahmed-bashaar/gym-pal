@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'exercises.dart';
 import 'history.dart';
 import 'train.dart';
@@ -32,6 +33,15 @@ class _ShellState extends State<Shell> {
     if (!_resumedOnLaunch) {
       _resumedOnLaunch = true;
       if (st.active != null) WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
+      if (st.loadError != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => showGpSnack(
+            context,
+            'Your saved data could not be read. A copy was kept and Gym Pal started fresh.',
+            duration: const Duration(seconds: 10),
+          ),
+        );
+      }
     }
   }
 

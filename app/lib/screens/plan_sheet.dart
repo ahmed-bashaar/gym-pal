@@ -12,6 +12,16 @@ import '../ui/widgets.dart';
 Future<void> openPlanSheet(BuildContext context, Plan plan, {bool focusWhen = false}) =>
     showGpSheet<void>(context, full: true, builder: (_) => _PlanSheet(plan: plan));
 
+/// "Remove X and its N routines?" confirm; true when the user chose Remove.
+Future<bool> confirmRemovePlan(BuildContext context, Plan p) {
+  final n = p.routineIds.length;
+  return showGpConfirm(context,
+      title: 'Remove ${p.name} and its $n routine${n == 1 ? '' : 's'}?',
+      text: 'Your workouts stay in History.',
+      action: 'Remove',
+      danger: true);
+}
+
 /// Text-field dialog. [save] returns an error line, or null when the name was applied.
 Future<void> showNameDialog(BuildContext context,
     {required String title, required String initial, required String? Function(String) save}) {
@@ -149,9 +159,12 @@ class _PlanSheetState extends State<_PlanSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(s4, 0, s2, 0),
           child: Row(children: [
-            Flexible(child: Text(p.name, style: GpText.title.copyWith(color: g.ink))),
-            GpIconButton(Icons.edit_outlined, label: 'Rename plan', onPressed: () => _renamePlan(context)),
-            const Spacer(),
+            Expanded(
+              child: Row(children: [
+                Flexible(child: Text(p.name, style: GpText.title.copyWith(color: g.ink))),
+                GpIconButton(Icons.edit_outlined, label: 'Rename plan', onPressed: () => _renamePlan(context)),
+              ]),
+            ),
             GpIconButton(Icons.close, label: 'Close', onPressed: _close),
           ]),
         ),
@@ -236,7 +249,7 @@ class _PlanSheetState extends State<_PlanSheet> {
             Align(
               alignment: Alignment.centerLeft,
               child: GpButton('Remove plan',
-                  kind: BtnKind.dangerGhost, onPressed: running ? null : () => _removePlan(context, routines.length)),
+                  kind: BtnKind.dangerGhost, onPressed: running ? null : () => _removePlan(context)),
             ),
             if (running) Text('Finish or discard your workout first', style: GpText.caption.copyWith(color: g.ink)),
           ]),
@@ -272,14 +285,9 @@ class _PlanSheetState extends State<_PlanSheet> {
     if (ok) st.deleteRoutine(r);
   }
 
-  Future<void> _removePlan(BuildContext context, int n) async {
+  Future<void> _removePlan(BuildContext context) async {
     final st = AppScope.read(context);
-    final ok = await showGpConfirm(context,
-        title: 'Remove ${p.name} and its $n routine${n == 1 ? '' : 's'}?',
-        text: 'Your workouts stay in History.',
-        action: 'Remove',
-        danger: true);
-    if (!ok || !context.mounted) return;
+    if (!await confirmRemovePlan(context, p) || !context.mounted) return;
     Navigator.pop(context);
     st.removePlan(p);
   }

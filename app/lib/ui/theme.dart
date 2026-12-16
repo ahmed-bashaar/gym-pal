@@ -128,6 +128,9 @@ ThemeData gpTheme(Brightness b) {
     onSurface: g.ink,
   );
   return ThemeData(
+    // Phone tap targets (48dp) on web and desktop too.
+    visualDensity: VisualDensity.standard,
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size.square(48))),
     useMaterial3: true,
     brightness: b,
     colorScheme: scheme,
@@ -150,7 +153,9 @@ ThemeData gpTheme(Brightness b) {
       dragHandleColor: g.lineStrong,
     ),
     // Stock dialogs (time picker) would otherwise draw yellow text on white.
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: g.accentInk)),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: g.accentInk, minimumSize: const Size(48, 48)),
+    ),
     timePickerTheme: TimePickerThemeData(backgroundColor: g.surface, dialBackgroundColor: g.surface2),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

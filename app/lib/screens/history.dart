@@ -260,7 +260,14 @@ class _SessionScreenState extends State<SessionScreen> {
                             for (final (i, s) in e.logged.indexed) ...[
                               const SizedBox(height: s2),
                               _editing == s
-                                  ? _SetEditor(w: w, e: e, s: s, n: i + 1, onClose: () => setState(() => _editing = null))
+                                  ? _SetEditor(
+                                      w: w,
+                                      e: e,
+                                      s: s,
+                                      n: i + 1,
+                                      onClose: () => setState(() => _editing = null),
+                                      onDeleteWorkout: () => _delete(st),
+                                    )
                                   : _SetRow(
                                       ex: st.exercise(e.exerciseId),
                                       s: s,
@@ -339,7 +346,17 @@ class _SetEditor extends StatelessWidget {
   final LoggedSet s;
   final int n;
   final VoidCallback onClose;
-  const _SetEditor({required this.w, required this.e, required this.s, required this.n, required this.onClose});
+
+  /// Deleting the last set deletes the workout (a 0-set workout never stays).
+  final VoidCallback onDeleteWorkout;
+  const _SetEditor({
+    required this.w,
+    required this.e,
+    required this.s,
+    required this.n,
+    required this.onClose,
+    required this.onDeleteWorkout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +413,8 @@ class _SetEditor extends StatelessWidget {
                 kind: BtnKind.dangerGhost,
                 onPressed: () {
                   onClose();
-                  st.deleteSet(e, s);
+                  if (w.loggedSets == 1) return onDeleteWorkout();
+                  st.deleteSet(e, s, inWorkout: w);
                 },
               ),
               const Spacer(),

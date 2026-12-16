@@ -17,6 +17,9 @@ const schemaVersion = 2;
 abstract class Storage {
   Future<String?> read();
   Future<void> write(String data);
+
+  /// Keeps an unreadable file aside (gympal.bad.json) before starting empty.
+  Future<void> backup(String data);
 }
 
 class FileStorage implements Storage {
@@ -36,6 +39,10 @@ class FileStorage implements Storage {
     await tmp.writeAsString(data, flush: true);
     await tmp.rename(f.path);
   }
+
+  @override
+  Future<void> backup(String data) async =>
+      File('${(await getApplicationDocumentsDirectory()).path}/gympal.bad.json').writeAsString(data, flush: true);
 }
 
 class MemoryStorage implements Storage {
@@ -45,6 +52,9 @@ class MemoryStorage implements Storage {
   Future<String?> read() async => data;
   @override
   Future<void> write(String d) async => data = d;
+  String? bad;
+  @override
+  Future<void> backup(String d) async => bad = d;
 }
 
 /// App state. Every mutation calls [_changed], which saves immediately.
@@ -67,6 +77,12 @@ class AppState extends ChangeNotifier {
   /// Theme choice: 'system', 'light' or 'dark' (ThemeMode names).
   String theme = 'system';
 
+  /// Rest-over alert: 'vibrate', 'sound' or 'both'.
+  String restAlert = 'both';
+
+  /// Keep the screen awake during workouts.
+  bool keepScreenOn = true;
+
   DateTime get now => _clock();
   DateTime get today => dayOf(now);
 
@@ -78,9 +94,28 @@ class AppState extends ChangeNotifier {
   Future<void>? _pending;
   bool _dirty = false;
 
+  /// Set when the saved file could not be read; it was kept as gympal.bad.json.
+  Object? loadError;
+
   Future<void> load() async {
     final raw = await storage.read();
-    if (raw != null) _fromJson(jsonDecode(raw) as Map<String, Object?>);
+    if (raw != null) {
+      try {
+        _fromJson(jsonDecode(raw) as Map<String, Object?>);
+      } catch (e) {
+        debugPrint('Load failed, starting empty: $e');
+        loadError = e;
+        exercises.removeWhere((_, x) => x.custom);
+        plans.clear();
+        routines.clear();
+        workouts.clear();
+        active = null;
+        theme = 'system';
+        restAlert = 'both';
+        keepScreenOn = true;
+        await storage.backup(raw);
+      }
+    }
     notifyListeners();
   }
 
@@ -91,31 +126,38 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _flush() async {
-    while (_dirty) {
-      _dirty = false;
-      await storage.write(jsonEncode(toJson()));
+    try {
+      while (_dirty) {
+        _dirty = false;
+        await storage.write(jsonEncode(toJson()));
+      }
+    } catch (e) {
+      _dirty = true; // the next change retries the write
+      debugPrint('Save failed: $e');
+    } finally {
+      _pending = null;
     }
-    _pending = null;
   }
 
   /// Waits for pending writes (tests, app pause).
   Future<void> flush() => _pending ?? Future.value();
 
   Map<String, Object?> toJson() => {
-        'schemaVersion': schemaVersion,
-        'customExercises': [for (final e in exercises.values.where((e) => e.custom)) e.toJson()],
-        'plans': [for (final p in plans) p.toJson()],
-        'routines': [for (final r in routines.values) r.toJson()],
-        'workouts': [for (final w in workouts) w.toJson()],
-        'active': active?.toJson(),
-        'theme': theme,
-      };
+    'schemaVersion': schemaVersion,
+    'customExercises': [for (final e in exercises.values.where((e) => e.custom)) e.toJson()],
+    'plans': [for (final p in plans) p.toJson()],
+    'routines': [for (final r in routines.values) r.toJson()],
+    'workouts': [for (final w in workouts) w.toJson()],
+    'active': active?.toJson(),
+    'theme': theme,
+    'restAlert': restAlert,
+    'keepScreenOn': keepScreenOn,
+  };
 
   void _fromJson(Map<String, Object?> j) {
     final v = (j['schemaVersion'] as num?)?.toInt() ?? 1;
     if (v > schemaVersion) throw const FormatException('Update Gym Pal to restore this file');
-    List<Map<String, Object?>> list(String k) =>
-        [for (final x in (j[k] as List? ?? const [])) (x as Map).cast<String, Object?>()];
+    List<Map<String, Object?>> list(String k) => [for (final x in (j[k] as List? ?? const [])) (x as Map).cast<String, Object?>()];
     for (final e in list('customExercises')) {
       final ex = Exercise.fromJson(e);
       exercises[ex.id] = ex;
@@ -130,6 +172,9 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(list('workouts').map(Workout.fromJson));
     theme = j['theme'] as String? ?? 'system';
+    final ra = j['restAlert'];
+    restAlert = const ['vibrate', 'sound', 'both'].contains(ra) ? ra as String : 'both';
+    keepScreenOn = j['keepScreenOn'] as bool? ?? true;
     final a = j['active'];
     active = a == null ? null : Workout.fromJson((a as Map).cast<String, Object?>());
     // Repair: drop dangling routine ids; nextRoutineId must be in the plan.
@@ -244,6 +289,12 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  void setWorkoutPrefs({String? alert, bool? screenOn}) {
+    if (alert != null) restAlert = alert;
+    if (screenOn != null) keepScreenOn = screenOn;
+    _changed();
+  }
+
   void setReminder(Plan p, {bool? on, int? minutes}) {
     if (on != null) p.reminderOn = on;
     if (minutes != null) p.reminderMinutes = minutes;
@@ -304,7 +355,7 @@ class AppState extends ChangeNotifier {
   /// Logs a set and returns it (pr is set).
   LoggedSet logSet(WorkoutExercise e, LoggedSet s) {
     e.logged.add(s);
-    s.pr = isPr(exercise(e.exerciseId), s, workouts, current: active);
+    _recomputePr(e.exerciseId, active!);
     _changed();
     return s;
   }
@@ -314,19 +365,64 @@ class AppState extends ChangeNotifier {
     if (weight != null) s.weight = weight;
     if (reps != null) s.reps = reps;
     if (seconds != null) s.seconds = seconds;
-    final cur = inWorkout ?? active;
-    s.pr = isPr(exercise(e.exerciseId), s, [for (final w in workouts) if (w != cur) w], current: cur);
+    _recomputePr(e.exerciseId, (inWorkout ?? active)!);
     _changed();
   }
 
-  void deleteSet(WorkoutExercise e, LoggedSet s) {
+  /// [inWorkout] as for [editSet].
+  void deleteSet(WorkoutExercise e, LoggedSet s, {Workout? inWorkout}) {
     e.logged.remove(s); // the planned count stays, so the set re-opens
+    s.pr = false;
+    _recomputePr(e.exerciseId, (inWorkout ?? active)!);
     _changed();
+  }
+
+  /// Only the best set of [exerciseId] in [w] keeps pr, and only if it beats every other workout.
+  void _recomputePr(String exerciseId, Workout w) {
+    final ex = exercise(exerciseId);
+    final sets = [
+      for (final e in w.exercises)
+        if (e.exerciseId == exerciseId) ...e.logged,
+    ];
+    if (sets.isEmpty) return;
+    for (final s in sets) {
+      s.pr = false;
+    }
+    // Same order as isPr: weight, then reps; first set wins a tie.
+    num score(LoggedSet s) => switch (ex.type) {
+      SetType.weightReps => (s.weight ?? 0) * 100000 + (s.reps ?? 0),
+      SetType.repsOnly => s.reps ?? 0,
+      SetType.hold => s.seconds ?? 0,
+      SetType.timeDistance => 0,
+    };
+    final best = sets.reduce((a, b) => score(b) > score(a) ? b : a);
+    best.pr = isPr(ex, best, [
+      for (final x in workouts)
+        if (x != w) x,
+    ]);
   }
 
   void addSet(WorkoutExercise e) {
     e.planned++;
     _changed();
+  }
+
+  /// Replaces [e] in the active workout with [newId] (same planned sets), and with
+  /// [always] also in its routine. Only before a set is logged; returns false otherwise.
+  bool swapExercise(WorkoutExercise e, String newId, {bool always = false}) {
+    final w = active;
+    final i = w?.exercises.indexOf(e) ?? -1;
+    if (w == null || i < 0 || e.logged.isNotEmpty) return false;
+    w.exercises[i] = WorkoutExercise(newId, planned: e.planned);
+    final r = always ? routines[w.routineId] : null;
+    final k = r?.exercises.indexWhere((x) => x.exerciseId == e.exerciseId) ?? -1;
+    if (r != null && k >= 0) {
+      final o = r.exercises[k];
+      // The start weight belonged to the old exercise, so it is not carried over.
+      r.exercises[k] = RoutineExercise(newId, sets: o.sets, repsMin: o.repsMin, repsMax: o.repsMax);
+    }
+    _changed();
+    return true;
   }
 
   void addExercises(List<String> ids) {
@@ -388,9 +484,7 @@ class AppState extends ChangeNotifier {
       id: _id('r'),
       planId: p.id,
       name: name,
-      exercises: [
-        for (final e in w.exercises) RoutineExercise(e.exerciseId, sets: e.logged.length.clamp(1, 10)),
-      ],
+      exercises: [for (final e in w.exercises) RoutineExercise(e.exerciseId, sets: e.logged.length.clamp(1, 10))],
     );
     routines[r.id] = r;
     p.routineIds.add(r.id);
@@ -403,6 +497,18 @@ class AppState extends ChangeNotifier {
     _changed();
     return r;
   }
+
+  /// "Update routine" from Finish: the routine takes the workout's kept exercises
+  /// (see [keptExercises]), keeping the settings of the ones it already had.
+  void updateRoutine(Routine r, List<WorkoutExercise> kept) {
+    final old = {for (final e in r.exercises) e.exerciseId: e};
+    r.exercises = [for (final e in kept) old[e.exerciseId] ?? RoutineExercise(e.exerciseId, sets: e.planned.clamp(1, 10))];
+    _changed();
+  }
+
+  /// What Update routine keeps: everything but "Skip it today". Exercises merely
+  /// left unlogged (a workout cut short) stay in the routine.
+  static List<WorkoutExercise> keptExercises(Workout w) => [for (final e in w.exercises) if (!e.skipped) e];
 
   /// Deletes a finished workout; returns it for Undo. Never moves the rotation.
   Workout deleteWorkout(Workout w) {

@@ -26,6 +26,51 @@ String fmtSet(Exercise ex, LoggedSet s) => switch (ex.type) {
   SetType.timeDistance => [fmtSec(s.seconds ?? 0), if ((s.distanceKm ?? 0) > 0) '${fmtKg(s.distanceKm!)} km'].join(' · '),
 };
 
+/// Area for a new exercise when no area chip is selected.
+Area _areaFor(SetType t, Area? chosen) =>
+    chosen ??
+    switch (t) {
+      SetType.timeDistance => Area.cardio,
+      SetType.hold => Area.core,
+      _ => Area.push,
+    };
+
+/// Set type chips for a new exercise ("How do you log it?").
+Widget _typeChips(ValueChanged<SetType> onPick) => Wrap(
+      spacing: s2,
+      runSpacing: s2,
+      children: [
+        for (final t in SetType.values)
+          ActionChip(
+            label: Text(typeLabel[t]!),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onPressed: () => onPick(t),
+          ),
+      ],
+    );
+
+/// "How do you log it?" sheet that adds [name] as the user's own exercise.
+/// Returns it, or null when closed.
+Future<Exercise?> showCreateExercise(BuildContext context, String name, {Area? area}) =>
+    showGpSheet<Exercise>(context, builder: (c) {
+      final g = c.gp;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Text('Create “$name”', style: GpText.title.copyWith(color: g.ink))),
+              GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
+            ]),
+            const SizedBox(height: s2),
+            Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
+            const SizedBox(height: s2),
+            _typeChips((t) => Navigator.pop(c, AppScope.read(c).addCustomExercise(name, t, _areaFor(t, area)))),
+          ]),
+        ),
+      );
+    });
+
 class _Picker extends StatefulWidget {
   const _Picker();
   @override
@@ -39,14 +84,7 @@ class _PickerState extends State<_Picker> {
   final _picked = <String>[];
 
   void _create(SetType t) {
-    final area =
-        _area ??
-        switch (t) {
-          SetType.timeDistance => Area.cardio,
-          SetType.hold => Area.core,
-          _ => Area.push,
-        };
-    final e = AppScope.read(context).addCustomExercise(_q, t, area);
+    final e = AppScope.read(context).addCustomExercise(_q, t, _areaFor(t, _area));
     Navigator.pop(context, [..._picked, e.id]);
   }
 
@@ -180,18 +218,7 @@ class _PickerState extends State<_Picker> {
                       children: [
                         Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
                         const SizedBox(height: s2),
-                        Wrap(
-                          spacing: s2,
-                          runSpacing: s2,
-                          children: [
-                            for (final t in SetType.values)
-                              ActionChip(
-                                label: Text(typeLabel[t]!),
-                                materialTapTargetSize: MaterialTapTargetSize.padded,
-                                onPressed: () => _create(t),
-                              ),
-                          ],
-                        ),
+                        _typeChips(_create),
                       ],
                     ),
                   ),

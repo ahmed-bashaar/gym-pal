@@ -92,4 +92,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(st.workouts, hasLength(1));
   });
+
+  Future<void> openSheet(WidgetTester tester, AppState st) async {
+    await tester.pumpWidget(
+      _app(st, Builder(builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')))),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Update routine shows only when the exercises changed', (tester) async {
+    final st = AppState(MemoryStorage());
+    final p = st.addStarter(starters.first);
+    final r = st.nextRoutine(p);
+    final w = st.startWorkout(plan: p, routine: r);
+    for (final e in w.exercises) {
+      st.logSet(e, LoggedSet(weight: 20, reps: 10, seconds: 30));
+    }
+    await openSheet(tester, st);
+    expect(find.text('Update routine'), findsNothing);
+    Navigator.pop(tester.element(find.text('Save workout'.toUpperCase())));
+    await tester.pumpAndSettle();
+
+    st.deleteSet(w.exercises.last, w.exercises.last.logged.single); // only unlogged: routine unchanged
+    await openSheet(tester, st);
+    expect(find.text('Update routine'), findsNothing);
+    Navigator.pop(tester.element(find.text('Save workout'.toUpperCase())));
+    await tester.pumpAndSettle();
+
+    st.skipExercise(w.exercises.last); // skipped → dropped
+    await openSheet(tester, st);
+    await tester.ensureVisible(find.text('Update routine'));
+    await tester.tap(find.text('Update routine'));
+    await tester.pumpAndSettle();
+    expect(st.active, isNull);
+    expect(r.exercises.map((e) => e.exerciseId), isNot(contains('plank')));
+  });
+
+  testWidgets('New plan asks a name and a When', (tester) async {
+    final st = AppState(MemoryStorage());
+    st.addStarter(starters.first);
+    final w = st.startWorkout();
+    st.addExercises([st.exercises.keys.first]);
+    st.logSet(w.exercises.first, LoggedSet(weight: 20, reps: 10));
+    await openSheet(tester, st);
+    await tester.tap(find.text('Save as routine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Travel');
+    await tester.ensureVisible(find.text('On set days'));
+    await tester.tap(find.text('On set days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAVE ROUTINE'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(st.plans, hasLength(1)); // no day picked yet: Save routine stays off
+    await tester.ensureVisible(find.text('Tue'));
+    await tester.tap(find.text('Tue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAVE ROUTINE'));
+    await tester.pumpAndSettle();
+    final p = st.plans.last;
+    expect(p.name, 'Travel');
+    expect(p.when, When.setDays);
+    expect(p.days, 1 << 1);
+  });
+
+  testWidgets('Deleting the last set in History deletes the workout', (tester) async {
+    final st = AppState(MemoryStorage());
+    final p = st.addStarter(starters.first);
+    final w = st.startWorkout(plan: p, routine: st.nextRoutine(p));
+    st.logSet(w.exercises.first, LoggedSet(weight: 20, reps: 10));
+    st.finishActive();
+    await tester.pumpWidget(_app(st, const HistoryScreen()));
+    await tester.tap(find.text(w.routineNameSnapshot));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20 kg × 10'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete set'));
+    await tester.pumpAndSettle();
+    expect(st.workouts, isEmpty);
+    expect(find.text('Undo'), findsOneWidget);
+  });
 }

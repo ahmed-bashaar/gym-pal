@@ -74,7 +74,10 @@ class ReminderSync {
   Future<void> _sync(AppState state) async {
     if (!_ready) return;
     try {
-      await _plugin.cancelAll();
+      // Everything but the rest alert, which has its own life cycle.
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        if (p.id != restId) await _plugin.cancel(id: p.id);
+      }
       final list = plannedReminders(
         state.plans,
         state.workouts,
@@ -96,6 +99,53 @@ class ReminderSync {
       debugPrint('Reminder sync failed: $e');
     }
   }
+
+  /// Fixed id of the one-off "rest over" alert.
+  static const restId = 9999;
+
+  /// Schedules the rest-over alert at [at] (replacing any earlier one), so it
+  /// fires while the workout is minimized, the app is in the background or the
+  /// phone is locked. [alert] is 'vibrate', 'sound' or 'both'.
+  Future<void> scheduleRest(DateTime at, String alert) => _last = _last.then((_) async {
+        if (!_ready) return;
+        // Android fixes sound and vibration per channel, so one channel per choice.
+        final details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'rest_$alert',
+            alert == 'both' ? 'Rest timer' : 'Rest timer ($alert)',
+            channelDescription: 'When your rest is over',
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: alert != 'vibrate',
+            enableVibration: alert != 'sound',
+          ),
+          iOS: DarwinNotificationDetails(presentSound: alert != 'vibrate'),
+        );
+        // Exact needs the exact-alarm permission; without it fall back to inexact (can be late).
+        for (final mode in const [AndroidScheduleMode.exactAllowWhileIdle, AndroidScheduleMode.inexactAllowWhileIdle]) {
+          try {
+            await _plugin.cancel(id: restId);
+            await _plugin.zonedSchedule(
+              id: restId,
+              title: 'Rest over',
+              body: 'Time for your next set.',
+              scheduledDate: tz.TZDateTime.from(at, tz.local),
+              notificationDetails: details,
+              androidScheduleMode: mode,
+            );
+            return;
+          } catch (e) {
+            debugPrint('Rest alert ($mode) failed: $e');
+          }
+        }
+      });
+
+  Future<void> cancelRest() => _last = _last.then((_) async {
+        if (!_ready) return;
+        try {
+          await _plugin.cancel(id: restId);
+        } catch (_) {}
+      });
 
   /// Asks for notification permission (Android 13+, iOS). True when allowed,
   /// or when there is nothing to ask (web, tests: init never ran). False when

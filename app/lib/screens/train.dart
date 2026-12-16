@@ -12,8 +12,10 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'add_plan.dart';
 import 'plan_sheet.dart';
+import '../platform/notifications.dart';
 import 'settings.dart';
 import 'shell.dart';
+import 'workout.dart' show checkRestAlert, resumeMeta;
 
 class TrainScreen extends StatelessWidget {
   const TrainScreen({super.key});
@@ -55,19 +57,20 @@ class TrainScreen extends StatelessWidget {
               const SizedBox(height: s3),
               for (final p in coming) ...[_ComingCard(plan: p, status: statuses[p]!), const SizedBox(height: s3)],
             ],
-            const SizedBox(height: s3),
-            Row(children: [
-              if (!active) ...[
+            // While a workout runs there is no footer: its Starts are hidden anyway.
+            if (!active) ...[
+              const SizedBox(height: s3),
+              Row(children: [
                 Expanded(
                     child: GpButton('Free workout',
                         kind: BtnKind.secondary, block: true, onPressed: () => _startFree(context))),
                 const SizedBox(width: s3),
-              ],
-              Expanded(
-                child: GpButton('Add a plan',
-                    kind: BtnKind.ghost, icon: Icons.add, block: true, onPressed: () => openAddPlan(context)),
-              ),
-            ]),
+                Expanded(
+                  child: GpButton('Add a plan',
+                      kind: BtnKind.ghost, icon: Icons.add, block: true, onPressed: () => openAddPlan(context)),
+                ),
+              ]),
+            ],
           ],
         ],
       ),
@@ -125,8 +128,7 @@ class _ResumeCardState extends State<_ResumeCard> {
     final st = AppScope.of(context);
     final g = context.gp;
     final w = st.active!;
-    final done = w.exercises.where((e) => e.skipped || e.logged.length >= e.planned).length;
-    final secs = st.now.difference(w.startedAt).inSeconds.clamp(0, 359999);
+    checkRestAlert(st, w);
     return GpCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -136,14 +138,16 @@ class _ResumeCardState extends State<_ResumeCard> {
         const SizedBox(height: s2),
         Text(w.routineNameSnapshot, style: GpText.title.copyWith(color: g.ink)),
         const SizedBox(height: s1),
-        Text('$done of ${w.exercises.length} exercises · ${fmtSec(secs)}', style: GpText.body.copyWith(color: g.inkMuted)),
+        Text(resumeMeta(w), style: GpText.body.copyWith(color: g.inkMuted)),
         const SizedBox(height: s4),
         GpButton('Resume', icon: Icons.play_arrow_outlined, block: true, onPressed: () => openWorkout(context)),
         const SizedBox(height: s2),
         GpButton('Discard workout', kind: BtnKind.dangerGhost, block: true, onPressed: () async {
           final ok = await showGpConfirm(context,
-              title: 'Delete this workout?', text: 'This can’t be undone.', action: 'Delete', danger: true);
-          if (ok && context.mounted) AppScope.read(context).dropActive();
+              title: 'Discard this workout?', text: 'This can’t be undone.', action: 'Discard', danger: true);
+          if (!ok || !context.mounted) return;
+          reminderSync.cancelRest();
+          AppScope.read(context).dropActive();
         }),
       ]),
     );
@@ -326,15 +330,16 @@ class _ComingCard extends StatelessWidget {
   }
 }
 
-/// "last Fri" within the past week, else "last 3 Dec"; "never" if not done.
-String _lastLabel(AppState st, Routine r) {
+/// "last Fri" within the past week, else "last 3 Dec"; "not done yet" if never done.
+@visibleForTesting
+String lastLabel(AppState st, Routine r) {
   final ds = [for (final w in st.workouts) if (w.routineId == r.id && w.counts) parseDay(w.localDate)];
-  if (ds.isEmpty) return 'never';
+  if (ds.isEmpty) return 'not done yet';
   final d = ds.reduce((a, b) => a.isAfter(b) ? a : b);
   final gap = daysBetween(d, st.today);
-  if (gap <= 0) return 'today';
-  if (gap < 7) return weekdayShort[weekdayIndex(d)];
-  return '${d.day} ${monthShort[d.month - 1]}';
+  if (gap <= 0) return 'last today';
+  if (gap < 7) return 'last ${weekdayShort[weekdayIndex(d)]}';
+  return 'last ${d.day} ${monthShort[d.month - 1]}';
 }
 
 Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
@@ -373,7 +378,7 @@ Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
                         Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
                         if (r.id == next.id) const GpBadge('Next'),
                       ]),
-                      Text('${r.exercises.length} exercises · last ${_lastLabel(st, r)}',
+                      Text('${r.exercises.length} exercises · ${lastLabel(st, r)}',
                           style: GpText.caption.copyWith(color: g.ink)),
                     ]),
                   ),

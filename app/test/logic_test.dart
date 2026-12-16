@@ -239,9 +239,23 @@ void main() {
       expect(st2.plans[1].when, When.setDays);
     });
 
-    test('newer file is refused', () async {
-      final st = AppState(MemoryStorage('{"schemaVersion": 99}'));
-      expect(st.load(), throwsFormatException);
+    test('newer file is kept aside and the app starts empty', () async {
+      final mem = MemoryStorage('{"schemaVersion": 99}');
+      final st = AppState(mem);
+      await st.load();
+      expect(st.loadError, isA<FormatException>());
+      expect(mem.bad, '{"schemaVersion": 99}');
+      expect(st.plans, isEmpty);
+    });
+
+    test('a broken file is kept aside and nothing half-loaded stays', () async {
+      const raw = '{"plans": [], "workouts": [{"id": "w"}]}';
+      final mem = MemoryStorage(raw);
+      final st = AppState(mem);
+      await st.load();
+      expect(st.loadError, isNotNull);
+      expect(mem.bad, raw);
+      expect(st.workouts, isEmpty);
     });
 
     test('deleting the next routine moves next to the following one', () {

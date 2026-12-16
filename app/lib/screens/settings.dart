@@ -9,13 +9,11 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
 /// Pushes Settings (gear in the top bar of all three tabs).
-Future<void> openSettings(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+Future<void> openSettings(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
 
-String hhmm(int minutes) =>
-    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+String hhmm(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
-// shortcut: units show kg only and rest defaults are read-only; add the lb switch and steppers with unit conversion.
+// shortcut: units show kg only and rest defaults are read-only (rest is set per exercise); add the lb switch and steppers with unit conversion.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -54,7 +52,11 @@ class SettingsScreen extends StatelessWidget {
                       divider(),
                       _Row(
                         label: 'Theme',
-                        trailing: _ThemeChoice(value: st.theme, onChanged: AppScope.read(context).setTheme),
+                        trailing: _Choice(
+                          options: const [('system', 'System'), ('light', 'Light'), ('dark', 'Dark')],
+                          value: st.theme,
+                          onChanged: AppScope.read(context).setTheme,
+                        ),
                       ),
                     ],
                   ),
@@ -65,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
                       for (final (i, p) in st.plans.indexed) ...[if (i > 0) divider(), _ReminderRow(plan: p)],
                     ],
                   ),
-                  section('Rest timer'),
+                  section('Default rest · set per exercise'),
                   _Group(
                     children: [
                       for (final (i, (l, v)) in const [
@@ -76,9 +78,36 @@ class SettingsScreen extends StatelessWidget {
                         if (i > 0) divider(),
                         _Row(
                           label: l,
-                          trailing: Text(v, style: GpText.numMd.copyWith(color: g.ink)),
+                          // Plain muted text: these are defaults, not controls.
+                          trailing: Text(v, style: GpText.body.copyWith(color: g.inkMuted)),
                         ),
                       ],
+                    ],
+                  ),
+                  section('During a workout'),
+                  _Group(
+                    children: [
+                      _Row(
+                        label: 'Rest alert',
+                        trailing: _Choice(
+                          options: const [('vibrate', 'Vibrate'), ('sound', 'Sound'), ('both', 'Both')],
+                          value: st.restAlert,
+                          onChanged: (v) => st.setWorkoutPrefs(alert: v),
+                        ),
+                      ),
+                      divider(),
+                      SwitchListTile(
+                        value: st.keepScreenOn,
+                        onChanged: (v) => st.setWorkoutPrefs(screenOn: v),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: s4),
+                        title: Text('Keep screen on', style: GpText.bodyStrong.copyWith(color: g.ink)),
+                        subtitle: Text('During workouts only', style: GpText.caption.copyWith(color: g.inkMuted)),
+                        activeTrackColor: g.ink,
+                        activeThumbColor: g.bg,
+                        inactiveTrackColor: Colors.transparent,
+                        inactiveThumbColor: g.lineStrong,
+                        trackOutlineColor: WidgetStatePropertyAll(g.lineStrong),
+                      ),
                     ],
                   ),
                   const SizedBox(height: s6),
@@ -156,11 +185,12 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// System | Light | Dark, ink fill when selected.
-class _ThemeChoice extends StatelessWidget {
+/// Segmented choice (System | Light | Dark, Vibrate | Sound | Both), ink fill when selected.
+class _Choice extends StatelessWidget {
+  final List<(String, String)> options;
   final String value;
   final ValueChanged<String> onChanged;
-  const _ThemeChoice({required this.value, required this.onChanged});
+  const _Choice({required this.options, required this.value, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +200,7 @@ class _ThemeChoice extends StatelessWidget {
       decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
       child: Wrap(
         children: [
-          for (final (v, l) in const [('system', 'System'), ('light', 'Light'), ('dark', 'Dark')])
+          for (final (v, l) in options)
             Semantics(
               button: true,
               selected: v == value,
@@ -238,9 +268,7 @@ class _ReminderRow extends StatelessWidget {
           title: Text(plan.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
           // While on, the Remind at row below is the one place the time shows.
           subtitle: Text(
-            plan.reminderOn
-                ? ruleLabel(plan, weekFirstDay: st.weekFirstDay)
-                : '${ruleLabel(plan, weekFirstDay: st.weekFirstDay)} · $time',
+            plan.reminderOn ? ruleLabel(plan, weekFirstDay: st.weekFirstDay) : '${ruleLabel(plan, weekFirstDay: st.weekFirstDay)} · $time',
             style: GpText.caption.copyWith(color: g.inkMuted),
           ),
           activeTrackColor: g.ink,

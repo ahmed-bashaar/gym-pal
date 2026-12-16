@@ -6,10 +6,10 @@ import '../logic/targets.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show areaLabel;
+import 'exercise_picker.dart' show areaLabel, showCreateExercise;
 import 'settings.dart';
 
-const _equipLabel = {
+const equipLabel = {
   Equipment.barbell: 'Barbell',
   Equipment.dumbbell: 'Dumbbell',
   Equipment.cable: 'Cable',
@@ -99,7 +99,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
             child: Row(children: [
-              Icon(_icon(e), color: g.ink, semanticLabel: _equipLabel[e.equipment]),
+              Icon(_icon(e), color: g.ink, semanticLabel: equipLabel[e.equipment]),
               const SizedBox(width: s3),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -169,7 +169,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               const SizedBox(height: s3),
               Text('No match', style: GpText.title.copyWith(color: g.ink)),
               const SizedBox(height: s1),
-              Text('Try a body area chip', textAlign: TextAlign.center, style: GpText.body.copyWith(color: g.inkMuted)),
+              Text('Try a body area, or add it as your own exercise.',
+                  textAlign: TextAlign.center, style: GpText.body.copyWith(color: g.inkMuted)),
+              if (_q.trim().isNotEmpty) ...[
+                const SizedBox(height: s4),
+                GpButton('Create “${_q.trim()}”', kind: BtnKind.secondary, icon: Icons.add, onPressed: () async {
+                  final e = await showCreateExercise(context, _q.trim(), area: _area);
+                  if (e != null && context.mounted) showGpSnack(context, '${e.name} added');
+                }),
+              ],
             ]),
           )
         else if (browsing) ...[
@@ -273,7 +281,7 @@ Future<void> showExerciseDetail(BuildContext context, String exerciseId) => show
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Overline(_equipLabel[e.equipment]!),
+                  Overline(equipLabel[e.equipment]!),
                   Text(e.name, style: GpText.title.copyWith(color: g.ink)),
                 ]),
               ),

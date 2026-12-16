@@ -14,6 +14,17 @@ Future<void> openAddPlan(BuildContext context) =>
 
 String _kitLabel(Kit k) => switch (k) { Kit.gym => 'Full gym', Kit.dumbbells => 'Dumbbells', Kit.none => 'No equipment' };
 
+/// An existing plan made from a starter of the same family as [s], or null.
+// shortcut: matches by the starter's name (or "Name 2"), so a renamed plan is not found; store the starter id on Plan to fix.
+Plan? sameKindPlan(List<Plan> plans, Starter s, {Plan? except}) {
+  Starter? starterOf(Plan p) {
+    final base = p.name.replaceFirst(RegExp(r' \d+$'), '');
+    return starters.where((x) => x.name == p.name).firstOrNull ?? starters.where((x) => x.name == base).firstOrNull;
+  }
+
+  return plans.where((p) => p != except && starterOf(p)?.family == s.family).firstOrNull;
+}
+
 class _AddPlan extends StatefulWidget {
   const _AddPlan();
   @override
@@ -27,10 +38,17 @@ class _AddPlanState extends State<_AddPlan> {
     final st = AppScope.read(context);
     final nav = Navigator.of(context);
     final p = st.addStarter(s);
+    final old = sameKindPlan(st.plans, s, except: p);
     nav.pop();
     // This screen is gone after pop; the navigator's context sits above Train.
-    showGpSnack(nav.context, '${p.name} added',
-        action: 'Set days', onAction: () => openPlanSheet(nav.context, p, focusWhen: true));
+    if (old != null && st.active?.planId != old.id) {
+      showGpSnack(nav.context, '${p.name} added', action: 'Remove ${old.name}', onAction: () async {
+        if (await confirmRemovePlan(nav.context, old) && st.plans.contains(old)) st.removePlan(old);
+      });
+    } else {
+      showGpSnack(nav.context, '${p.name} added',
+          action: 'Set days', onAction: () => openPlanSheet(nav.context, p, focusWhen: true));
+    }
   }
 
   @override
