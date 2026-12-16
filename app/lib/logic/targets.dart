@@ -1,0 +1,118 @@
+import '../data/models.dart';
+
+/// Today's prefilled values for one exercise, plus the hint line.
+class Target {
+  final double? weight;
+  final int? reps;
+  final int? seconds;
+  final bool firstTime;
+
+  /// "Last time 3 × 8 @ 80 kg" (null on first time).
+  final String? lastText;
+
+  /// True when today's target is up from last time (shows "→ today …").
+  final bool up;
+
+  const Target({this.weight, this.reps, this.seconds, required this.firstTime, this.lastText, this.up = false});
+}
+
+String fmtKg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toString();
+
+String fmtSec(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+
+/// Finished workouts, newest first, that logged [exerciseId].
+List<(Workout, WorkoutExercise)> history(String exerciseId, List<Workout> ws) {
+  final out = <(Workout, WorkoutExercise)>[];
+  for (final w in ws) {
+    if (w.finishedAt == null) continue;
+    for (final e in w.exercises) {
+      if (e.exerciseId == exerciseId && e.logged.isNotEmpty) out.add((w, e));
+    }
+  }
+  out.sort((a, b) => b.$1.startedAt.compareTo(a.$1.startedAt));
+  return out;
+}
+
+/// target(exercise, planId?): last session in the same plan, falling back to
+/// the global last session. Free workouts (planId null) use the global one.
+Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? planId}) {
+  final h = history(ex.id, ws);
+  final inPlan = planId == null ? null : h.where((x) => x.$1.planId == planId).firstOrNull;
+  final last = inPlan ?? h.firstOrNull;
+  if (last == null) {
+    switch (ex.type) {
+      case SetType.hold:
+        return Target(seconds: (slot.start ?? 30).round(), firstTime: true);
+      case SetType.repsOnly:
+        return Target(reps: slot.repsMin, firstTime: true);
+      case SetType.timeDistance:
+        return Target(seconds: (slot.start ?? 600).round(), firstTime: true);
+      case SetType.weightReps:
+        return Target(weight: slot.start ?? ex.barKg ?? 10, reps: slot.repsMax, firstTime: true);
+    }
+  }
+  final sets = last.$2.logged;
+  final top = sets.first;
+  switch (ex.type) {
+    case SetType.hold:
+      final s = sets.map((x) => x.seconds ?? 0).reduce((a, b) => a < b ? a : b);
+      final allHit = sets.length >= slot.sets && s >= (top.seconds ?? 0);
+      final next = allHit ? s + 5 : s;
+      return Target(seconds: next, firstTime: false, lastText: 'Last time ${fmtSec(s)}', up: next > s);
+    case SetType.repsOnly:
+      final r = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
+      return Target(reps: r + 1, firstTime: false, lastText: 'Last time ${sets.length} × $r', up: true);
+    case SetType.timeDistance:
+      return Target(seconds: top.seconds, firstTime: false, lastText: 'Last time ${fmtSec(top.seconds ?? 0)}');
+    case SetType.weightReps:
+      // One rule: every set at the top of the range → +1 increment; else aim +1 rep.
+      final w = top.weight ?? 0;
+      final minReps = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
+      final allTop = sets.length >= slot.sets && sets.every((x) => (x.reps ?? 0) >= slot.repsMax && (x.weight ?? 0) >= w);
+      final lastText = 'Last time ${sets.length} × $minReps @ ${fmtKg(w)} kg';
+      if (allTop) {
+        return Target(weight: w + ex.increment, reps: slot.repsMin, firstTime: false, lastText: lastText, up: true);
+      }
+      final reps = (minReps + 1).clamp(slot.repsMin, slot.repsMax);
+      return Target(weight: w, reps: reps, firstTime: false, lastText: lastText, up: reps > minReps);
+  }
+}
+
+/// Plates per side for a barbell weight, e.g. [25, 5, 1.25]. Null if below the bar.
+List<double>? platesPerSide(double total, double bar) {
+  if (total < bar) return null;
+  var side = (total - bar) / 2;
+  const plates = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
+  final out = <double>[];
+  for (final p in plates) {
+    while (side + 1e-9 >= p) {
+      out.add(p);
+      side -= p;
+    }
+  }
+  return out;
+}
+
+/// Global best "score" for PR detection: heaviest weight, then most reps at it;
+/// reps-only by reps; holds by seconds.
+bool isPr(Exercise ex, LoggedSet s, List<Workout> ws, {Workout? current}) {
+  final past = <LoggedSet>[
+    for (final (_, e) in history(ex.id, ws)) ...e.logged,
+    if (current != null)
+      for (final e in current.exercises)
+        if (e.exerciseId == ex.id) ...e.logged.where((x) => !identical(x, s)),
+  ];
+  if (past.isEmpty) return false; // no PR on the first-ever log
+  switch (ex.type) {
+    case SetType.weightReps:
+      final w = s.weight ?? 0;
+      final r = s.reps ?? 0;
+      return past.every((p) => (p.weight ?? 0) < w || ((p.weight ?? 0) == w && (p.reps ?? 0) < r));
+    case SetType.repsOnly:
+      return past.every((p) => (p.reps ?? 0) < (s.reps ?? 0));
+    case SetType.hold:
+      return past.every((p) => (p.seconds ?? 0) < (s.seconds ?? 0));
+    case SetType.timeDistance:
+      return false;
+  }
+}

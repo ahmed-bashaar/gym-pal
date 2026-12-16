@@ -1,0 +1,64 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../main.dart';
+import '../ui/theme.dart';
+import 'exercises.dart';
+import 'history.dart';
+import 'train.dart';
+import 'workout.dart';
+
+/// Three tabs: Train · Exercises · History. The active workout is a full-screen
+/// route on top; minimizing it shows the resume bar on Exercises and History.
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _tab = 0;
+  bool _resumedOnLaunch = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final st = AppScope.of(context);
+    // Locale week start (MaterialLocalizations: 0 = Sunday) → mask index (Mon = 0).
+    st.weekFirstDay = (MaterialLocalizations.of(context).firstDayOfWeekIndex + 6) % 7;
+    // A cold open with an active workout lands on the current set.
+    if (!_resumedOnLaunch && st.active != null) {
+      _resumedOnLaunch = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final pages = [const TrainScreen(), const ExercisesScreen(), const HistoryScreen()];
+    return Scaffold(
+      body: Column(children: [
+        Expanded(child: IndexedStack(index: _tab, children: pages)),
+        if (st.active != null && _tab != 0) const ResumeBar(),
+      ]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        backgroundColor: g.surface,
+        indicatorColor: g.accent,
+        height: 80,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Train'),
+          NavigationDestination(icon: Icon(Icons.list), label: 'Exercises'),
+          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opens the active workout (focus mode) as a full-screen route.
+Future<void> openWorkout(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WorkoutScreen()));

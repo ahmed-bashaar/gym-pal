@@ -1,0 +1,294 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/models.dart';
+import 'theme.dart';
+
+enum BtnKind { primary, secondary, ghost, danger, dangerGhost }
+
+/// The one button. [xl] is the pinned 64dp primary (uppercase label).
+class GpButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final BtnKind kind;
+  final bool xl;
+  final bool block;
+  final IconData? icon;
+  final Widget? trailing;
+
+  const GpButton(this.label,
+      {super.key, this.onPressed, this.kind = BtnKind.primary, this.xl = false, this.block = false, this.icon, this.trailing});
+
+  @override
+  State<GpButton> createState() => _GpButtonState();
+}
+
+class _GpButtonState extends State<GpButton> {
+  DateTime? _last;
+
+  void _tap() {
+    // A second tap within 1 s is ignored (sweaty double taps).
+    final now = DateTime.now();
+    if (_last != null && now.difference(_last!) < const Duration(seconds: 1)) return;
+    _last = now;
+    HapticFeedback.selectionClick();
+    widget.onPressed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    final enabled = widget.onPressed != null;
+    final (Color bg, Color fg, Color? border) = switch (widget.kind) {
+      _ when !enabled && widget.kind == BtnKind.primary => (g.surface2, g.inkMuted, null),
+      BtnKind.primary => (g.accent, g.onAccent, null),
+      BtnKind.secondary => (Colors.transparent, enabled ? g.ink : g.inkMuted, enabled ? g.ink : g.line),
+      BtnKind.ghost => (Colors.transparent, enabled ? g.accentInk : g.inkMuted, null),
+      BtnKind.danger => (g.dangerFill, g.onDanger, null),
+      BtnKind.dangerGhost => (Colors.transparent, enabled ? g.danger : g.inkMuted, null),
+    };
+    final h = widget.xl ? tapXl : tapGym;
+    final text = widget.xl ? widget.label.toUpperCase() : widget.label;
+    final style = widget.xl
+        ? GpText.title.copyWith(color: fg, letterSpacing: 1)
+        : GpText.label.copyWith(color: fg);
+    final ghost = widget.kind == BtnKind.ghost || widget.kind == BtnKind.dangerGhost;
+    final child = Row(
+      mainAxisSize: widget.block || widget.xl ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: ghost && !widget.block ? MainAxisAlignment.start : MainAxisAlignment.center,
+      children: [
+        if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 22), const SizedBox(width: s2)],
+        Flexible(child: Text(text, style: style, textAlign: TextAlign.center)),
+        if (widget.trailing != null) ...[const SizedBox(width: s2), widget.trailing!],
+      ],
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: h, minWidth: tapMin),
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(rMd),
+            side: border == null ? BorderSide.none : BorderSide(color: border, width: 2),
+          ),
+          child: InkWell(
+            onTap: enabled ? _tap : null,
+            borderRadius: BorderRadius.circular(rMd),
+            highlightColor: g.ink.withValues(alpha: .08),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: ghost ? s2 : s4, vertical: s2),
+              child: Center(widthFactor: widget.block || widget.xl ? null : 1, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round 48dp icon button with a required semantic label.
+class GpIconButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  const GpIconButton(this.icon, {super.key, required this.label, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        icon: Icon(icon),
+        tooltip: label,
+        onPressed: onPressed,
+        constraints: const BoxConstraints(minWidth: tapMin, minHeight: tapMin),
+        color: context.gp.ink,
+      );
+}
+
+/// Section label: uppercase condensed, muted.
+class Overline extends StatelessWidget {
+  final String text;
+  final Color? color;
+  const Overline(this.text, {super.key, this.color});
+  @override
+  Widget build(BuildContext context) =>
+      Text(text.toUpperCase(), style: GpText.overline.copyWith(color: color ?? context.gp.inkMuted));
+}
+
+/// Card: surface fill, radius-lg, 16 padding. [outline] = Coming up (no fill).
+class GpCard extends StatelessWidget {
+  final Widget child;
+  final bool outline;
+  final EdgeInsets padding;
+  const GpCard({super.key, required this.child, this.outline = false, this.padding = const EdgeInsets.all(s4)});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: outline ? Colors.transparent : g.surface,
+        borderRadius: BorderRadius.circular(rLg),
+        border: outline ? Border.all(color: g.lineStrong, width: 1.5) : null,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Small squared label: "NEXT", "LIVE", "PR".
+class GpBadge extends StatelessWidget {
+  final String text;
+  final bool pr;
+  final IconData? icon;
+  const GpBadge(this.text, {super.key, this.pr = false, this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    final fg = pr ? g.onPr : g.ink;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: pr ? g.pr : g.surface2, borderRadius: BorderRadius.circular(rSm)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 2)],
+        Text(text.toUpperCase(), style: GpText.overline.copyWith(color: fg, fontSize: 13)),
+      ]),
+    );
+  }
+}
+
+/// − value + stepper, 64dp. Tapping the value calls [onTapValue] (keypad).
+class GpStepper extends StatelessWidget {
+  final String value;
+  final String unit;
+  final VoidCallback? onMinus, onPlus, onTapValue;
+  final String semantic;
+  const GpStepper(
+      {super.key, required this.value, required this.unit, this.onMinus, this.onPlus, this.onTapValue, required this.semantic});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    Widget side(IconData i, String l, VoidCallback? f) => SizedBox(
+          width: tapXl,
+          height: tapXl,
+          child: IconButton(icon: Icon(i, size: 28), tooltip: l, onPressed: f, color: g.ink),
+        );
+    return Container(
+      constraints: const BoxConstraints(minHeight: tapXl),
+      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+      child: Row(children: [
+        side(Icons.remove, 'Less $semantic', onMinus),
+        Expanded(
+          child: Semantics(
+            label: '$semantic $value $unit',
+            button: onTapValue != null,
+            child: InkWell(
+              onTap: onTapValue,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: s2),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    Text(value, style: GpText.numLg.copyWith(color: g.ink)),
+                    const SizedBox(width: s1),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(unit, style: GpText.body.copyWith(color: g.inkMuted)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        side(Icons.add, 'More $semantic', onPlus),
+      ]),
+    );
+  }
+}
+
+/// Passive hint line ("Last time … → today …"), accent-soft for the target.
+class HintLine extends StatelessWidget {
+  final IconData icon;
+  final Widget text;
+  final bool target;
+  const HintLine({super.key, required this.icon, required this.text, this.target = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: target ? s3 : 0, vertical: target ? s2 : s1),
+      decoration: target ? BoxDecoration(color: g.accentSoft, borderRadius: BorderRadius.circular(rSm)) : null,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 18, color: g.ink)),
+        const SizedBox(width: s2),
+        Expanded(child: DefaultTextStyle.merge(style: GpText.body.copyWith(fontSize: 15, color: g.ink), child: text)),
+      ]),
+    );
+  }
+}
+
+/// Kit icon for a plan line.
+IconData kitIcon(Kit k) => switch (k) {
+      Kit.gym => Icons.fitness_center,
+      Kit.dumbbells => Icons.sports_gymnastics,
+      Kit.none => Icons.self_improvement,
+    };
+
+/// Centred confirm dialog: Cancel left, action right. Returns true on action.
+Future<bool> showGpConfirm(BuildContext context,
+    {required String title, String? text, required String action, bool danger = false, String cancel = 'Cancel'}) async {
+  final g = context.gp;
+  final r = await showDialog<bool>(
+    context: context,
+    barrierColor: g.scrim,
+    builder: (c) => Dialog(
+      backgroundColor: g.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+      child: Padding(
+        padding: const EdgeInsets.all(s6),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: GpText.title.copyWith(color: g.ink)),
+          if (text != null) ...[const SizedBox(height: s3), Text(text, style: GpText.body.copyWith(color: g.ink))],
+          const SizedBox(height: s6),
+          Row(children: [
+            Expanded(child: GpButton(cancel, kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false))),
+            const SizedBox(width: s2),
+            Expanded(
+                child: GpButton(action,
+                    kind: danger ? BtnKind.danger : BtnKind.primary, block: true, onPressed: () => Navigator.pop(c, true))),
+          ]),
+        ]),
+      ),
+    ),
+  );
+  return r ?? false;
+}
+
+/// Snackbar with an optional action ("Undo", "Set days").
+void showGpSnack(BuildContext context, String text, {String? action, VoidCallback? onAction, Duration? duration}) {
+  final m = ScaffoldMessenger.of(context);
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    content: Text(text),
+    duration: duration ?? const Duration(seconds: 5),
+    action: action == null ? null : SnackBarAction(label: action, onPressed: onAction ?? () {}),
+  ));
+}
+
+/// Full-height sheet with a header row (title left, close right).
+Future<T?> showGpSheet<T>(BuildContext context, {required WidgetBuilder builder, bool full = false}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      barrierColor: context.gp.scrim,
+      builder: (c) => full ? SizedBox(height: MediaQuery.sizeOf(c).height, child: builder(c)) : builder(c),
+    );
