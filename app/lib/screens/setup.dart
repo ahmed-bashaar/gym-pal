@@ -143,6 +143,26 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
         const SizedBox(height: s3),
       ],
+      const SizedBox(height: s2),
+      Row(children: [
+        Expanded(child: Text('Units', style: GpText.body.copyWith(color: g.inkMuted))),
+        for (final u in ['kg', 'lb'])
+          Semantics(
+            button: true,
+            selected: st.units == u,
+            child: InkWell(
+              onTap: () => AppScope.read(context).setUnits(u),
+              borderRadius: BorderRadius.circular(rMd),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: tapMin, minHeight: tapMin),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: s3),
+                decoration: BoxDecoration(color: st.units == u ? g.ink : g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                child: Text(u, style: GpText.label.copyWith(color: st.units == u ? g.bg : g.ink)),
+              ),
+            ),
+          ),
+      ]),
     ];
   }
 }

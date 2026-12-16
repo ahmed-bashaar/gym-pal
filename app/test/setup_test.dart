@@ -53,6 +53,9 @@ void main() {
     expect(find.text('FULL BODY'), findsOneWidget);
     expect(find.text('In order, about 3 a week'.toUpperCase()), findsOneWidget);
     expect(find.text('NEXT'), findsOneWidget);
+    await t.tap(find.text('lb'));
+    await t.pump();
+    expect(st.units, 'lb');
     await t.tap(find.text('START USING IT'));
     await t.pumpAndSettle();
     expect(st.plans.single.name, 'Full Body');
