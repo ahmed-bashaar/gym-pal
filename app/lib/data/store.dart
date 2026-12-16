@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +13,14 @@ import 'models.dart';
 import 'seed.dart';
 
 const schemaVersion = 2;
+
+/// A file written by a newer Gym Pal (still a FormatException for load).
+class NewerVersionException extends FormatException {
+  const NewerVersionException() : super('Update Gym Pal to restore this file');
+}
+
+/// A parsed backup file, not yet applied (see [AppState.parseBackup]).
+typedef Backup = ({AppState data, DateTime? exportedAt});
 
 /// Where the JSON lives. The app documents folder is covered by Android Auto Backup.
 abstract class Storage {
@@ -83,6 +92,15 @@ class AppState extends ChangeNotifier {
   /// Keep the screen awake during workouts.
   bool keepScreenOn = true;
 
+  /// 'kg' or 'lb'. Stored values stay kg; this only picks the display unit.
+  String units = PlatformDispatcher.instance.locale.countryCode == 'US' ? 'lb' : 'kg';
+
+  /// Day of the last file backup, "yyyy-mm-dd".
+  String? lastBackupOn;
+
+  /// Set by the shell to show first-run setup again after [resetData].
+  void Function()? onReset;
+
   DateTime get now => _clock();
   DateTime get today => dayOf(now);
 
@@ -152,11 +170,13 @@ class AppState extends ChangeNotifier {
     'theme': theme,
     'restAlert': restAlert,
     'keepScreenOn': keepScreenOn,
+    'units': units,
+    'lastBackupOn': lastBackupOn,
   };
 
   void _fromJson(Map<String, Object?> j) {
     final v = (j['schemaVersion'] as num?)?.toInt() ?? 1;
-    if (v > schemaVersion) throw const FormatException('Update Gym Pal to restore this file');
+    if (v > schemaVersion) throw const NewerVersionException();
     List<Map<String, Object?>> list(String k) => [for (final x in (j[k] as List? ?? const [])) (x as Map).cast<String, Object?>()];
     for (final e in list('customExercises')) {
       final ex = Exercise.fromJson(e);
@@ -175,6 +195,8 @@ class AppState extends ChangeNotifier {
     final ra = j['restAlert'];
     restAlert = const ['vibrate', 'sound', 'both'].contains(ra) ? ra as String : 'both';
     keepScreenOn = j['keepScreenOn'] as bool? ?? true;
+    if (j['units'] case final String u when u == 'kg' || u == 'lb') units = u;
+    lastBackupOn = j['lastBackupOn'] as String?;
     final a = j['active'];
     active = a == null ? null : Workout.fromJson((a as Map).cast<String, Object?>());
     // Repair: drop dangling routine ids; nextRoutineId must be in the plan.
@@ -183,6 +205,70 @@ class AppState extends ChangeNotifier {
       if (p.routineIds.isNotEmpty && !p.routineIds.contains(p.nextRoutineId)) p.nextRoutineId = p.routineIds.first;
     }
     plans.removeWhere((p) => p.routineIds.isEmpty);
+  }
+
+  // ---------- backup ----------
+
+  /// The backup file's content: the full state plus when it was made.
+  String backupJson() => jsonEncode({...toJson(), 'exportedAt': now.toIso8601String()});
+
+  void markBackedUp() {
+    lastBackupOn = dayKey(today);
+    _changed();
+  }
+
+  /// Parses a backup file without touching this state. Throws [NewerVersionException]
+  /// for a newer file and FormatException (or a type error) for anything else.
+  static Backup parseBackup(String raw) {
+    final j = jsonDecode(raw);
+    if (j is! Map || j['schemaVersion'] is! num || j['workouts'] is! List) {
+      throw const FormatException('Not a Gym Pal backup');
+    }
+    // Parsing into a throwaway state reuses load's validation and repair.
+    final data = AppState(MemoryStorage()).._fromJson(j.cast<String, Object?>());
+    return (data: data, exportedAt: DateTime.tryParse(j['exportedAt'] as String? ?? '')?.toLocal());
+  }
+
+  /// Replaces everything with [b] at once; any active workout is dropped.
+  void restore(Backup b) {
+    final d = b.data;
+    exercises
+      ..removeWhere((_, x) => x.custom)
+      ..addEntries(d.exercises.entries.where((e) => e.value.custom));
+    plans
+      ..clear()
+      ..addAll(d.plans);
+    routines
+      ..clear()
+      ..addAll(d.routines);
+    workouts
+      ..clear()
+      ..addAll(d.workouts);
+    active = null;
+    theme = d.theme;
+    restAlert = d.restAlert;
+    keepScreenOn = d.keepScreenOn;
+    units = d.units;
+    lastBackupOn = d.lastBackupOn ?? lastBackupOn;
+    _changed();
+  }
+
+  /// Clears plans, routines, workouts, custom exercises and the active workout.
+  /// Preferences (theme, units, workout settings) stay.
+  void resetData() {
+    exercises.removeWhere((_, x) => x.custom);
+    plans.clear();
+    routines.clear();
+    workouts.clear();
+    active = null;
+    _changed();
+    onReset?.call();
+  }
+
+  void setUnits(String u) {
+    assert(u == 'kg' || u == 'lb');
+    units = u;
+    _changed();
   }
 
   // ---------- lookups ----------
