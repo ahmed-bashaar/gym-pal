@@ -4,12 +4,16 @@ import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/targets.dart';
+import '../logic/units.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart' show fmtSet;
+import 'exercises.dart' show showExerciseDetail;
+import 'finish.dart' show saveAsRoutineFlow;
 import 'settings.dart';
 import 'shell.dart' show openWorkout;
+import 'workout.dart' show showKeypad;
 
 /// "Gym · " only when 2+ plans exist (Session detail always shows the plan).
 String? _planName(AppState st, Workout w) => st.plan(w.planId)?.name ?? w.planNameSnapshot;
@@ -238,8 +242,14 @@ class _SessionScreenState extends State<SessionScreen> {
                   PopupMenuButton<int>(
                     tooltip: 'More',
                     icon: Icon(Icons.more_vert, color: g.ink),
-                    onSelected: (_) => _delete(st),
-                    itemBuilder: (_) => [const PopupMenuItem(value: 0, child: Text('Delete workout'))],
+                    onSelected: (v) async {
+                      if (v == 0) return _delete(st);
+                      if (await saveAsRoutineFlow(context, st, () => w) && context.mounted) showGpSnack(context, 'Saved as a routine');
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 1, child: Text('Save as routine')),
+                      const PopupMenuItem(value: 0, child: Text('Delete workout')),
+                    ],
                   ),
                 ],
               ),
@@ -256,7 +266,21 @@ class _SessionScreenState extends State<SessionScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(st.exercise(e.exerciseId).name, style: GpText.titleSm.copyWith(color: g.ink)),
+                            // Name opens the Exercise detail sheet.
+                            Semantics(
+                              button: true,
+                              child: InkWell(
+                                onTap: () => showExerciseDetail(context, e.exerciseId),
+                                borderRadius: BorderRadius.circular(rSm),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: tapMin),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(st.exercise(e.exerciseId).name, style: GpText.titleSm.copyWith(color: g.ink)),
+                                  ),
+                                ),
+                              ),
+                            ),
                             for (final (i, s) in e.logged.indexed) ...[
                               const SizedBox(height: s2),
                               _editing == s
@@ -306,7 +330,7 @@ class _SetRow extends StatelessWidget {
     final g = context.gp;
     return Semantics(
       button: true,
-      label: 'Set $n, ${fmtSet(ex, s)}${s.pr ? ', new best' : ''}. Edit',
+      label: 'Set $n, ${fmtSet(ex, s, AppScope.of(context).units)}${s.pr ? ', new best' : ''}. Edit',
       excludeSemantics: true,
       child: Material(
         color: g.doneSoft,
@@ -325,7 +349,7 @@ class _SetRow extends StatelessWidget {
                     child: Text('$n', style: GpText.label.copyWith(color: g.done)),
                   ),
                   Expanded(
-                    child: Text(fmtSet(ex, s), style: GpText.numMd.copyWith(color: g.ink)),
+                    child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: g.ink)),
                   ),
                   if (s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
                   Icon(Icons.check, color: g.done),
@@ -367,6 +391,21 @@ class _SetEditor extends StatelessWidget {
         st.editSet(e, s, weight: weight, reps: reps, seconds: seconds, inWorkout: w);
     final wt = s.weight ?? 0, reps = s.reps ?? 0, secs = s.seconds ?? 0;
     final secStep = ex.type == SetType.hold ? ex.increment.round() : 30;
+    final u = st.units;
+    // Same rules as the workout: never below the bar; reps-only adds weight in plain steps.
+    final minKg = ex.type == SetType.weightReps && ex.equipment == Equipment.barbell ? ex.barKg ?? 0 : 0.0;
+    final inc = ex.type == SetType.weightReps ? ex.increment : fromDisplay(u == 'lb' ? 5 : 2.5, u);
+    Widget repsStepper() => GpStepper(
+      value: '$reps',
+      unit: 'reps',
+      semantic: 'reps',
+      onMinus: reps > 1 ? () => edit(reps: reps - 1) : null,
+      onPlus: () => edit(reps: reps + 1),
+      onTapValue: () async {
+        final v = await showKeypad(context, 'Reps', reps.toDouble(), 'reps');
+        if (v != null) edit(reps: v.round().clamp(1, 999));
+      },
+    );
 
     return Container(
       padding: const EdgeInsets.all(s3),
@@ -379,24 +418,22 @@ class _SetEditor extends StatelessWidget {
         children: [
           Overline('Set $n'),
           const SizedBox(height: s2),
-          if (ex.type == SetType.weightReps) ...[
+          if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly) ...[
+            if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: s2)],
             GpStepper(
-              value: fmtKg(wt),
-              unit: 'kg',
+              value: fmtW(wt, u),
+              unit: ex.type == SetType.repsOnly ? '+ $u (optional)' : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
               semantic: 'weight',
-              onMinus: wt > 0 ? () => edit(weight: (wt - ex.increment).clamp(0, 1000)) : null,
-              onPlus: () => edit(weight: wt + ex.increment),
+              onMinus: wt > minKg ? () => edit(weight: stepW(wt, -1, inc, u, minKg: minKg)) : null,
+              onPlus: () => edit(weight: stepW(wt, 1, inc, u)),
+              onTapValue: () async {
+                final v = await showKeypad(context, 'Weight', toDisplay(wt, u), u, decimal: true);
+                if (v != null) edit(weight: fromDisplay(v, u).clamp(minKg, 999.0));
+              },
             ),
             const SizedBox(height: s2),
           ],
-          if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly)
-            GpStepper(
-              value: '$reps',
-              unit: 'reps',
-              semantic: 'reps',
-              onMinus: reps > 1 ? () => edit(reps: reps - 1) : null,
-              onPlus: () => edit(reps: reps + 1),
-            ),
+          if (ex.type == SetType.weightReps) repsStepper(),
           if (ex.type == SetType.hold || ex.type == SetType.timeDistance)
             GpStepper(
               value: fmtSec(secs),
@@ -404,9 +441,17 @@ class _SetEditor extends StatelessWidget {
               semantic: 'time',
               onMinus: secs > secStep ? () => edit(seconds: secs - secStep) : null,
               onPlus: () => edit(seconds: secs + secStep),
+              onTapValue: () async {
+                final v = await showKeypad(context, 'Seconds', secs.toDouble(), 's');
+                if (v != null) edit(seconds: v.round().clamp(1, 24 * 3600));
+              },
             ),
           const SizedBox(height: s2),
-          Row(
+          // Wrap: at large text Done drops below Delete set instead of overflowing.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: s2,
+            runSpacing: s2,
             children: [
               GpButton(
                 'Delete set',
@@ -417,7 +462,6 @@ class _SetEditor extends StatelessWidget {
                   st.deleteSet(e, s, inWorkout: w);
                 },
               ),
-              const Spacer(),
               GpButton('Done', kind: BtnKind.secondary, onPressed: onClose),
             ],
           ),

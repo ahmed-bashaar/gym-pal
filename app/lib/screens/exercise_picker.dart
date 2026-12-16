@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../logic/targets.dart';
+import '../logic/units.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -18,10 +19,10 @@ const typeLabel = {
   SetType.hold: 'Hold',
 };
 
-/// "60 kg × 8", "12 reps", "0:45", "20:00 · 3.2 km".
-String fmtSet(Exercise ex, LoggedSet s) => switch (ex.type) {
-  SetType.weightReps => '${fmtKg(s.weight ?? 0)} kg × ${s.reps ?? 0}',
-  SetType.repsOnly => '${s.reps ?? 0} reps',
+/// "60 kg × 8", "135 lb × 8", "12 reps", "12 reps + 10 kg", "0:45", "20:00 · 3.2 km".
+String fmtSet(Exercise ex, LoggedSet s, String units) => switch (ex.type) {
+  SetType.weightReps => '${wt(s.weight ?? 0, units)} × ${s.reps ?? 0}',
+  SetType.repsOnly => '${s.reps ?? 0} reps${(s.weight ?? 0) > 0 ? ' + ${wt(s.weight!, units)}' : ''}',
   SetType.hold => fmtSec(s.seconds ?? 0),
   SetType.timeDistance => [fmtSec(s.seconds ?? 0), if ((s.distanceKm ?? 0) > 0) '${fmtKg(s.distanceKm!)} km'].join(' · '),
 };
@@ -120,7 +121,7 @@ class _PickerState extends State<_Picker> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (last != null) Text('last: ${fmtSet(e, last.$2.logged.first)}', style: GpText.caption.copyWith(color: g.inkMuted)),
+                      if (last != null) Text('last: ${fmtSet(e, last.$2.logged.first, st.units)}', style: GpText.caption.copyWith(color: g.inkMuted)),
                     ],
                   ),
                 ),
@@ -162,6 +163,7 @@ class _PickerState extends State<_Picker> {
               filled: true,
               fillColor: g.surface2,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide.none),
             ),
           ),
         ),

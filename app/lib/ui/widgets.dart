@@ -23,13 +23,26 @@ class GpButton extends StatefulWidget {
   State<GpButton> createState() => _GpButtonState();
 }
 
+/// When the last sheet closed (set by [showGpSheet]). For 1 s after, primary
+/// buttons that were under the sheet ignore taps, so a double tap on the sheet's
+/// Done never lands on the LOG SET button below it.
+DateTime? _sheetClosedAt;
+
 class _GpButtonState extends State<GpButton> {
   DateTime? _last;
+  final _shownAt = DateTime.now();
 
   void _tap() {
     // A second tap within 1 s is ignored (sweaty double taps).
     final now = DateTime.now();
     if (_last != null && now.difference(_last!) < const Duration(seconds: 1)) return;
+    final closed = _sheetClosedAt;
+    if ((widget.xl || widget.kind == BtnKind.primary) &&
+        closed != null &&
+        _shownAt.isBefore(closed) &&
+        now.difference(closed) < const Duration(seconds: 1)) {
+      return;
+    }
     _last = now;
     HapticFeedback.selectionClick();
     widget.onPressed?.call();
@@ -293,4 +306,4 @@ Future<T?> showGpSheet<T>(BuildContext context, {required WidgetBuilder builder,
       useSafeArea: true,
       barrierColor: context.gp.scrim,
       builder: (c) => full ? SizedBox(height: MediaQuery.sizeOf(c).height, child: builder(c)) : builder(c),
-    );
+    ).whenComplete(() => _sheetClosedAt = DateTime.now());

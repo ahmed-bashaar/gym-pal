@@ -1,4 +1,5 @@
 import '../data/models.dart';
+import 'units.dart';
 
 /// Today's prefilled values for one exercise, plus the hint line.
 class Target {
@@ -16,7 +17,8 @@ class Target {
   const Target({this.weight, this.reps, this.seconds, required this.firstTime, this.lastText, this.up = false});
 }
 
-String fmtKg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toString();
+/// "82.5", "20", "1.25": at most two decimals, no trailing zeros.
+String fmtKg(double kg) => kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 
 String fmtSec(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
@@ -35,7 +37,8 @@ List<(Workout, WorkoutExercise)> history(String exerciseId, List<Workout> ws) {
 
 /// target(exercise, planId?): last session in the same plan, falling back to
 /// the global last session. Free workouts (planId null) use the global one.
-Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? planId}) {
+/// Weights stay kg, rounded to what loads in [units].
+Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? planId, String units = 'kg'}) {
   final h = history(ex.id, ws);
   final inPlan = planId == null ? null : h.where((x) => x.$1.planId == planId).firstOrNull;
   final last = inPlan ?? h.firstOrNull;
@@ -48,7 +51,7 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       case SetType.timeDistance:
         return Target(seconds: (slot.start ?? 600).round(), firstTime: true);
       case SetType.weightReps:
-        return Target(weight: slot.start ?? ex.barKg ?? 10, reps: slot.repsMax, firstTime: true);
+        return Target(weight: loadable(slot.start ?? ex.barKg ?? 10, units, ex.increment), reps: slot.repsMax, firstTime: true);
     }
   }
   final sets = last.$2.logged;
@@ -69,28 +72,13 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       final w = top.weight ?? 0;
       final minReps = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
       final allTop = sets.length >= slot.sets && sets.every((x) => (x.reps ?? 0) >= slot.repsMax && (x.weight ?? 0) >= w);
-      final lastText = 'Last time ${sets.length} × $minReps @ ${fmtKg(w)} kg';
+      final lastText = 'Last time ${sets.length} × $minReps @ ${wt(w, units)}';
       if (allTop) {
-        return Target(weight: w + ex.increment, reps: slot.repsMin, firstTime: false, lastText: lastText, up: true);
+        return Target(weight: loadable(w + ex.increment, units, ex.increment), reps: slot.repsMin, firstTime: false, lastText: lastText, up: true);
       }
       final reps = (minReps + 1).clamp(slot.repsMin, slot.repsMax);
       return Target(weight: w, reps: reps, firstTime: false, lastText: lastText, up: reps > minReps);
   }
-}
-
-/// Plates per side for a barbell weight, e.g. [25, 5, 1.25]. Null if below the bar.
-List<double>? platesPerSide(double total, double bar) {
-  if (total < bar) return null;
-  var side = (total - bar) / 2;
-  const plates = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
-  final out = <double>[];
-  for (final p in plates) {
-    while (side + 1e-9 >= p) {
-      out.add(p);
-      side -= p;
-    }
-  }
-  return out;
 }
 
 /// Global best "score" for PR detection: heaviest weight, then most reps at it;

@@ -47,6 +47,21 @@ class Exercise {
     this.custom = false,
   });
 
+  /// The same exercise with per-exercise settings applied (see AppState.exercise).
+  Exercise copyWith({int? restSec, double? increment, double? barKg}) => Exercise(
+        id: id,
+        name: name,
+        type: type,
+        area: area,
+        equipment: equipment,
+        restSec: restSec ?? this.restSec,
+        increment: increment ?? this.increment,
+        barKg: barKg ?? this.barKg,
+        cues: cues,
+        mistake: mistake,
+        custom: custom,
+      );
+
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,

@@ -6,16 +6,16 @@ import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/schedule.dart';
-import '../logic/targets.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'add_plan.dart';
+import 'exercise_picker.dart' show fmtSet;
 import 'plan_sheet.dart';
 import '../platform/notifications.dart';
 import 'settings.dart';
 import 'shell.dart';
-import 'workout.dart' show checkRestAlert, resumeMeta;
+import 'workout.dart' show checkRestAlert, confirmDeleteWorkout, resumeMeta;
 
 class TrainScreen extends StatelessWidget {
   const TrainScreen({super.key});
@@ -95,12 +95,6 @@ String _meta(AppState st, Routine r) {
   return '$n exercise${n == 1 ? '' : 's'} · about ${st.estimateMinutes(r)} min';
 }
 
-String _setText(Exercise ex, LoggedSet s) => switch (ex.type) {
-      SetType.weightReps => '${fmtKg(s.weight ?? 0)} kg × ${s.reps ?? 0}',
-      SetType.repsOnly => '${s.reps ?? 0} reps',
-      SetType.hold => fmtSec(s.seconds ?? 0),
-      SetType.timeDistance => '${fmtSec(s.seconds ?? 0)}${s.distanceKm == null ? '' : ' · ${s.distanceKm} km'}',
-    };
 
 class _ResumeCard extends StatefulWidget {
   const _ResumeCard();
@@ -143,8 +137,7 @@ class _ResumeCardState extends State<_ResumeCard> {
         GpButton('Resume', icon: Icons.play_arrow_outlined, block: true, onPressed: () => openWorkout(context)),
         const SizedBox(height: s2),
         GpButton('Discard workout', kind: BtnKind.dangerGhost, block: true, onPressed: () async {
-          final ok = await showGpConfirm(context,
-              title: 'Discard this workout?', text: 'This can’t be undone.', action: 'Discard', danger: true);
+          final ok = await confirmDeleteWorkout(context);
           if (!ok || !context.mounted) return;
           reminderSync.cancelRest();
           AppScope.read(context).dropActive();
@@ -262,7 +255,7 @@ class _TodayCard extends StatelessWidget {
         if (prs.isNotEmpty) ...[
           const SizedBox(height: s2),
           Text(
-              '${prs.length} new best${prs.length == 1 ? '' : 's'}: ${prs.first.$1.name} ${_setText(prs.first.$1, prs.first.$2)}',
+              '${prs.length} new best${prs.length == 1 ? '' : 's'}: ${prs.first.$1.name} ${fmtSet(prs.first.$1, prs.first.$2, st.units)}',
               style: GpText.body.copyWith(color: g.ink)),
         ],
         const SizedBox(height: s2),
@@ -313,18 +306,19 @@ class _ComingCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _PlanLine(plan: plan, small: true),
         const SizedBox(height: s2),
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${r.name} · ${whenLabel(plan, status, st.today)}', style: GpText.titleSm.copyWith(color: g.ink)),
-              Text(_meta(st, r), style: GpText.caption.copyWith(color: g.ink)),
-            ]),
-          ),
-          if (st.active == null) ...[
-            const SizedBox(width: s3),
-            GpButton('Start early', kind: BtnKind.secondary, onPressed: () => _start(context, plan, r)),
-          ],
-        ]),
+        Builder(builder: (context) {
+          final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${r.name} · ${whenLabel(plan, status, st.today)}', style: GpText.titleSm.copyWith(color: g.ink)),
+            Text(_meta(st, r), style: GpText.caption.copyWith(color: g.ink)),
+          ]);
+          if (st.active != null) return info;
+          final start = GpButton('Start early', kind: BtnKind.secondary, onPressed: () => _start(context, plan, r));
+          // At large text the button gets its own line so the title is not squeezed.
+          if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: s2), start]);
+          }
+          return Row(children: [Expanded(child: info), const SizedBox(width: s3), start]);
+        }),
       ]),
     );
   }

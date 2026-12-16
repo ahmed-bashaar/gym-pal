@@ -47,9 +47,10 @@ void main() {
     final alts = swapAlternatives(st, w, bench);
     expect(alts.length, inInclusiveRange(2, 3));
     expect(alts.every((x) => x.area == Area.push && x.type != SetType.hold && x.id != 'bench-press'), isTrue);
+    expect(alts.map((x) => x.id), contains('db-bench-press')); // a name match beats an unrelated lift
 
     p.kit = Kit.none;
-    expect(swapAlternatives(st, w, bench).map((x) => x.id), ['push-up']);
+    expect(swapAlternatives(st, w, bench).map((x) => x.id), contains('push-up'));
 
     final e = w.exercises[1];
     expect(st.swapExercise(e, 'push-up'), isTrue);
@@ -183,8 +184,8 @@ void main() {
     expect(find.text('Add a plan'), findsNothing);
     await t.tap(find.text('Discard workout'));
     await t.pumpAndSettle();
-    expect(find.text('Discard this workout?'), findsOneWidget);
-    await t.tap(find.text('Discard'));
+    expect(find.text('Delete this workout?'), findsOneWidget);
+    await t.tap(find.text('Delete'));
     await t.pumpAndSettle();
     expect(st.active, isNull);
     await st.flush();

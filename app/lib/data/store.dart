@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../logic/schedule.dart';
 import '../logic/targets.dart';
+import '../logic/units.dart';
 import 'day.dart';
 import 'models.dart';
 import 'seed.dart';
@@ -26,7 +27,7 @@ abstract class Storage {
   Future<String?> read();
   Future<void> write(String data);
 
-  /// Keeps an unreadable file aside (gympal.bad.json) before starting empty.
+  /// Keeps an unreadable file aside (gympal.bad-(millis).json) before starting empty.
   Future<void> backup(String data);
 }
 
@@ -36,7 +37,8 @@ class FileStorage implements Storage {
   @override
   Future<String?> read() async {
     final f = await _file();
-    return await f.exists() ? f.readAsString() : null;
+    // allowMalformed: bad bytes reach jsonDecode and load's catch instead of throwing here.
+    return await f.exists() ? utf8.decode(await f.readAsBytes(), allowMalformed: true) : null;
   }
 
   @override
@@ -49,8 +51,9 @@ class FileStorage implements Storage {
   }
 
   @override
-  Future<void> backup(String data) async =>
-      File('${(await getApplicationDocumentsDirectory()).path}/gympal.bad.json').writeAsString(data, flush: true);
+  Future<void> backup(String data) async => File(
+    '${(await getApplicationDocumentsDirectory()).path}/gympal.bad-${DateTime.now().millisecondsSinceEpoch}.json',
+  ).writeAsString(data, flush: true);
 }
 
 class MemoryStorage implements Storage {
@@ -92,10 +95,38 @@ class AppState extends ChangeNotifier {
   bool keepScreenOn = true;
 
   /// 'kg' or 'lb'. Stored values stay kg; this only picks the display unit.
-  String units = PlatformDispatcher.instance.locale.countryCode == 'US' ? 'lb' : 'kg';
+  String units = defaultUnits;
+
+  /// From the locale (lb in the US); tests pin it to kg in flutter_test_config.dart.
+  static String defaultUnits = PlatformDispatcher.instance.locale.countryCode == 'US' ? 'lb' : 'kg';
 
   /// Day of the last file backup, "yyyy-mm-dd".
   String? lastBackupOn;
+
+  /// Exercise detail settings per exercise id: 'restSec', the bar per unit
+  /// 'barKg_kg' / 'barKg_lb' (in kg) and the weight step per unit, 'inc_kg' /
+  /// 'inc_lb' (in that unit), so a 2.5 kg step never turns into 5.5 lb. Read through [exercise].
+  final Map<String, Map<String, num>> overrides = {};
+
+  /// Settings › Default rest, seconds per category ('big', 'small', 'bodyweight').
+  /// Only categories the user changed are stored; others keep each exercise's own rest.
+  final Map<String, int> defaultRest = {};
+
+  static const restBaseline = {'big': 120, 'small': 90, 'bodyweight': 60};
+
+  /// Big lifts are the library's 2-minute lifts; reps-only, holds and bodyweight share one.
+  static String restCategory(Exercise e) => e.type == SetType.hold || e.type == SetType.repsOnly || e.equipment == Equipment.bodyweight
+      ? 'bodyweight'
+      : e.restSec >= 120
+      ? 'big'
+      : 'small';
+
+  int restDefault(String category) => defaultRest[category] ?? restBaseline[category]!;
+
+  void setDefaultRest(String category, int sec) {
+    defaultRest[category] = sec.clamp(15, 600);
+    _changed();
+  }
 
   /// Set by the shell to show first-run setup again after [resetData].
   void Function()? onReset;
@@ -115,7 +146,14 @@ class AppState extends ChangeNotifier {
   Object? loadError;
 
   Future<void> load() async {
-    final raw = await storage.read();
+    String? raw;
+    try {
+      raw = await storage.read();
+    } catch (e) {
+      // Never throw out of load: main() awaits it before runApp.
+      debugPrint('Read failed, starting empty: $e');
+      loadError = e;
+    }
     if (raw != null) {
       try {
         _fromJson(jsonDecode(raw) as Map<String, Object?>);
@@ -127,10 +165,18 @@ class AppState extends ChangeNotifier {
         routines.clear();
         workouts.clear();
         active = null;
+        overrides.clear();
+        defaultRest.clear();
         theme = 'system';
         restAlert = 'both';
         keepScreenOn = true;
-        await storage.backup(raw);
+        units = defaultUnits;
+        lastBackupOn = null;
+        try {
+          await storage.backup(raw);
+        } catch (e) {
+          debugPrint('Keeping the unreadable file failed: $e');
+        }
       }
     }
     notifyListeners();
@@ -156,8 +202,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Waits for pending writes (tests, app pause).
-  Future<void> flush() => _pending ?? Future.value();
+  /// Waits for pending writes (tests, app pause); retries a failed save.
+  Future<void> flush() {
+    if (_dirty && _pending == null) _pending = _flush();
+    return _pending ?? Future.value();
+  }
 
   Map<String, Object?> toJson() => {
     'schemaVersion': schemaVersion,
@@ -171,6 +220,8 @@ class AppState extends ChangeNotifier {
     'keepScreenOn': keepScreenOn,
     'units': units,
     'lastBackupOn': lastBackupOn,
+    'exerciseOverrides': overrides,
+    'defaultRest': defaultRest,
   };
 
   void _fromJson(Map<String, Object?> j) {
@@ -196,8 +247,26 @@ class AppState extends ChangeNotifier {
     keepScreenOn = j['keepScreenOn'] as bool? ?? true;
     if (j['units'] case final String u when u == 'kg' || u == 'lb') units = u;
     lastBackupOn = j['lastBackupOn'] as String?;
+    // Copied eagerly so a bad value fails here, not later inside exercise().
+    overrides
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in ((j['exerciseOverrides'] as Map?) ?? const {}).entries)
+          if (exercises.containsKey(key)) key as String: {for (final o in (value as Map).entries) o.key as String: o.value as num},
+      });
+    defaultRest
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in ((j['defaultRest'] as Map?) ?? const {}).entries)
+          if (restBaseline.containsKey(key)) key as String: (value as num).toInt().clamp(15, 600),
+      });
     final a = j['active'];
     active = a == null ? null : Workout.fromJson((a as Map).cast<String, Object?>());
+    // Repair: drop exercises the library no longer has (finished workouts keep them, see exercise()).
+    for (final r in routines.values) {
+      r.exercises.removeWhere((e) => !exercises.containsKey(e.exerciseId));
+    }
+    active?.exercises.removeWhere((e) => !exercises.containsKey(e.exerciseId));
     // Repair: drop dangling routine ids; nextRoutineId must be in the plan.
     for (final p in plans) {
       p.routineIds.removeWhere((id) => !routines.containsKey(id));
@@ -228,7 +297,7 @@ class AppState extends ChangeNotifier {
     return (data: data, exportedAt: DateTime.tryParse(j['exportedAt'] as String? ?? '')?.toLocal());
   }
 
-  /// Replaces everything with [b] at once; any active workout is dropped.
+  /// Replaces everything with [b] at once; this phone's active workout is dropped.
   void restore(Backup b) {
     final d = b.data;
     exercises
@@ -243,7 +312,14 @@ class AppState extends ChangeNotifier {
     workouts
       ..clear()
       ..addAll(d.workouts);
-    active = null;
+    overrides
+      ..clear()
+      ..addAll(d.overrides);
+    defaultRest
+      ..clear()
+      ..addAll(d.defaultRest);
+    // A backup made mid-workout brings that workout back, so its sets are not lost.
+    active = d.active?.counts == true ? d.active : null;
     theme = d.theme;
     restAlert = d.restAlert;
     keepScreenOn = d.keepScreenOn;
@@ -253,12 +329,13 @@ class AppState extends ChangeNotifier {
   }
 
   /// Clears plans, routines, workouts, custom exercises and the active workout.
-  /// Preferences (theme, units, workout settings) stay.
+  /// Preferences (theme, units, workout settings, exercise settings) stay.
   void resetData() {
     exercises.removeWhere((_, x) => x.custom);
     plans.clear();
     routines.clear();
     workouts.clear();
+    overrides.removeWhere((k, _) => !exercises.containsKey(k));
     active = null;
     _changed();
     onReset?.call();
@@ -272,7 +349,32 @@ class AppState extends ChangeNotifier {
 
   // ---------- lookups ----------
 
-  Exercise exercise(String id) => exercises[id]!;
+  /// The exercise with its Exercise detail settings applied; in lb the weight
+  /// step defaults to 5 lb and the bar to 45 lb.
+  Exercise exercise(String id) {
+    // An id no longer in the library (an old backup) still shows in History.
+    final e = exercises[id] ??
+        Exercise(id: id, name: 'Removed exercise', type: SetType.weightReps, area: Area.push, equipment: Equipment.machine, restSec: 90, custom: true);
+    final o = overrides[id] ?? const <String, num>{};
+    final lb = units == 'lb';
+    final inc = o['inc_$units']?.toDouble();
+    return e.copyWith(
+      restSec: o['restSec']?.toInt() ?? (e.type == SetType.timeDistance ? null : defaultRest[restCategory(e)]),
+      increment: e.type != SetType.weightReps ? null : (lb ? fromDisplay(inc ?? 5, units) : inc),
+      // Per unit, so a 20 kg bar never shows as 44.1 lb. 'barKg' is the pre-unit key.
+      barKg: o['barKg_$units']?.toDouble() ?? (lb ? (e.barKg != null ? 45 * kgPerLb : null) : o['barKg']?.toDouble()),
+    );
+  }
+
+  /// Sets Exercise detail settings; [increment] is in the current unit.
+  void setOverride(String id, {int? restSec, double? increment, double? barKg}) {
+    final o = overrides.putIfAbsent(id, () => {});
+    if (restSec != null) o['restSec'] = restSec;
+    if (increment != null) o['inc_$units'] = increment;
+    if (barKg != null) o['barKg_$units'] = barKg;
+    _changed();
+  }
+
   Plan? plan(String? id) => id == null ? null : plans.where((p) => p.id == id).firstOrNull;
   List<Routine> routinesOf(Plan p) => [for (final id in p.routineIds) routines[id]!];
   Routine nextRoutine(Plan p) => routines[p.nextRoutineId]!;
@@ -291,7 +393,7 @@ class AppState extends ChangeNotifier {
   int estimateMinutes(Routine r) => (r.exercises.fold<int>(0, (n, e) => n + e.sets) * 2.5).round().clamp(5, 180);
 
   Target targetFor(String exerciseId, {RoutineExercise? slot, String? planId}) =>
-      target(exercise(exerciseId), slot ?? RoutineExercise(exerciseId), workouts, planId: planId);
+      target(exercise(exerciseId), slot ?? RoutineExercise(exerciseId), workouts, planId: planId, units: units);
 
   // ---------- plans ----------
 
@@ -435,7 +537,7 @@ class AppState extends ChangeNotifier {
       routines[w.routineId]?.exercises.where((e) => e.exerciseId == exerciseId).firstOrNull ?? RoutineExercise(exerciseId);
 
   Target activeTarget(WorkoutExercise e) =>
-      target(exercise(e.exerciseId), slotFor(active!, e.exerciseId), workouts, planId: active!.planId);
+      target(exercise(e.exerciseId), slotFor(active!, e.exerciseId), workouts, planId: active!.planId, units: units);
 
   /// Logs a set and returns it (pr is set).
   LoggedSet logSet(WorkoutExercise e, LoggedSet s) {
@@ -563,8 +665,9 @@ class AppState extends ChangeNotifier {
     return w;
   }
 
-  /// "Save as routine" from Finish: the workout joins [p] and counts in it.
-  Routine saveAsRoutine(Workout w, Plan p, String name) {
+  /// "Save as routine" from Finish or History: the workout joins [p] and counts
+  /// in it, unless [claim] is false (a past workout that already has a plan).
+  Routine saveAsRoutine(Workout w, Plan p, String name, {bool claim = true}) {
     final r = Routine(
       id: _id('r'),
       planId: p.id,
@@ -574,11 +677,13 @@ class AppState extends ChangeNotifier {
     routines[r.id] = r;
     p.routineIds.add(r.id);
     if (p.nextRoutineId.isEmpty) p.nextRoutineId = r.id; // a plan from createPlan
-    w
-      ..planId = p.id
-      ..routineId = r.id
-      ..planNameSnapshot = p.name
-      ..routineNameSnapshot = name;
+    if (claim) {
+      w
+        ..planId = p.id
+        ..routineId = r.id
+        ..planNameSnapshot = p.name
+        ..routineNameSnapshot = name;
+    }
     _changed();
     return r;
   }
@@ -593,7 +698,10 @@ class AppState extends ChangeNotifier {
 
   /// What Update routine keeps: everything but "Skip it today". Exercises merely
   /// left unlogged (a workout cut short) stay in the routine.
-  static List<WorkoutExercise> keptExercises(Workout w) => [for (final e in w.exercises) if (!e.skipped) e];
+  static List<WorkoutExercise> keptExercises(Workout w) => [
+    for (final e in w.exercises)
+      if (!e.skipped) e,
+  ];
 
   /// Deletes a finished workout; returns it for Undo. Never moves the rotation.
   Workout deleteWorkout(Workout w) {

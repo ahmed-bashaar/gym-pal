@@ -5,7 +5,7 @@
     <!-- On-time rest alerts; without it (Android 14+ default) they fall back to inexact. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
-        android:label="gym_pal"
+        android:label="Gym Pal"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true">

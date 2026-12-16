@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/targets.dart';
+import '../logic/units.dart';
 import '../main.dart';
 import '../platform/notifications.dart';
 import '../ui/theme.dart';
@@ -61,10 +62,35 @@ void _setRest(AppState st, _Session s, DateTime? end, {int? total}) {
   end == null ? reminderSync.cancelRest() : reminderSync.scheduleRest(end, st.restAlert);
 }
 
+/// Keeps the ongoing workout notification in step (deduped, so cheap per tick).
+void _syncOngoing(AppState st, Workout w) {
+  if (w.exercises.isEmpty) return;
+  final s = _sessionFor(w);
+  final i = _indexOf(w);
+  final e = w.exercises[i];
+  final String? next;
+  if (!_done(e)) {
+    final d = identical(s.draftFor, e) && s.draft != null ? s.draft! : nextDraft(st, e);
+    next = fmtSet(st.exercise(e.exerciseId), d, st.units);
+  } else {
+    final j = _nextOpen(w, i);
+    next = j == null ? null : st.exercise(w.exercises[j].exerciseId).name;
+  }
+  reminderSync.showOngoing(
+    routine: w.routineNameSnapshot,
+    exercise: i + 1,
+    total: w.exercises.length,
+    startedAt: w.startedAt,
+    restEnd: s.restEnd,
+    next: next,
+  );
+}
+
 /// In-app rest-over alert; called by every visible workout ticker (screen,
 /// Resume bar, Resume card) so it also fires while minimized.
 void checkRestAlert(AppState st, Workout w) {
   final s = _sessionFor(w);
+  _syncOngoing(st, w);
   final end = s.restEnd;
   if (end == null || s.buzzed || DateTime.now().isBefore(end)) return;
   s.buzzed = true;
@@ -118,6 +144,10 @@ int? _nextOpen(Workout w, int i) {
 
 String _clock(Duration d) => fmtSec(d.inSeconds.clamp(0, 1 << 31));
 
+/// The one confirm for throwing away the workout in progress (Train and Workout).
+Future<bool> confirmDeleteWorkout(BuildContext context) =>
+    showGpConfirm(context, title: 'Delete this workout?', text: 'This can’t be undone.', action: 'Delete', danger: true);
+
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
   @override
@@ -141,7 +171,24 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       if (AppScope.read(context).keepScreenOn) WakelockPlus.enable().catchError((_) {});
     }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePickFirst());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _maybeAskNotify();
+      if (mounted) await _maybePickFirst();
+    });
+  }
+
+  /// Once ever, at the first workout: a plain reason before the system ask.
+  /// Denied or not now: the rest timer still works in the app.
+  Future<void> _maybeAskNotify() async {
+    if (!await reminderSync.shouldAskOnce() || !mounted) return;
+    final ok = await showGpConfirm(
+      context,
+      title: 'Show your rest timer on the lock screen?',
+      text: 'Gym Pal shows one notification while you work out, so you can see your rest timer without unlocking. Nothing else, ever.',
+      action: 'Allow',
+      cancel: 'Not now',
+    );
+    if (ok) await reminderSync.requestPermission();
   }
 
   @override
@@ -212,7 +259,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final n = e.logged.length;
     showGpSnack(
       context,
-      s.pr ? 'New best · ${ex.name} ${fmtSet(ex, s)}' : 'Set $n logged · ${fmtSet(ex, s)}',
+      s.pr ? 'New best · ${ex.name} ${fmtSet(ex, s, st.units)}' : 'Set $n logged · ${fmtSet(ex, s, st.units)}',
       action: 'Undo',
       onAction: () {
         st.deleteSet(e, s);
@@ -231,15 +278,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final saved = await showFinishSheet(context);
     if (!saved || !mounted) return;
     reminderSync.cancelRest();
+    reminderSync.cancelOngoing();
     // A set's Undo must not outlive the workout it belongs to.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.pop(context);
   }
 
   Future<void> _discard(AppState st) async {
-    final ok = await showGpConfirm(context, title: 'Discard this workout?', text: "This can't be undone.", action: 'Discard', danger: true);
+    final ok = await confirmDeleteWorkout(context);
     if (!ok || !mounted) return;
     reminderSync.cancelRest();
+    reminderSync.cancelOngoing();
     st.dropActive();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.pop(context);
@@ -258,6 +307,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final draft = _draftOf(st, e);
     final elapsed = _clock(DateTime.now().difference(w.startedAt));
     final ses = _sessionFor(w);
+    _syncOngoing(st, w);
 
     // Pinned button: Log set → Next exercise → Finish workout.
     final String label;
@@ -355,6 +405,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       kind: BtnKind.ghost,
                       onPressed: () {
                         reminderSync.cancelRest();
+                        reminderSync.cancelOngoing();
                         st.dropActive();
                         Navigator.pop(context);
                       },
@@ -414,7 +465,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final e = w.exercises[i];
     final ex = st.exercise(e.exerciseId);
     if (!_done(e)) {
-      return resting ? 'Next: ${fmtSet(ex, _draft)}' : 'Set ${e.logged.length + 1} of ${e.planned} · ${fmtSet(ex, _draft)}';
+      return resting ? 'Next: ${fmtSet(ex, _draft, st.units)}' : 'Set ${e.logged.length + 1} of ${e.planned} · ${fmtSet(ex, _draft, st.units)}';
     }
     final next = _nextOpen(w, i);
     return next == null ? 'Last one done' : 'Next: ${st.exercise(w.exercises[next].exerciseId).name}';
@@ -547,6 +598,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget _card(AppState st, Workout w, int i, WorkoutExercise e, Exercise ex, LoggedSet draft) {
     final g = context.gp;
     final t = st.activeTarget(e);
+    final u = st.units;
     final editing = _editing != null && e.logged.contains(_editing) ? _editing! : null;
     final values = editing ?? draft;
     void change(void Function(LoggedSet s) f) => setState(() {
@@ -577,7 +629,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       );
     } else if (t.lastText != null) {
       final today = switch (ex.type) {
-        SetType.weightReps => '${fmtKg(t.weight ?? 0)} kg',
+        SetType.weightReps => wt(t.weight ?? 0, u),
         SetType.repsOnly => '${t.reps} reps',
         _ => fmtSec(t.seconds ?? 0),
       };
@@ -602,7 +654,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
     final bar = ex.barKg;
     if (ex.equipment == Equipment.barbell && bar != null && values.weight != null) {
-      final plates = platesPerSide(values.weight!, bar);
+      final plates = platesPerSide(values.weight!, bar, u);
       if (plates != null) {
         hints.add(
           HintLine(
@@ -619,10 +671,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
-                  TextSpan(text: ' · ${fmtKg(bar)} kg bar'),
+                  TextSpan(text: ' · ${wt(bar, u)} bar'),
                 ],
               ),
             ),
+          ),
+        );
+      }
+      // Warm-up for heavy lifts, until the first set is logged; never logged itself.
+      if (e.logged.isEmpty && editing == null && values.weight! >= 2 * bar) {
+        hints.add(
+          HintLine(
+            icon: Icons.whatshot_outlined,
+            text: Text('Warm-up (not logged): bar × 10 · ${wt(warmUpKg(values.weight!, u), u)} × 5'),
           ),
         );
       }
@@ -631,14 +692,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final controls = <Widget>[];
     final minKg = ex.equipment == Equipment.barbell ? (bar ?? 0) : 0.0;
     Widget weightStepper() => GpStepper(
-      value: fmtKg(values.weight ?? 0),
-      unit: ex.equipment == Equipment.dumbbell ? 'kg per hand' : 'kg',
+      value: fmtW(values.weight ?? 0, u),
+      unit: ex.equipment == Equipment.dumbbell ? '$u per hand' : u,
       semantic: 'weight',
-      onMinus: () => change((s) => s.weight = ((s.weight ?? 0) - ex.increment).clamp(minKg, 999.0)),
-      onPlus: () => change((s) => s.weight = (s.weight ?? 0) + ex.increment),
+      onMinus: () => change((s) => s.weight = stepW(s.weight ?? 0, -1, ex.increment, u, minKg: minKg)),
+      onPlus: () => change((s) => s.weight = stepW(s.weight ?? 0, 1, ex.increment, u)),
       onTapValue: () async {
-        final v = await _keypad(context, 'Weight', values.weight ?? 0, 'kg', decimal: true);
-        if (v != null) change((s) => s.weight = v.clamp(minKg, 999.0));
+        final v = await showKeypad(context, 'Weight', toDisplay(values.weight ?? 0, u), u, decimal: true);
+        if (v != null) change((s) => s.weight = fromDisplay(v, u).clamp(minKg, 999.0));
       },
     );
     Widget repsStepper() => GpStepper(
@@ -648,7 +709,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       onMinus: () => change((s) => s.reps = ((s.reps ?? 0) - 1).clamp(1, 999)),
       onPlus: () => change((s) => s.reps = (s.reps ?? 0) + 1),
       onTapValue: () async {
-        final v = await _keypad(context, 'Reps', (values.reps ?? 0).toDouble(), 'reps');
+        final v = await showKeypad(context, 'Reps', (values.reps ?? 0).toDouble(), 'reps');
         if (v != null) change((s) => s.reps = v.round().clamp(1, 999));
       },
     );
@@ -656,7 +717,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       case SetType.weightReps:
         controls.addAll([weightStepper(), const SizedBox(height: s2), repsStepper()]);
       case SetType.repsOnly:
-        controls.add(repsStepper());
+        controls.addAll([
+          repsStepper(),
+          const SizedBox(height: s2),
+          // Optional added weight (vest, belt); 0 = bodyweight only.
+          GpStepper(
+            value: fmtW(values.weight ?? 0, u),
+            unit: '+ $u (optional)',
+            semantic: 'added weight',
+            onMinus: () => change((s) => s.weight = stepW(s.weight ?? 0, -1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onPlus: () => change((s) => s.weight = stepW(s.weight ?? 0, 1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onTapValue: () async {
+              final v = await showKeypad(context, 'Added weight', toDisplay(values.weight ?? 0, u), u, decimal: true);
+              if (v != null) change((s) => s.weight = fromDisplay(v, u).clamp(0.0, 999.0));
+            },
+          ),
+        ]);
       case SetType.hold:
         if (_holdStart != null && editing == null) {
           controls.add(_holdRing(e, values.seconds ?? 0));
@@ -669,7 +745,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onMinus: () => change((s) => s.seconds = ((s.seconds ?? 0) - ex.increment.round()).clamp(5, 3600)),
               onPlus: () => change((s) => s.seconds = (s.seconds ?? 0) + ex.increment.round()),
               onTapValue: () async {
-                final v = await _keypad(context, 'Hold seconds', (values.seconds ?? 0).toDouble(), 's');
+                final v = await showKeypad(context, 'Hold seconds', (values.seconds ?? 0).toDouble(), 's');
                 if (v != null) change((s) => s.seconds = v.round().clamp(5, 3600));
               },
             ),
@@ -678,14 +754,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       case SetType.timeDistance:
         controls.addAll([
           GpStepper(
-            value: '${(values.seconds ?? 0) ~/ 60}',
-            unit: 'min',
-            semantic: 'minutes',
+            value: fmtSec(values.seconds ?? 0),
+            unit: 'time',
+            semantic: 'time',
             onMinus: () => change((s) => s.seconds = ((s.seconds ?? 0) - 60).clamp(60, 24 * 3600)),
             onPlus: () => change((s) => s.seconds = (s.seconds ?? 0) + 60),
             onTapValue: () async {
-              final v = await _keypad(context, 'Minutes', ((values.seconds ?? 0) ~/ 60).toDouble(), 'min');
-              if (v != null) change((s) => s.seconds = (v.round() * 60).clamp(60, 24 * 3600));
+              // Decimal minutes, so 20.5 logs 20:30.
+              final v = await showKeypad(context, 'Minutes', (values.seconds ?? 0) / 60, 'min', decimal: true);
+              if (v != null) change((s) => s.seconds = (v * 60).round().clamp(1, 24 * 3600));
             },
           ),
           const SizedBox(height: s2),
@@ -696,7 +773,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             onMinus: () => change((s) => s.distanceKm = ((s.distanceKm ?? 0) - .5).clamp(0.0, 999.0)),
             onPlus: () => change((s) => s.distanceKm = (s.distanceKm ?? 0) + .5),
             onTapValue: () async {
-              final v = await _keypad(context, 'Distance', values.distanceKm ?? 0, 'km', decimal: true);
+              final v = await showKeypad(context, 'Distance', values.distanceKm ?? 0, 'km', decimal: true);
               if (v != null) change((s) => s.distanceKm = v);
             },
           ),
@@ -714,7 +791,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           k + 1,
           ex,
           logged ?? draft,
-          last: logged == null && k < lastSets.length ? fmtSet(ex, lastSets[k]).replaceFirst(' kg', '') : null,
+          last: logged == null && k < lastSets.length
+              ? (ex.type == SetType.weightReps ? fmtSet(ex, lastSets[k], u).replaceFirst(' $u', '') : fmtSet(ex, lastSets[k], u))
+              : null,
           logged: logged != null,
           current: k == e.logged.length,
           editing: logged != null && identical(logged, editing),
@@ -740,7 +819,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Overline('Exercise ${i + 1} of ${w.exercises.length}'),
                     // Name opens the Exercise detail sheet.
                     Semantics(
                       button: true,
@@ -767,7 +845,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             spacing: s2,
             runSpacing: s2,
             children: [
-              GpButton('How to', kind: BtnKind.secondary, icon: Icons.info_outline, onPressed: () => _howTo(ex)),
+              GpButton('How to', kind: BtnKind.secondary, icon: Icons.info_outline, onPressed: () => showExerciseDetail(context, ex.id)),
               GpButton('Can’t do this?', kind: BtnKind.secondary, icon: Icons.swap_horiz, onPressed: () => _swap(st, w, i, e)),
             ],
           ),
@@ -841,10 +919,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                 ),
                 const SizedBox(width: s3),
+                // "last …" sits under the value so large text never squeezes the number.
                 Expanded(
-                  child: Text(fmtSet(ex, s), style: GpText.numMd.copyWith(color: fg)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg)),
+                      if (last != null) Text('last $last', style: GpText.caption.copyWith(color: g.inkMuted)),
+                    ],
+                  ),
                 ),
-                if (last != null) ...[Text('last $last', style: GpText.caption.copyWith(color: g.inkMuted)), const SizedBox(width: s2)],
                 if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events), const SizedBox(width: s2)],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,
@@ -913,62 +997,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       );
     }
   }
-
-  void _howTo(Exercise ex) => showGpSheet<void>(
-    context,
-    builder: (c) {
-      final g = c.gp;
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(ex.name, style: GpText.title.copyWith(color: g.ink)),
-                  ),
-                  GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
-                ],
-              ),
-              const SizedBox(height: s3),
-              if (ex.cues.isEmpty)
-                Text('No how-to for your own exercises', style: GpText.body.copyWith(color: g.inkMuted))
-              else ...[
-                const Overline('How to'),
-                const SizedBox(height: s2),
-                for (var k = 0; k < ex.cues.length; k++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: s2),
-                    child: Text('${k + 1}. ${ex.cues[k]}', style: GpText.body.copyWith(color: g.ink)),
-                  ),
-                if (ex.mistake != null) ...[
-                  const SizedBox(height: s2),
-                  Text.rich(
-                    TextSpan(
-                      style: GpText.body.copyWith(color: g.ink),
-                      children: [
-                        const TextSpan(
-                          text: 'Common mistake: ',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(text: ex.mistake),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
-      );
-    },
-  );
 }
 
 /// Numeric keypad sheet: 0-9 . ⌫ and Done. Returns null when closed.
-Future<double?> _keypad(BuildContext context, String title, double initial, String unit, {bool decimal = false}) =>
+Future<double?> showKeypad(BuildContext context, String title, double initial, String unit, {bool decimal = false}) =>
     showGpSheet<double>(context, builder: (_) => _Keypad(title, initial, unit, decimal));
 
 class _Keypad extends StatefulWidget {

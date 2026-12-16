@@ -24,6 +24,17 @@ class FirstRun {
     return _done = f != null && await f.exists();
   }
 
+  /// After Reset all data: setup shows again.
+  Future<void> clear() async {
+    _done = false;
+    try {
+      final f = await _file();
+      if (f != null && await f.exists()) await f.delete();
+    } catch (_) {
+      // Not fatal: the flag is already false in memory for this run.
+    }
+  }
+
   Future<void> markDone() async {
     if (_done == true) return;
     _done = true;

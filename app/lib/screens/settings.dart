@@ -6,6 +6,7 @@ import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/reminders.dart';
+import '../logic/targets.dart' show fmtSec;
 import '../logic/schedule.dart';
 import '../main.dart';
 import '../platform/backup.dart';
@@ -18,7 +19,6 @@ Future<void> openSettings(BuildContext context) => Navigator.of(context).push(Ma
 
 String hhmm(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
-// shortcut: rest defaults are read-only (rest is set per exercise); add steppers if people ask.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -70,28 +70,40 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                   section('Reminders'),
+                  ValueListenableBuilder(
+                    valueListenable: reminderSync.blocked,
+                    builder: (_, blocked, _) => !blocked
+                        ? const SizedBox.shrink()
+                        : const Padding(
+                            padding: EdgeInsets.only(bottom: s2),
+                            child: HintLine(
+                              icon: Icons.notifications_off_outlined,
+                              text: Text('Notifications are off for Gym Pal. Turn them on in system settings to get reminders.'),
+                            ),
+                          ),
+                  ),
                   _Group(
                     children: [
                       if (st.plans.isEmpty) _Row(label: 'Add a plan on Train to set a reminder.', muted: true),
                       for (final (i, p) in st.plans.indexed) ...[if (i > 0) divider(), _ReminderRow(plan: p)],
                     ],
                   ),
-                  section('Default rest · set per exercise'),
+                  section('Default rest'),
                   _Group(
                     children: [
-                      for (final (i, (l, v)) in const [
-                        ('Big lifts', '2:00'),
-                        ('Small lifts', '1:30'),
-                        ('Bodyweight and holds', '1:00'),
+                      for (final (i, (k, l)) in const [
+                        ('big', 'Big lifts'),
+                        ('small', 'Small lifts'),
+                        ('bodyweight', 'Bodyweight and holds'),
                       ].indexed) ...[
                         if (i > 0) divider(),
-                        _Row(
-                          label: l,
-                          // Plain muted text: these are defaults, not controls.
-                          trailing: Text(v, style: GpText.body.copyWith(color: g.inkMuted)),
-                        ),
+                        _RestRow(category: k, label: l),
                       ],
                     ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: s2),
+                    child: Text('Rest you set on an exercise wins.', style: GpText.caption.copyWith(color: g.inkMuted)),
                   ),
                   section('During a workout'),
                   _Group(
@@ -211,6 +223,54 @@ class _Row extends StatelessWidget {
       ),
     );
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
+  }
+}
+
+/// One Default rest line; tapping it opens a ±15 s stepper in place.
+class _RestRow extends StatefulWidget {
+  final String category, label;
+  const _RestRow({required this.category, required this.label});
+  @override
+  State<_RestRow> createState() => _RestRowState();
+}
+
+class _RestRowState extends State<_RestRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final v = st.restDefault(widget.category);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          label: '${widget.label}, rest ${fmtSec(v)}. ${_open ? 'Close' : 'Change'}',
+          excludeSemantics: true,
+          child: _Row(
+            label: widget.label,
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(fmtSec(v), style: GpText.numMd.copyWith(color: g.ink)),
+              Icon(_open ? Icons.expand_less : Icons.expand_more, color: g.inkMuted),
+            ]),
+            onTap: () => setState(() => _open = !_open),
+          ),
+        ),
+        if (_open)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(s4, 0, s4, s3),
+            child: GpStepper(
+              value: fmtSec(v),
+              unit: 'rest',
+              semantic: '${widget.label} rest',
+              onMinus: v > 15 ? () => st.setDefaultRest(widget.category, v - 15) : null,
+              onPlus: v < 600 ? () => st.setDefaultRest(widget.category, v + 15) : null,
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -348,7 +408,7 @@ Future<void> _backup(BuildContext context) async {
 
 /// "the restore summary": "has 214 workouts and 2 plans (Gym, Core at home), from 2 Dec."
 @visibleForTesting
-List<InlineSpan> restoreSummary(String name, Backup b, TextStyle bold) {
+List<InlineSpan> restoreSummary(String name, Backup b, TextStyle bold, {bool dropsActive = false}) {
   final d = b.data;
   String n(int k, String one) => '$k $one${k == 1 ? '' : 's'}';
   final plans = d.plans.isEmpty ? 'no plans' : '${n(d.plans.length, 'plan')} (${d.plans.map((p) => p.name).join(', ')})';
@@ -357,6 +417,7 @@ List<InlineSpan> restoreSummary(String name, Backup b, TextStyle bold) {
     TextSpan(text: '$name has '),
     TextSpan(text: n(d.workouts.length, 'workout'), style: bold),
     TextSpan(text: ' and $plans$from. It replaces everything on this phone now.'),
+    if (dropsActive) const TextSpan(text: ' Your workout in progress is discarded too.'),
   ];
 }
 
@@ -390,7 +451,9 @@ Future<void> restoreFlow(BuildContext context, String name, String raw) async {
   }
   final g = context.gp;
   final body = Text.rich(
-    TextSpan(children: restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink))),
+    TextSpan(
+      children: restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink), dropsActive: AppScope.read(context).active != null),
+    ),
     style: GpText.body.copyWith(color: g.ink),
   );
   final yes = await _dialog<bool>(
@@ -424,7 +487,8 @@ Future<void> _reset(BuildContext context) async {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'This deletes your plans, workouts and custom exercises on this phone. Theme and settings stay.',
+          'This deletes your plans, workouts and custom exercises on this phone. Theme and settings stay.'
+          '${AppScope.read(context).active != null ? ' Your workout in progress is discarded too.' : ''}',
           style: GpText.body.copyWith(color: context.gp.ink),
         ),
         const SizedBox(height: s4),
@@ -447,8 +511,8 @@ Future<void> _reset(BuildContext context) async {
   );
   typed.dispose();
   if (yes != true || !context.mounted) return;
+  // No snackbar: setup comes back (shell's onReset), and a snackbar would cover its Skip button.
   AppScope.read(context).resetData();
-  showGpSnack(context, 'All data reset');
 }
 
 /// Same frame as showGpConfirm, with a widget body and any buttons (one or two, side by side).

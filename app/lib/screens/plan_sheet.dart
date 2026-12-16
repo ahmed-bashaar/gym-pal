@@ -83,7 +83,8 @@ class _PlanSheetState extends State<_PlanSheet> {
   late When _when = p.when;
   late int _days = p.days;
   late int _everyN = p.everyN;
-  late int _aim = p.weeklyAim ?? 3;
+  // Null until − or + is tapped, so a plan without an aim is not changed by opening the sheet.
+  late int? _aim = p.weeklyAim;
 
   bool get _dirty =>
       _when != p.when ||
@@ -136,7 +137,7 @@ class _PlanSheetState extends State<_PlanSheet> {
     final line = nextLine(tmp, planStatus(tmp, st.workouts, st.today, weekFirstDay: st.weekFirstDay), st.today,
         st.nextRoutine(p).name);
     return switch (_when) {
-      When.inOrder => '$line. About $_aim a week.',
+      When.inOrder => _aim == null ? '$line.' : '$line. About $_aim a week.',
       When.setDays => '$line. Skip a day and the routine just waits.',
       When.everyN => '$line, then ${_everyN == 1 ? 'every day' : '$_everyN days after each workout'}.',
     };
@@ -177,11 +178,11 @@ class _PlanSheetState extends State<_PlanSheet> {
             ...switch (_when) {
               When.inOrder => [
                   GpStepper(
-                    value: '$_aim',
+                    value: '${_aim ?? 3}',
                     unit: 'a week',
                     semantic: 'aim',
-                    onMinus: _aim > 1 ? () => setState(() => _aim--) : null,
-                    onPlus: _aim < 7 ? () => setState(() => _aim++) : null,
+                    onMinus: (_aim ?? 3) > 1 ? () => setState(() => _aim = (_aim ?? 3) - 1) : null,
+                    onPlus: (_aim ?? 3) < 7 ? () => setState(() => _aim = (_aim ?? 3) + 1) : null,
                   ),
                 ],
               When.setDays => [

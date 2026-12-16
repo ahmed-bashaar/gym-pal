@@ -43,6 +43,12 @@ class _ShellState extends State<Shell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final st = AppScope.of(context);
+    st.onReset = () {
+      firstRun.clear();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      setState(() => _setupDone = false);
+    };
     // Locale week start (MaterialLocalizations: 0 = Sunday) → mask index (Mon = 0).
     st.weekFirstDay = (MaterialLocalizations.of(context).firstDayOfWeekIndex + 6) % 7;
     // A cold open with an active workout lands on the current set.

@@ -1,11 +1,11 @@
 {
-    "name": "gym_pal",
-    "short_name": "gym_pal",
+    "name": "Gym Pal",
+    "short_name": "Gym Pal",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#121312",
+    "theme_color": "#121312",
+    "description": "A calm, local-only gym companion.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

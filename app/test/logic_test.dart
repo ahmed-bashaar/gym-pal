@@ -6,6 +6,7 @@ import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/reminders.dart';
 import 'package:gym_pal/logic/schedule.dart';
 import 'package:gym_pal/logic/targets.dart';
+import 'package:gym_pal/logic/units.dart';
 
 // Fri 18 Dec 2026 (mock-data "today").
 final fri = DateTime.utc(2026, 12, 18);
@@ -185,9 +186,9 @@ void main() {
     });
 
     test('plates per side', () {
-      expect(platesPerSide(82.5, 20), [25, 5, 1.25]);
-      expect(platesPerSide(20, 20), isEmpty);
-      expect(platesPerSide(15, 20), isNull);
+      expect(platesPerSide(82.5, 20, 'kg'), [25, 5, 1.25]);
+      expect(platesPerSide(20, 20, 'kg'), isEmpty);
+      expect(platesPerSide(15, 20, 'kg'), isNull);
       expect(fmtKg(82.5), '82.5');
       expect(fmtKg(80), '80');
     });

@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/schedule.dart';
 import '../logic/targets.dart';
+import '../logic/units.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -15,14 +16,14 @@ import 'exercise_picker.dart' show fmtSet;
 /// workout was saved (the caller then pops the workout route), false on Keep going / back.
 Future<bool> showFinishSheet(BuildContext context) async => await showGpSheet<bool>(context, builder: (_) => const _FinishSheet()) ?? false;
 
-/// "3 × 8 @ 82.5 kg", "3 × 10", "3 × 0:45", "20:00".
-String finishSetsLine(Exercise ex, List<LoggedSet> sets) {
+/// "3 × 8 @ 82.5 kg", "3 × 10", "3 × 10 + 10 kg", "3 × 0:45", "20:00".
+String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) {
   int minOf(int Function(LoggedSet) f) => sets.map(f).reduce((a, b) => a < b ? a : b);
   return switch (ex.type) {
-    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${fmtKg(sets.first.weight ?? 0)} kg',
-    SetType.repsOnly => '${sets.length} × ${minOf((s) => s.reps ?? 0)}',
+    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${wt(sets.first.weight ?? 0, units)}',
+    SetType.repsOnly => '${sets.length} × ${minOf((s) => s.reps ?? 0)}${(sets.first.weight ?? 0) > 0 ? ' + ${wt(sets.first.weight!, units)}' : ''}',
     SetType.hold => '${sets.length} × ${fmtSec(minOf((s) => s.seconds ?? 0))}',
-    SetType.timeDistance => fmtSet(ex, sets.first),
+    SetType.timeDistance => fmtSet(ex, sets.first, units),
   };
 }
 
@@ -53,10 +54,10 @@ String finishSetsLine(Exercise ex, List<LoggedSet> sets) {
 }
 
 /// The "next time" words from the target the next session gets.
-String? nextTimeWords(Exercise ex, List<LoggedSet> today, Target t) => switch (ex.type) {
-  SetType.weightReps when (t.weight ?? 0) > (today.first.weight ?? 0) => 'next time ${fmtKg(t.weight!)} kg',
+String? nextTimeWords(Exercise ex, List<LoggedSet> today, Target t, [String units = 'kg']) => switch (ex.type) {
+  SetType.weightReps when (t.weight ?? 0) > (today.first.weight ?? 0) => 'next time ${wt(t.weight!, units)}',
   SetType.weightReps => t.up ? 'same weight, aim for +1 rep' : 'same weight next time',
-  SetType.repsOnly => 'same, aim for ${t.reps}',
+  SetType.repsOnly => 'next time aim for ${t.reps}',
   SetType.hold => 'next time ${fmtSec(t.seconds ?? 0)}',
   SetType.timeDistance => null,
 };
@@ -107,7 +108,7 @@ class _FinishSheet extends StatelessWidget {
     final bests = [
       for (final e in done)
         for (final s in e.logged)
-          if (s.pr) '${st.exercise(e.exerciseId).name} ${fmtSet(st.exercise(e.exerciseId), s)}',
+          if (s.pr) '${st.exercise(e.exerciseId).name} ${fmtSet(st.exercise(e.exerciseId), s, st.units)}',
     ];
     final rows = [for (final e in done) (e, compareToLast(st.exercise(e.exerciseId), e.logged, _last(st, e.exerciseId, w.planId)))];
     final routine = st.routines[w.routineId];
@@ -214,8 +215,11 @@ class _FinishSheet extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: s2),
-                ] else if (allSame) ...[
-                  Text('No new bests today. Same as last time on every move.', style: GpText.body.copyWith(color: g.ink)),
+                ] else if (rows.isNotEmpty) ...[
+                  Text(
+                    allSame ? 'No new bests today. Same as last time on every move.' : 'No new bests today.',
+                    style: GpText.body.copyWith(color: g.ink),
+                  ),
                   const SizedBox(height: s4),
                 ],
                 if (rows.isNotEmpty)
@@ -228,11 +232,13 @@ class _FinishSheet extends StatelessWidget {
                           _ExerciseRow(
                             name: st.exercise(e.exerciseId).name,
                             sub: [
-                              finishSetsLine(st.exercise(e.exerciseId), e.logged),
+                              finishSetsLine(st.exercise(e.exerciseId), e.logged, st.units),
+                              ?words,
                               ?nextTimeWords(
                                 st.exercise(e.exerciseId),
                                 e.logged,
-                                target(st.exercise(e.exerciseId), st.slotFor(w, e.exerciseId), all, planId: w.planId),
+                                target(st.exercise(e.exerciseId), st.slotFor(w, e.exerciseId), all, planId: w.planId, units: st.units),
+                                st.units,
                               ),
                             ].join(' · '),
                             up: up,
@@ -279,7 +285,11 @@ class _FinishSheet extends StatelessWidget {
                   'Save as routine',
                   kind: BtnKind.secondary,
                   block: true,
-                  onPressed: w.counts ? () => _saveAsRoutine(context, st) : null,
+                  onPressed: w.counts
+                      ? () async {
+                          if (await saveAsRoutineFlow(context, st, st.finishActive) && context.mounted) Navigator.pop(context, true);
+                        }
+                      : null,
                 ),
               ],
             ],
@@ -294,30 +304,34 @@ class _FinishSheet extends StatelessWidget {
     final h = history(exerciseId, st.workouts);
     return (h.where((x) => planId != null && x.$1.planId == planId).firstOrNull ?? h.firstOrNull)?.$2.logged;
   }
+}
 
-  Future<void> _saveAsRoutine(BuildContext context, AppState st) async {
-    Plan? plan;
-    String? newName;
-    var when = When.inOrder;
-    var days = 0, everyN = 2;
-    if (st.plans.isEmpty) {
-      newName = 'My routines';
-    } else {
-      final pick = await showGpSheet<_AddTo>(context, builder: (_) => const _AddToSheet());
-      if (pick == null || !context.mounted) return;
-      (plan, newName) = (pick.plan, pick.name);
-      when = pick.when;
-      days = pick.days;
-      everyN = pick.everyN;
-    }
-    final w = st.finishActive();
-    if (w != null) {
-      final p = plan ?? st.createPlan(newName!);
-      if (plan == null && when != When.inOrder) st.setWhen(p, when, days: days, everyN: everyN);
-      st.saveAsRoutine(w, p, '${p.name} routine ${p.routineIds.length + 1}');
-    }
-    if (context.mounted) Navigator.pop(context, true);
+/// Save as routine (Finish and Session detail): picks a plan on the "Add to"
+/// sheet (skipped with no plans: "My routines") and saves the workout from
+/// [workout] there. A past workout that has a plan keeps counting in it.
+/// Returns false when the sheet was closed.
+Future<bool> saveAsRoutineFlow(BuildContext context, AppState st, Workout? Function() workout) async {
+  Plan? plan;
+  String? newName;
+  var when = When.inOrder;
+  var days = 0, everyN = 2;
+  if (st.plans.isEmpty) {
+    newName = 'My routines';
+  } else {
+    final pick = await showGpSheet<_AddTo>(context, builder: (_) => const _AddToSheet());
+    if (pick == null || !context.mounted) return false;
+    (plan, newName) = (pick.plan, pick.name);
+    when = pick.when;
+    days = pick.days;
+    everyN = pick.everyN;
   }
+  final w = workout();
+  if (w != null) {
+    final p = plan ?? st.createPlan(newName!);
+    if (plan == null && when != When.inOrder) st.setWhen(p, when, days: days, everyN: everyN);
+    st.saveAsRoutine(w, p, '${p.name} routine ${p.routineIds.length + 1}', claim: w.planId == null || st.plan(w.planId) == null);
+  }
+  return true;
 }
 
 class _ExerciseRow extends StatelessWidget {
@@ -547,7 +561,11 @@ class _AddToSheetState extends State<_AddToSheet> {
                   constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: s3),
-                  child: Text(value, style: GpText.label.copyWith(color: on(key) ? g.bg : g.ink)),
+                  // A check mark too, so selection is never fill colour alone.
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (on(key)) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: s1)],
+                    Flexible(child: Text(value, style: GpText.label.copyWith(color: on(key) ? g.bg : g.ink))),
+                  ]),
                 ),
               ),
             ),

@@ -156,6 +156,12 @@ ThemeData gpTheme(Brightness b) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: g.accentInk, minimumSize: const Size(48, 48)),
     ),
+    // Text fields: the accent (yellow) is unreadable on light surfaces, so focus uses ink.
+    inputDecorationTheme: InputDecorationTheme(
+      floatingLabelStyle: TextStyle(color: g.ink),
+      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: g.ink, width: 2)),
+    ),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: g.ink, selectionHandleColor: g.ink),
     timePickerTheme: TimePickerThemeData(backgroundColor: g.surface, dialBackgroundColor: g.surface2),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

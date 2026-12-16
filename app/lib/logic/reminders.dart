@@ -14,6 +14,9 @@ class Reminder {
   const Reminder({required this.id, required this.planId, required this.at, required this.title, required this.body});
 }
 
+/// Most reminders scheduled at once (Android caps an app at 500 alarms).
+const maxReminders = 400;
+
 /// Only plans with a due day can remind; in-order plans have none.
 bool canRemind(Plan p) => p.when != When.inOrder;
 
@@ -25,9 +28,10 @@ List<Reminder> plannedReminders(
   List<Workout> ws,
   DateTime now, {
   required String Function(Plan) routineName,
-  int horizon = 60,
+  int horizon = 21,
 }) {
-  // Far enough ahead that a user away for weeks still gets reminded; ids pi*100+i need horizon < 100.
+  // Three weeks ahead covers a user away for a while; rescheduled on every open.
+  // Ids (pi % 90)*100+i stay below 9000 (ongoing 9998, rest 9999) and need horizon < 100.
   assert(horizon < 100);
   final today = dayOf(now);
   final out = <Reminder>[];
@@ -49,10 +53,12 @@ List<Reminder> plannedReminders(
         When.inOrder => false,
       };
       if (!due) continue;
+      // Android allows an app 500 alarms; stay well under.
+      if (out.length >= maxReminders) return out;
       out.add(
         Reminder(
           // Stable id per plan and day offset, so rescheduling replaces.
-          id: pi * 100 + i,
+          id: (pi % 90) * 100 + i,
           planId: p.id,
           at: at,
           title: '${p.name}: ${routineName(p)} today',
