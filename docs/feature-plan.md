@@ -7,7 +7,7 @@
 - **One pattern per job.** One Exercise detail sheet, one way to edit a set (tap it, edit in place), one chip row for finding exercises, and one way back to a running workout.
 - **Calm, honest feedback.** Progress shows up as plain facts ("New best", "Last time", ▲/=). There are no streaks, badges, confetti or guilt copy. A missed day is never shown as "missed".
 - **Readable by everyone.** Text scales to 200% without clipping numbers, and colour is never the only signal (▲/= always come with words).
-- **Your data is safe on this phone.** Every input saves immediately, a workout can always be resumed, and a file backup is built in. There are no accounts and no network, and OS cloud auto-backup is excluded, so the claim holds.
+- **Your data is safe on this phone.** Every input saves immediately, a workout can always be resumed, and a file backup is built in. There are no accounts and no backend to run; Android Auto Backup is on (set up once, nothing to maintain), so a new phone restores history.
 
 ## Navigation model
 - **Material bottom nav with 3 labeled destinations: TRAIN (default) | EXERCISES | HISTORY.** These map to "What do I do now?", "How do I do this, and am I improving at it?" and "What have I done?".
@@ -33,7 +33,7 @@
 | **Exercise detail** (full-height sheet, the same everywhere) | Single source of truth for one exercise, including form | **How-to block** at the top: one bundled static illustration, at most 3 numbered cues, 1 "Common mistake" line, plain-language muscle chips ("Front of thighs"), equipment needed. Then: current target with a one-line "why" ("You hit 3×10 last time"), best set, last 5 sessions with ▲/= and words. One inline row "Rest 2:00 · +2.5 kg · Bar 20 kg" (bar only for barbell), editable with steppers. With no history: "You haven't done this one yet". Custom exercises: "No how-to for your own exercises". Closes with X, swipe down or Back. |
 | **HISTORY** (tab) | Show what was done | Sessions in reverse date order, grouped by week: name, date, duration, PR dot. Empty state with a button back to Train. |
 | **Session detail** (push) | Review or fix a past workout | All exercises and sets, PR markers. Tap a set to edit it in place (PRs recomputed). Tap an exercise name → Exercise detail sheet. **Repeat this workout**. Overflow: Save as routine, Delete (undo snackbar). |
-| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both. Keep screen on. **Back up to file** / **Restore from file** (JSON via share sheet / file picker) with last backup date. Reset all data (typed confirm). "Your data never leaves this phone." |
+| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both. Keep screen on. **Back up to file** / **Restore from file** (JSON via share sheet / file picker) with last backup date. Reset all data (typed confirm). "No account needed. Your phone's backup includes Gym Pal." |
 
 ## MVP features
 
@@ -62,7 +62,7 @@
 | Exercise detail: how-to + best + last 5 + target "why" | Answers "how do I do it?" and "am I improving?" in one place | Lists with arrows, no charts in v1; the same sheet from every entry point |
 | History: sessions + session edit | Review and correct past workouts | Read-first; edits happen in place |
 | Keep screen on during workouts | An auto-lock means an unlock on every set | On by default, only during an active workout |
-| Local backup / restore | No cloud, so a lost phone means lost history | Lives in Settings only and is never prompted; restore shows a summary ("214 sessions") before overwriting; OS cloud auto-backup excluded |
+| Local backup / restore | Auto Backup covers a new Android phone; a file covers moving elsewhere or opting out | Lives in Settings only and is never prompted; restore shows a summary ("214 sessions") before overwriting; Android Auto Backup on, with no server of our own |
 | Unit switch | People change gyms or preferences | History converted for display, stored values unchanged, targets rounded to loadable weights |
 
 ## Later (v1.1+)
@@ -82,7 +82,7 @@
 | Social feed, sharing, friends, leaderboards | Distracting, needs a network and accounts, breaks the local-only brief |
 | Streaks, badges, XP, achievements | Create guilt and noise; quiet PRs cover motivation |
 | Push notifications and reminders | Notification noise is an anti-goal; the only notification is the ongoing workout timer |
-| Accounts, login, cloud sync, OS cloud auto-backup | Local-only brief; file backup covers data safety |
+| Accounts, login, our own cloud sync or backend | No backend to deploy; Android Auto Backup and the file backup cover data safety |
 | Onboarding questionnaire beyond 2 questions | Delays the first logged set |
 | AI coach / chatbot / generated programs | Needs a network, is unpredictable and adds another surface; one transparent rule is enough |
 | Video library / streamed demos | Bloats the bundle, needs a network, is a rabbit hole mid-set |
@@ -145,7 +145,7 @@
 11. **Settings trimmed.** The global weight increment is cut, and sound + vibration are merged into one Rest alert row. Unit-switch behaviour is defined.
 12. **Resume on TRAIN is one element** (card, not card + bar); routine Starts hide while a workout is active, and Up next follows the last completed routine.
 13. **Free workout opens the picker** (4 → 3 taps). The Hold get-ready is 3 s, double-taps within 1 s are ignored, and the default rep range is 8–12 for saved routines.
-14. **OS cloud auto-backup excluded**, so "never leaves this phone" stays true. Accessibility (200% text, no colour-only signals) added to the principles and states.
+14. **Android Auto Backup on.** "Local" means no backend to deploy, not that data must stay on the phone; Auto Backup is set up once and needs no server. Accessibility (200% text, no colour-only signals) added to the principles and states.
 
 I didn't change: the scores table (it rates the original proposals), circuits (still v1.1, flagged as a gap against the brief's "circuits"), and locale decimal input on the keypad (not addressed).
 
