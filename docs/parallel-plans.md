@@ -47,19 +47,20 @@
 
 ## Navigation & Train screen
 The 3 tabs and the gear stay as in v1. Top bar: "Train" plus the gear. The screen is one scroll, in this order:
-1. **Resume card**, only while a workout runs. It sits above the Today cards and hides every other Start (v1 rule).
+1. **Resume card**, only while a workout runs: a plain card with "Gym · in progress" and a Live badge, the routine, one meta line, a filled "Resume" and a danger text "Discard workout". It replaces the resume bar on Train (never both), sits above the Today cards and hides every other Start (v1 rule).
 2. **Overline:** "Today · Wed 16 Dec". On a rest day: "Today · Wed 16 Dec · Rest day".
 3. **Today:** one card for **each** plan due or Ready today. Every Today card looks the same and gets the same weight; no plan outranks another. Cards stay in creation order all day, so the layout never shifts after a Save.
    - **Plan line:** a 56dp tappable row with the kit icon, the plan name and its rule ("Sun Tue Fri", "Every other day") ›. It opens the Plan sheet.
    - **Body:** the routine title ("Push day"), the exercise names (2 lines max), "5 exercises · about 50 min", and the text link "Pick another" (hidden when the plan has one routine).
    - **Button:** filled, full-width "Start Push day".
-   - **Done state:** "✓ Push day done · 52 min", 1 new best line, what's next, and no button.
+   - **Done state:** "✓ Push day done · 52 min", 1 new best line, and the next line, and no button.
+   - **Next line, one format everywhere** (Train and Finish): "Next: {when} · {routine}", for example "Next: Sun · Pull day" or "Next: When you're ready · Full Body B".
 4. **Coming up:** a lesser card for each plan not due today, under the Today cards. It's an outline card with no fill: a small "Gym · Sun Tue Fri ›" line, the title "Pull day · Sun", the meta, and an outline "Start early" button. On a rest day the overline is followed by the line "Nothing planned today. Rest, or start one early." and then the Coming up cards.
 5. **Footer:** "Free workout" (secondary) and "Add a plan" (ghost).
 
 Today cards use filled buttons and Coming up cards use outline buttons, so what's due today always stands out. With one in-order plan, the screen looks like v1, with the plan line on the card.
 
-**Routine picker sheet** (small): a header with the plan name and when it's next, then the routines with a "Next" badge and a Start on each. Nothing else is on it.
+**Routine picker sheet** (small): a header with the plan name and when it's next ("Gym · Next today"), the line "Just for today. Push day stays next.", then the routines with a "Next" badge, "N exercises · last {day}" and an outline Start on each.
 
 ## Flows (tap counts)
 - **PPL on Sun Tue Fri:** plan line (1) → "On set days" (2) → Sun (3), Tue (4), Fri (5) → Done (6). The live line reads "Next: Fri · Legs day. Skip a day and the routine just waits."
@@ -84,16 +85,17 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Train:** as specified above. "Your routines" moves to the routine picker and the Plan sheet. "Starter plans" becomes **Add a plan**.
 - **Add a plan** (push; replaces Starter plans): 7 starters, adding "Push / Pull / Legs · 3 days" and "Core at home · 10 min · no equipment". Each expands inline and has an "Add plan" button. There is no Replace sheet.
 - **Plan sheet** (new, full height):
-  - **Editing rules:** changes apply on Done. Back or a swipe with changes shows "Unsaved change · Keep / Discard".
+  - **Editing rules:** changes apply on Done. Back or a swipe with changes shows the dialog "Keep this change? · Discard / Keep".
   - **Contents, top to bottom:**
-    - The name (tap to rename).
+    - Header: the name with a pencil (tap to rename) on the left, close ✕ on the right, like every other sheet.
     - The When control, segmented [In order | On set days | Every few days]:
       - In order: an aim stepper, "About 3 a week".
       - On set days: 3-letter chips (Sun Mon Tue…), at least 56dp, with a check mark when selected. They are in locale order and wrap at 200% text. They start from the previous mask, or empty with Done disabled and the hint "Pick the days you'll train".
       - Every few days: a stepper from 1 to 7.
     - The live "Next:" line.
     - The routines in order, with a "Next" badge and a ⋮ on each holding Rename and Delete. Delete is hidden on the last routine.
-    - Below a divider at the very bottom: Remove plan.
+    - Remove plan (danger text button) right under the routines, away from the thumb zone.
+    - Pinned at the bottom: the XL "Done" (disabled while no day is picked).
   - **Never opened from "Pick another".**
 - **Workout:**
   - "Not this one? Back to Train" until the first set is logged.
@@ -103,10 +105,12 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Exercise sheet / Swap:** the alternatives are filtered by the plan's kit. A small chip ("Full gym ▾") changes the kit for this workout only. Free workouts use the kit of the most recent plan workout, or Full gym. "Always in Push day" is hidden when the workout has no routine.
 - **Finish:**
   - Week line for that plan, for example "Gym · 2 of 3 this week" or "Core · 3 this week".
-  - "Next time" line, for example "Next: Tue · Push day", "Next: Core B · in 2 days" or "Next: Pull day, whenever you're ready".
-  - Save as routine opens the "Add to" sheet. Saving into a plan sets the workout's planId and routineId, so it counts.
+  - "Next time" line, for example "Next: Sun · Pull day", "Next: Sun · Core B" or "Next: When you're ready · Pull day".
+  - "Update routine" shows only when the exercises changed.
+  - Save as routine opens the "Add to" sheet: radio rows, nothing selected, "Save routine" disabled until a plan is picked. Saving into a plan sets the workout's planId and routineId, so it counts.
   - No "Also today" line.
 - **Exercises:** unchanged. Exercise detail has no plan tags.
+- **Confirms** (Remove plan, Unsaved change, Restore, Reset): one centred dialog, Cancel left, action right. Not a bottom sheet.
 - **History:** rows show "Gym · Today · 52 min" only when 2 or more plans exist. Week headers read "This week · 5 workouts", never a ratio. Session detail always shows the plan: the live name, or the snapshot once the plan has been removed. Repeat carries the plan if the routine still exists and behaves like "Pick another".
 - **Settings:** no new rows. The restore summary reads "214 workouts · Plans: Gym, Core at home". A file from a newer app version is refused.
 - **Feature-plan doc:**
@@ -146,6 +150,7 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
   - Two in-order plans (2 Today cards)
   - Plan added snackbar (Set days)
   - Routine picker sheet
+  - Gym + Core due · 200% text
 - **Workout.dc.html:**
   - Set ready
   - Resting
@@ -154,16 +159,16 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
   - New PR
   - First time (beginner hint)
   - Keypad open
-  - Hold running
-  - Last set → Finish
+  - Hold running (Core A)
+  - Last set → Finish (Core A)
   - Not this one? (no sets yet), new
 - **ExerciseSheet.dc.html:**
   - How-to + history
   - Never done before
   - Can't do this? (swap), updated with the kit chip and "Always in Push day"
 - **Finish.dc.html:**
-  - New bests (set days: "Gym · 2 of 3 this week · Next: Tue · Push day")
-  - No new bests (every few days: "Core · 3 this week · Next: in 2 days")
+  - New bests (set days: "Gym · 2 of 3 this week · Next: Sun · Pull day")
+  - No new bests (every few days: "Core at home · 3 this week · Next: Sun · Core B")
   - Unlogged sets
   - Save as routine → Add to, new
 - **PlanSheet.dc.html** (new):
@@ -174,6 +179,7 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
   - Routine menu
   - Unsaved change
   - Remove confirm
+  - On set days · 200% text
 - **AddPlan.dc.html** (new):
   - Starter list
   - Core at home expanded
@@ -206,3 +212,5 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **C3.6, seed today / no Done-disabled:** rejected. Seeding today is the trap C1.8 describes. With changes applied on Done, an empty mask can never be saved.
 - **C3.8, ghost Start on Coming up and a real "Show first":** manual ordering is still cut (C2.7). Superseded on Start: Coming up cards now carry an outline "Start early", visually weaker than the filled Today buttons.
 - **P1 draft's "Do this next" / Move up / Move down / Show first / Pause / Kit row / Every day chip / card week counts / player overline / Exercise-detail tags:** cut, per C2.
+
+**Mock data (artboards):** today is Fri 18 Dec, en_GB, so weeks start Monday. Gym (Sun Tue Fri): Pull Sun 13, Legs Tue 15, Push Fri 18. Core at home (every other day): Core A Mon 14, Core B Wed 16, Core A Fri 18. Thu 17 is the rest day. Single-plan states use Wed 16.
