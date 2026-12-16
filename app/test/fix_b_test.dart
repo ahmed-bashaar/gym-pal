@@ -159,9 +159,13 @@ void main() {
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st, const SettingsScreen()));
     await t.scrollUntilVisible(find.text('Keep screen on'), 200);
+    await t.ensureVisible(find.text('Vibrate'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Vibrate'));
     await t.pump();
     expect(st.restAlert, 'vibrate');
+    await t.ensureVisible(find.text('Keep screen on'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Keep screen on'));
     await t.pump();
     expect(st.keepScreenOn, isFalse);

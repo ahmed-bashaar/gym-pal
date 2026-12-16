@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/day.dart';
+
 import '../data/models.dart';
+import '../data/store.dart';
 import '../logic/reminders.dart';
 import '../logic/schedule.dart';
 import '../main.dart';
+import '../platform/backup.dart';
 import '../platform/notifications.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -13,7 +18,7 @@ Future<void> openSettings(BuildContext context) => Navigator.of(context).push(Ma
 
 String hhmm(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
-// shortcut: units show kg only and rest defaults are read-only (rest is set per exercise); add the lb switch and steppers with unit conversion.
+// shortcut: rest defaults are read-only (rest is set per exercise); add steppers if people ask.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -47,7 +52,11 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       _Row(
                         label: 'Units',
-                        trailing: Text('kg', style: GpText.label.copyWith(color: g.ink)),
+                        trailing: _Choice(
+                          options: const [('kg', 'kg'), ('lb', 'lb')],
+                          value: st.units,
+                          onChanged: AppScope.read(context).setUnits,
+                        ),
                       ),
                       divider(),
                       _Row(
@@ -110,6 +119,25 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  section('Your data'),
+                  _Group(
+                    children: [
+                      _Row(
+                        label: 'Back up to file',
+                        sub: _lastBackup(st),
+                        trailing: Icon(Icons.download, color: g.ink),
+                        onTap: () => _backup(context),
+                      ),
+                      divider(),
+                      _Row(
+                        label: 'Restore from file',
+                        trailing: Icon(Icons.upload, color: g.ink),
+                        onTap: () => _restore(context),
+                      ),
+                      divider(),
+                      _Row(label: 'Reset all data', color: g.danger, onTap: () => _reset(context)),
+                    ],
+                  ),
                   const SizedBox(height: s6),
                   Text(
                     'No account needed. Your phone’s backup includes Gym Pal.',
@@ -145,8 +173,9 @@ class _Row extends StatelessWidget {
   final String? sub;
   final Widget? trailing;
   final bool muted;
+  final Color? color;
   final VoidCallback? onTap;
-  const _Row({required this.label, this.sub, this.trailing, this.muted = false, this.onTap});
+  const _Row({required this.label, this.sub, this.trailing, this.muted = false, this.color, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +199,7 @@ class _Row extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(label, style: GpText.bodyStrong.copyWith(color: muted ? g.inkMuted : g.ink)),
+                    Text(label, style: GpText.bodyStrong.copyWith(color: color ?? (muted ? g.inkMuted : g.ink))),
                     if (sub != null) Text(sub!, style: GpText.caption.copyWith(color: g.inkMuted)),
                   ],
                 ),
@@ -291,4 +320,159 @@ class _ReminderRow extends StatelessWidget {
       ],
     );
   }
+}
+
+// ---------- your data ----------
+
+const _noWeb = 'Not available in the browser preview';
+
+String _shortDay(DateTime d) => '${d.day} ${monthShort[d.month - 1]}';
+
+String _lastBackup(AppState st) {
+  final d = st.lastBackupOn;
+  if (d == null) return 'Last backup: never';
+  final day = parseDay(d);
+  return 'Last backup: ${day == st.today ? 'today' : _shortDay(day)}';
+}
+
+Future<void> _backup(BuildContext context) async {
+  if (kIsWeb) return showGpSnack(context, _noWeb);
+  try {
+    final name = await shareBackup(AppScope.read(context));
+    if (name != null && context.mounted) showGpSnack(context, 'Backup saved · $name');
+  } catch (e) {
+    debugPrint('Backup failed: $e');
+    if (context.mounted) showGpSnack(context, 'Couldn’t make the backup. Nothing on this phone has changed.');
+  }
+}
+
+/// "the restore summary": "has 214 workouts and 2 plans (Gym, Core at home), from 2 Dec."
+@visibleForTesting
+List<InlineSpan> restoreSummary(String name, Backup b, TextStyle bold) {
+  final d = b.data;
+  String n(int k, String one) => '$k $one${k == 1 ? '' : 's'}';
+  final plans = d.plans.isEmpty ? 'no plans' : '${n(d.plans.length, 'plan')} (${d.plans.map((p) => p.name).join(', ')})';
+  final from = b.exportedAt == null ? '' : ', from ${_shortDay(b.exportedAt!)}';
+  return [
+    TextSpan(text: '$name has '),
+    TextSpan(text: n(d.workouts.length, 'workout'), style: bold),
+    TextSpan(text: ' and $plans$from. It replaces everything on this phone now.'),
+  ];
+}
+
+Future<void> _restore(BuildContext context) async {
+  if (kIsWeb) return showGpSnack(context, _noWeb);
+  final (String, String)? picked;
+  try {
+    picked = await pickBackupFile();
+  } catch (e) {
+    debugPrint('Pick failed: $e');
+    if (context.mounted) showGpSnack(context, 'Couldn’t open that file. Nothing on this phone has changed.');
+    return;
+  }
+  if (picked == null || !context.mounted) return;
+  await restoreFlow(context, picked.$1, picked.$2);
+}
+
+/// Validates [raw] first; the state is only touched after the confirm.
+@visibleForTesting
+Future<void> restoreFlow(BuildContext context, String name, String raw) async {
+  final Backup b;
+  try {
+    b = AppState.parseBackup(raw);
+  } on NewerVersionException {
+    return _ok(context, 'Can’t restore this file yet',
+        '$name was made by a newer Gym Pal. Update the app, then restore it. Nothing on this phone has changed.');
+  } catch (e) {
+    debugPrint('Not a backup: $e');
+    return _ok(context, 'That file isn’t a Gym Pal backup',
+        'Choose a file named like gympal-2026-12-18.json. Nothing on this phone has changed.');
+  }
+  final g = context.gp;
+  final body = Text.rich(
+    TextSpan(children: restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink))),
+    style: GpText.body.copyWith(color: g.ink),
+  );
+  final yes = await _dialog<bool>(
+    context,
+    title: 'Restore this backup?',
+    body: body,
+    actions: (c) => [
+      GpButton('Cancel', kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false)),
+      GpButton('Restore', kind: BtnKind.danger, block: true, onPressed: () => Navigator.pop(c, true)),
+    ],
+  );
+  if (yes != true || !context.mounted) return;
+  AppScope.read(context).restore(b);
+  showGpSnack(context, 'Backup restored');
+}
+
+Future<void> _ok(BuildContext context, String title, String text) => _dialog<void>(
+  context,
+  title: title,
+  body: Text(text, style: GpText.body.copyWith(color: context.gp.ink)),
+  actions: (c) => [GpButton('OK', block: true, onPressed: () => Navigator.pop(c))],
+);
+
+Future<void> _reset(BuildContext context) async {
+  final typed = ValueNotifier(false);
+  final yes = await _dialog<bool>(
+    context,
+    title: 'Reset all data?',
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'This deletes your plans, workouts and custom exercises on this phone. Theme and settings stay.',
+          style: GpText.body.copyWith(color: context.gp.ink),
+        ),
+        const SizedBox(height: s4),
+        TextField(
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Type RESET to confirm'),
+          onChanged: (v) => typed.value = v.trim() == 'RESET',
+        ),
+      ],
+    ),
+    actions: (c) => [
+      GpButton('Cancel', kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false)),
+      ValueListenableBuilder(
+        valueListenable: typed,
+        // Disabled shows as the muted primary: GpButton's danger fill has no disabled look.
+        builder: (_, ok, _) => GpButton('Reset',
+            kind: ok ? BtnKind.danger : BtnKind.primary, block: true, onPressed: ok ? () => Navigator.pop(c, true) : null),
+      ),
+    ],
+  );
+  typed.dispose();
+  if (yes != true || !context.mounted) return;
+  AppScope.read(context).resetData();
+  showGpSnack(context, 'All data reset');
+}
+
+/// Same frame as showGpConfirm, with a widget body and any buttons (one or two, side by side).
+Future<T?> _dialog<T>(BuildContext context,
+    {required String title, required Widget body, required List<Widget> Function(BuildContext) actions}) {
+  final g = context.gp;
+  return showDialog<T>(
+    context: context,
+    barrierColor: g.scrim,
+    builder: (c) => Dialog(
+      backgroundColor: g.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(s6),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: GpText.title.copyWith(color: g.ink)),
+          const SizedBox(height: s3),
+          body,
+          const SizedBox(height: s6),
+          Row(children: [
+            for (final (i, a) in actions(c).indexed) ...[if (i > 0) const SizedBox(width: s2), Expanded(child: a)],
+          ]),
+        ]),
+      ),
+    ),
+  );
 }
