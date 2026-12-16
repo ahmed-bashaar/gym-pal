@@ -279,6 +279,8 @@ void showGpSnack(BuildContext context, String text, {String? action, VoidCallbac
   m.showSnackBar(SnackBar(
     content: Text(text),
     duration: duration ?? const Duration(seconds: 5),
+    // Action snackbars persist by default; ours (Undo, Set days) time out like the rest.
+    persist: false,
     action: action == null ? null : SnackBarAction(label: action, onPressed: onAction ?? () {}),
   ));
 }

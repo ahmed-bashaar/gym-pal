@@ -27,9 +27,11 @@ class _ShellState extends State<Shell> {
     // Locale week start (MaterialLocalizations: 0 = Sunday) → mask index (Mon = 0).
     st.weekFirstDay = (MaterialLocalizations.of(context).firstDayOfWeekIndex + 6) % 7;
     // A cold open with an active workout lands on the current set.
-    if (!_resumedOnLaunch && st.active != null) {
+    // Checked once only: this runs on every state change, and a workout started
+    // later is opened by its own Start button.
+    if (!_resumedOnLaunch) {
       _resumedOnLaunch = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
+      if (st.active != null) WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
     }
   }
 
@@ -60,5 +62,8 @@ class _ShellState extends State<Shell> {
 }
 
 /// Opens the active workout (focus mode) as a full-screen route.
-Future<void> openWorkout(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WorkoutScreen()));
+Future<void> openWorkout(BuildContext context) {
+  // A Train snackbar (e.g. "X added") would otherwise sit over the Log set button.
+  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+  return Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WorkoutScreen()));
+}

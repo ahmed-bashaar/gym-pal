@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/store.dart';
+import 'platform/notifications.dart';
 import 'screens/shell.dart';
 import 'ui/theme.dart';
 
@@ -10,6 +11,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState(defaultStorage());
   await state.load();
+  // Reminders are optional: a failure here must never block app start.
+  try {
+    await reminderSync.init();
+    reminderSync.attach(state);
+  } catch (e) {
+    debugPrint('Reminders off: $e');
+  }
   runApp(GymPalApp(state: state));
 }
 
@@ -72,12 +80,17 @@ class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => AppScope(
         state: widget.state,
-        child: MaterialApp(
-          title: 'Gym Pal',
-          debugShowCheckedModeBanner: false,
-          theme: gpTheme(Brightness.light),
-          darkTheme: gpTheme(Brightness.dark),
-          home: const Shell(),
+        // Rebuilt on state changes so the theme choice applies at once.
+        child: ListenableBuilder(
+          listenable: widget.state,
+          builder: (context, _) => MaterialApp(
+            title: 'Gym Pal',
+            debugShowCheckedModeBanner: false,
+            theme: gpTheme(Brightness.light),
+            darkTheme: gpTheme(Brightness.dark),
+            themeMode: ThemeMode.values.asNameMap()[widget.state.theme] ?? ThemeMode.system,
+            home: const Shell(),
+          ),
         ),
       );
 }

@@ -64,6 +64,9 @@ class AppState extends ChangeNotifier {
   /// Locale's first weekday as a mask index (Mon = 0, Sun = 6).
   int weekFirstDay = 0;
 
+  /// Theme choice: 'system', 'light' or 'dark' (ThemeMode names).
+  String theme = 'system';
+
   DateTime get now => _clock();
   DateTime get today => dayOf(now);
 
@@ -105,6 +108,7 @@ class AppState extends ChangeNotifier {
         'routines': [for (final r in routines.values) r.toJson()],
         'workouts': [for (final w in workouts) w.toJson()],
         'active': active?.toJson(),
+        'theme': theme,
       };
 
   void _fromJson(Map<String, Object?> j) {
@@ -125,6 +129,7 @@ class AppState extends ChangeNotifier {
     workouts
       ..clear()
       ..addAll(list('workouts').map(Workout.fromJson));
+    theme = j['theme'] as String? ?? 'system';
     final a = j['active'];
     active = a == null ? null : Workout.fromJson((a as Map).cast<String, Object?>());
     // Repair: drop dangling routine ids; nextRoutineId must be in the plan.
@@ -195,6 +200,24 @@ class AppState extends ChangeNotifier {
     return p;
   }
 
+  /// An empty In order plan for "Save as routine"; give it a routine right away
+  /// (load drops plans without routines).
+  Plan createPlan(String name) {
+    final p = Plan(
+      id: _id('p'),
+      name: _uniqueName(name.trim()),
+      kit: Kit.gym,
+      when: When.inOrder,
+      routineIds: [],
+      nextRoutineId: '',
+      createdOn: dayKey(today),
+      whenChangedOn: dayKey(today),
+    );
+    plans.add(p);
+    _changed();
+    return p;
+  }
+
   /// Returns false if [name] is taken by another plan.
   bool renamePlan(Plan p, String name) {
     final n = name.trim();
@@ -213,6 +236,11 @@ class AppState extends ChangeNotifier {
     if (everyN != null) p.everyN = everyN;
     if (when == When.inOrder) p.weeklyAim = aim;
     if (changed) p.whenChangedOn = dayKey(today);
+    _changed();
+  }
+
+  void setTheme(String t) {
+    theme = t;
     _changed();
   }
 
@@ -281,11 +309,13 @@ class AppState extends ChangeNotifier {
     return s;
   }
 
-  void editSet(WorkoutExercise e, LoggedSet s, {double? weight, int? reps, int? seconds}) {
+  /// [inWorkout]: the finished workout holding [s] (History edits); defaults to the active one.
+  void editSet(WorkoutExercise e, LoggedSet s, {double? weight, int? reps, int? seconds, Workout? inWorkout}) {
     if (weight != null) s.weight = weight;
     if (reps != null) s.reps = reps;
     if (seconds != null) s.seconds = seconds;
-    s.pr = isPr(exercise(e.exerciseId), s, workouts, current: active);
+    final cur = inWorkout ?? active;
+    s.pr = isPr(exercise(e.exerciseId), s, [for (final w in workouts) if (w != cur) w], current: cur);
     _changed();
   }
 
@@ -304,6 +334,23 @@ class AppState extends ChangeNotifier {
       active!.exercises.add(WorkoutExercise(id, planned: 3));
     }
     _changed();
+  }
+
+  /// A user-made exercise: only a name and a set type are asked for.
+  Exercise addCustomExercise(String name, SetType type, Area area) {
+    final e = Exercise(
+      id: _id('x'),
+      name: name.trim(),
+      type: type,
+      area: area,
+      equipment: type == SetType.weightReps ? Equipment.machine : Equipment.bodyweight,
+      restSec: type == SetType.weightReps ? 90 : 60,
+      increment: type == SetType.hold ? 5 : 2.5,
+      custom: true,
+    );
+    exercises[e.id] = e;
+    _changed();
+    return e;
   }
 
   void skipExercise(WorkoutExercise e) {
@@ -347,6 +394,7 @@ class AppState extends ChangeNotifier {
     );
     routines[r.id] = r;
     p.routineIds.add(r.id);
+    if (p.nextRoutineId.isEmpty) p.nextRoutineId = r.id; // a plan from createPlan
     w
       ..planId = p.id
       ..routineId = r.id

@@ -35,7 +35,7 @@
 | **Exercise detail** (full-height sheet, the same everywhere) | Single source of truth for one exercise, including form | **How-to block** at the top: one bundled static illustration, at most 3 numbered cues, 1 "Common mistake" line, plain-language muscle chips ("Front of thighs"), equipment needed. Then: current target with a one-line "why" ("You hit 3×10 last time"), best set, last 5 sessions with ▲/= and words. One inline row "Rest 2:00 · +2.5 kg · Bar 20 kg" (bar only for barbell), editable with steppers. With no history: "You haven't done this one yet". Custom exercises: "No how-to for your own exercises". Closes with X, swipe down or Back. |
 | **HISTORY** (tab) | Show what was done | Sessions in reverse date order, grouped by week: name, date, duration, PR dot. Empty state with a button back to Train. |
 | **Session detail** (push) | Review or fix a past workout | All exercises and sets, PR markers. Tap a set to edit it in place (PRs recomputed). Tap an exercise name → Exercise detail sheet. **Repeat this workout**. Overflow: Save as routine, Delete (undo snackbar). |
-| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both. Keep screen on. **Back up to file** / **Restore from file** (JSON via share sheet / file picker) with last backup date. Reset all data (typed confirm). "No account needed. Your phone's backup includes Gym Pal." |
+| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both. Keep screen on. **Reminders**: one row per plan with a due day, an on/off switch and a time (default 18:00); off by default; fires only on due days, at most once per due day, never once the plan is done that day; local notifications, no backend; in-order plans show "In-order plans have no set day, so there's nothing to remind". **Back up to file** / **Restore from file** (JSON via share sheet / file picker) with last backup date. Reset all data (typed confirm). "No account needed. Your phone's backup includes Gym Pal." |
 
 ## MVP features
 
@@ -49,7 +49,7 @@
 | Prefill with today's target | Most sets repeat or nudge up last time's numbers | A planned set needs only Log set; changing a value takes 1 stepper tap |
 | Steppers + numeric keypad | Small fields and a full keyboard are the worst option mid-set | ≥56dp targets; per-exercise increment defaulting by equipment and unit (2.5 kg / 5 lb barbell, 1 kg / 5 lb dumbbell per hand, 5 s hold) |
 | Four set types: Weight × reps / Reps only / Time + distance / Hold | Covers strength, bodyweight reps, cardio and holds with no empty fields | Type is fixed per exercise; Reps only offers optional "+ kg"; Hold has a 3 s get-ready and logs itself when finished |
-| Auto rest timer | Pacing with no extra taps | Starts on log (0 taps); does not block Log set; ±15s and Skip; alerts with the screen locked; the ongoing workout notification is the app's only notification (permission asked once, at the first Start, with a plain reason; if denied, the timer still works in the app) |
+| Auto rest timer | Pacing with no extra taps | Starts on log (0 taps); does not block Log set; ±15s and Skip; alerts with the screen locked; the ongoing workout notification (permission asked once, at the first Start or the first reminder turned on, with a plain reason; if denied, the timer still works in the app) |
 | One-rule progression hint | Beginners need a concrete next target without theory | If all sets hit the top of the rep range (default 8–12): +1 increment; otherwise same weight, aim +1 rep. Hold: +5 s. Time + distance: same distance, a bit faster. One line, never a popup; the user overrides with steppers |
 | First-time starting-weight hint | "What weight do I pick?" is a top beginner question | Shown only the first time an exercise is done; no PR on the first-ever log |
 | Plates per side | "What do I load on the bar?" comes up on every barbell set | Passive line, 0 taps; bar 20 kg / 45 lb (editable per exercise); standard plates; the weight stepper never goes below the bar |
@@ -83,7 +83,7 @@
 |---|---|
 | Social feed, sharing, friends, leaderboards | Distracting, needs a network and accounts, breaks the local-only brief |
 | Streaks, badges, XP, achievements | Create guilt and noise; quiet PRs cover motivation |
-| Push notifications and reminders | Notification noise is an anti-goal; the only notification is the ongoing workout timer |
+| Push notifications from a server, and reminders on by default | Notification noise is an anti-goal; besides the ongoing workout timer, the only notification is the opt-in per-plan reminder (see Settings) |
 | Accounts, login, our own cloud sync or backend | No backend to deploy; Android Auto Backup and the file backup cover data safety |
 | Onboarding questionnaire beyond 2 questions | Delays the first logged set |
 | AI coach / chatbot / generated programs | Needs a network, is unpredictable and adds another surface; one transparent rule is enough |

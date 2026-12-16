@@ -1,7 +1,410 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/day.dart';
+import '../data/models.dart';
+import '../data/store.dart';
+import '../logic/targets.dart';
+import '../main.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
+import 'exercise_picker.dart' show fmtSet;
+import 'settings.dart';
+import 'shell.dart' show openWorkout;
+
+/// "Gym · " only when 2+ plans exist (Session detail always shows the plan).
+String? _planName(AppState st, Workout w) => st.plan(w.planId)?.name ?? w.planNameSnapshot;
+
+int _minutes(Workout w) => ((w.finishedAt ?? w.startedAt).difference(w.startedAt).inSeconds / 60).round().clamp(1, 1 << 20);
+
+/// "Today", "Wed" (within the last 6 days) or "Fri 4 Dec".
+String historyDay(DateTime day, DateTime today) {
+  final gap = daysBetween(day, today);
+  if (gap <= 0) return 'Today';
+  if (gap < 7) return weekdayShort[weekdayIndex(day)];
+  return longDay(day);
+}
+
+/// "This week", "Last week" or "Week of 7 Dec".
+String historyWeek(DateTime start, DateTime thisWeek) {
+  if (start == thisWeek) return 'This week';
+  if (start == addDays(thisWeek, -7)) return 'Last week';
+  return 'Week of ${start.day} ${monthShort[start.month - 1]}';
+}
+
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
+
   @override
-  Widget build(BuildContext context) => const SizedBox();
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final ws = [...st.workouts]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    final thisWeek = weekStart(st.today, st.weekFirstDay);
+    final weeks = <DateTime, List<Workout>>{};
+    for (final w in ws) {
+      weeks.putIfAbsent(weekStart(parseDay(w.localDate), st.weekFirstDay), () => []).add(w);
+    }
+    final tag = st.plans.length >= 2;
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(s4, s2, s2, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('HISTORY', style: GpText.titleLg.copyWith(color: g.ink)),
+                ),
+                GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ws.isEmpty
+                ? const _Empty()
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+                    children: [
+                      for (final MapEntry(key: start, value: list) in weeks.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, s3, 0, s2),
+                          child: Overline(
+                            '${historyWeek(start, thisWeek)} · ${list.length} ${list.length == 1 ? 'workout' : 'workouts'}',
+                          ),
+                        ),
+                        GpCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (final (i, w) in list.indexed) ...[
+                                if (i > 0) Divider(height: 1, color: g.line),
+                                _Row(w: w, tag: tag),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  final Workout w;
+  final bool tag;
+  const _Row({required this.w, required this.tag});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final plan = tag ? _planName(st, w) : null;
+    final pr = w.exercises.any((e) => e.logged.any((s) => s.pr));
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SessionScreen(workout: w))),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: tapGym),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(s4, s2, s2, s2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(w.routineNameSnapshot, style: GpText.bodyStrong.copyWith(color: g.ink)),
+                    Text(
+                      [?plan, historyDay(parseDay(w.localDate), st.today), '${_minutes(w)} min'].join(' · '),
+                      style: GpText.caption.copyWith(color: g.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              if (pr) const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined),
+              Icon(Icons.chevron_right, color: g.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(s6, s12, s6, s6),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: g.surface2, shape: BoxShape.circle),
+            child: Icon(Icons.fitness_center, color: g.inkMuted),
+          ),
+          const SizedBox(height: s4),
+          Text(
+            'No workouts yet',
+            style: GpText.title.copyWith(color: g.ink),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: s2),
+          Text(
+            'Finish your first workout and it shows up here with every set you logged.',
+            style: GpText.body.copyWith(color: g.inkMuted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: s4),
+          GpButton(
+            'Go to Train',
+            block: true,
+            onPressed: () {
+              // The shell owns the tab index; select Train through its NavigationBar.
+              final nav = context.findAncestorWidgetOfExactType<Scaffold>()?.bottomNavigationBar;
+              if (nav is NavigationBar) nav.onDestinationSelected?.call(0);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One finished workout: every set, editable in place.
+class SessionScreen extends StatefulWidget {
+  final Workout workout;
+  const SessionScreen({super.key, required this.workout});
+
+  @override
+  State<SessionScreen> createState() => _SessionScreenState();
+}
+
+class _SessionScreenState extends State<SessionScreen> {
+  LoggedSet? _editing;
+
+  Future<void> _repeat(AppState st) async {
+    final w = widget.workout;
+    final routine = st.routines[w.routineId];
+    st.startWorkout(plan: routine == null ? null : st.plan(w.planId), routine: routine);
+    if (routine == null) st.addExercises([for (final e in w.exercises) e.exerciseId]);
+    await openWorkout(context);
+  }
+
+  void _delete(AppState st) {
+    final w = st.deleteWorkout(widget.workout);
+    showGpSnack(context, 'Workout deleted', action: 'Undo', onAction: () => st.restoreWorkout(w));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final w = widget.workout;
+    final bests = w.exercises.fold(0, (n, e) => n + e.logged.where((s) => s.pr).length);
+    final meta = [
+      ?_planName(st, w),
+      historyDay(parseDay(w.localDate), st.today),
+      '${_minutes(w)} min',
+      '${w.loggedSets} ${w.loggedSets == 1 ? 'set' : 'sets'}',
+      if (bests > 0) '$bests new ${bests == 1 ? 'best' : 'bests'}',
+    ].join(' · ');
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(s1, s2, s1, 0),
+              child: Row(
+                children: [
+                  GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
+                  const SizedBox(width: s2),
+                  Expanded(
+                    child: Text(w.routineNameSnapshot.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
+                  ),
+                  PopupMenuButton<int>(
+                    tooltip: 'More',
+                    icon: Icon(Icons.more_vert, color: g.ink),
+                    onSelected: (_) => _delete(st),
+                    itemBuilder: (_) => [const PopupMenuItem(value: 0, child: Text('Delete workout'))],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(s4, s1, s4, s4),
+                children: [
+                  Text(meta, style: GpText.body.copyWith(color: g.inkMuted)),
+                  for (final e in w.exercises)
+                    if (e.logged.isNotEmpty) ...[
+                      const SizedBox(height: s4),
+                      GpCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(st.exercise(e.exerciseId).name, style: GpText.titleSm.copyWith(color: g.ink)),
+                            for (final (i, s) in e.logged.indexed) ...[
+                              const SizedBox(height: s2),
+                              _editing == s
+                                  ? _SetEditor(w: w, e: e, s: s, n: i + 1, onClose: () => setState(() => _editing = null))
+                                  : _SetRow(
+                                      ex: st.exercise(e.exerciseId),
+                                      s: s,
+                                      n: i + 1,
+                                      onTap: () => setState(() => _editing = s),
+                                    ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                ],
+              ),
+            ),
+            if (st.active == null)
+              Padding(
+                padding: const EdgeInsets.all(s4),
+                child: GpButton('Repeat this workout', xl: true, onPressed: () => _repeat(st)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SetRow extends StatelessWidget {
+  final Exercise ex;
+  final LoggedSet s;
+  final int n;
+  final VoidCallback onTap;
+  const _SetRow({required this.ex, required this.s, required this.n, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    return Semantics(
+      button: true,
+      label: 'Set $n, ${fmtSet(ex, s)}${s.pr ? ', new best' : ''}. Edit',
+      excludeSemantics: true,
+      child: Material(
+        color: g.doneSoft,
+        borderRadius: BorderRadius.circular(rMd),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(rMd),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: tapGym),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: s6,
+                    child: Text('$n', style: GpText.label.copyWith(color: g.done)),
+                  ),
+                  Expanded(
+                    child: Text(fmtSet(ex, s), style: GpText.numMd.copyWith(color: g.ink)),
+                  ),
+                  if (s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
+                  Icon(Icons.check, color: g.done),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// In-place editor for one logged set: steppers, Delete set, Done.
+class _SetEditor extends StatelessWidget {
+  final Workout w;
+  final WorkoutExercise e;
+  final LoggedSet s;
+  final int n;
+  final VoidCallback onClose;
+  const _SetEditor({required this.w, required this.e, required this.s, required this.n, required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final g = context.gp;
+    final ex = st.exercise(e.exerciseId);
+    void edit({double? weight, int? reps, int? seconds}) =>
+        st.editSet(e, s, weight: weight, reps: reps, seconds: seconds, inWorkout: w);
+    final wt = s.weight ?? 0, reps = s.reps ?? 0, secs = s.seconds ?? 0;
+    final secStep = ex.type == SetType.hold ? ex.increment.round() : 30;
+
+    return Container(
+      padding: const EdgeInsets.all(s3),
+      decoration: BoxDecoration(
+        border: Border.all(color: g.lineStrong, width: 1.5),
+        borderRadius: BorderRadius.circular(rMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Overline('Set $n'),
+          const SizedBox(height: s2),
+          if (ex.type == SetType.weightReps) ...[
+            GpStepper(
+              value: fmtKg(wt),
+              unit: 'kg',
+              semantic: 'weight',
+              onMinus: wt > 0 ? () => edit(weight: (wt - ex.increment).clamp(0, 1000)) : null,
+              onPlus: () => edit(weight: wt + ex.increment),
+            ),
+            const SizedBox(height: s2),
+          ],
+          if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly)
+            GpStepper(
+              value: '$reps',
+              unit: 'reps',
+              semantic: 'reps',
+              onMinus: reps > 1 ? () => edit(reps: reps - 1) : null,
+              onPlus: () => edit(reps: reps + 1),
+            ),
+          if (ex.type == SetType.hold || ex.type == SetType.timeDistance)
+            GpStepper(
+              value: fmtSec(secs),
+              unit: 'min:sec',
+              semantic: 'time',
+              onMinus: secs > secStep ? () => edit(seconds: secs - secStep) : null,
+              onPlus: () => edit(seconds: secs + secStep),
+            ),
+          const SizedBox(height: s2),
+          Row(
+            children: [
+              GpButton(
+                'Delete set',
+                kind: BtnKind.dangerGhost,
+                onPressed: () {
+                  onClose();
+                  st.deleteSet(e, s);
+                },
+              ),
+              const Spacer(),
+              GpButton('Done', kind: BtnKind.secondary, onPressed: onClose),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

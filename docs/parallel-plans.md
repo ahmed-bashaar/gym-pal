@@ -10,7 +10,7 @@
 - **Parallel plans:** you can run several plans side by side. They never affect each other. Each has its own next routine, its own next day and its own weekly count. Exercises and bests are shared across plans. Targets are worked out per plan (see Data model).
 - **Order picks WHICH routine; When picks WHICH DAY.** If you skip a day, the routine waits. Set days stay fixed to the calendar and nothing carries over. Every few days counts from your last workout in that plan, so a late session moves the next date.
 - **What a plan can show:** "Today", "Done today", "Ready" (in-order plans) or "Next: Fri / Tomorrow / In 2 days".
-- **Reminders: none in this release.** The only notification stays the workout timer. A reminder on a set day would turn a skip into a failure, and what's due today shows the moment the app opens. v1.1 candidates: a per-plan opt-in local reminder (off by default, at most once per due day, using AlarmManager so no backend is needed) and a Today widget.
+- **Reminders: per-plan opt-in, in Settings.** Off by default. Each plan with a due day (On set days, Every few days) has an on/off switch and a time (default 18:00). A reminder fires only on that plan's due days, at most once per due day, never on a day the plan is already done. Copy: "Gym: Push day today" / "Tap to start when you're ready." In-order plans have no due day, so they can't remind. Local notifications scheduled on the phone (inexact, no exact-alarm permission), no backend. Notification permission is asked when the first reminder is turned on; if it is denied, the switch goes back off. A Today widget stays a v1.1 candidate.
 - **No Pause, no manual ordering, no "Other routines".** Plans are ranked by when they were created. To stop using a plan, remove it; its workouts stay in History.
 
 ## Data model
@@ -112,10 +112,10 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Exercises:** unchanged. Exercise detail has no plan tags.
 - **Confirms** (Remove plan, Unsaved change, Restore, Reset): one centred dialog, Cancel left, action right. Not a bottom sheet.
 - **History:** rows show "Gym · Today · 52 min" only when 2 or more plans exist. Week headers read "This week · 5 workouts", never a ratio. Session detail always shows the plan: the live name, or the snapshot once the plan has been removed. Repeat carries the plan if the routine still exists and behaves like "Pick another".
-- **Settings:** no new rows. The restore summary reads "214 workouts · Plans: Gym, Core at home". A file from a newer app version is refused.
+- **Settings:** one new section, Reminders (one row per plan, see Concept). The restore summary reads "214 workouts · Plans: Gym, Core at home". A file from a newer app version is refused.
 - **Feature-plan doc:**
   - Remove "Calendar scheduling" from the Excluded list. Add "Missed/overdue states, catch-up backlogs, fixed weekday→routine mapping, calendar view".
-  - "Push notifications and reminders" stays excluded, with a v1.1 note.
+  - Replace "Push notifications and reminders" in the Excluded list with "Push notifications from a server, and reminders on by default".
 
 ## Edge cases
 - **Skipped set day:** on Monday, Gym appears in Coming up as "Push day · Tue". Nothing says missed and nothing piles up.

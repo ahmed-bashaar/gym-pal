@@ -149,6 +149,9 @@ ThemeData gpTheme(Brightness b) {
       showDragHandle: true,
       dragHandleColor: g.lineStrong,
     ),
+    // Stock dialogs (time picker) would otherwise draw yellow text on white.
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: g.accentInk)),
+    timePickerTheme: TimePickerThemeData(backgroundColor: g.surface, dialBackgroundColor: g.surface2),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: g.ink,

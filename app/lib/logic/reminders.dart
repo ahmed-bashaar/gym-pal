@@ -20,8 +20,15 @@ bool canRemind(Plan p) => p.when != When.inOrder;
 /// Pure: the reminders to schedule from [now] over the next [horizon] days.
 /// At most one per plan per due day, never on a day the plan is already done,
 /// never in the past. Rescheduled on every change and on app resume.
-List<Reminder> plannedReminders(List<Plan> plans, List<Workout> ws, DateTime now,
-    {required String Function(Plan) routineName, int horizon = 14}) {
+List<Reminder> plannedReminders(
+  List<Plan> plans,
+  List<Workout> ws,
+  DateTime now, {
+  required String Function(Plan) routineName,
+  int horizon = 60,
+}) {
+  // Far enough ahead that a user away for weeks still gets reminded; ids pi*100+i need horizon < 100.
+  assert(horizon < 100);
   final today = dayOf(now);
   final out = <Reminder>[];
   for (var pi = 0; pi < plans.length; pi++) {
@@ -42,14 +49,16 @@ List<Reminder> plannedReminders(List<Plan> plans, List<Workout> ws, DateTime now
         When.inOrder => false,
       };
       if (!due) continue;
-      out.add(Reminder(
-        // Stable id per plan and day offset, so rescheduling replaces.
-        id: pi * 100 + i,
-        planId: p.id,
-        at: at,
-        title: '${p.name}: ${routineName(p)} today',
-        body: 'Tap to start when you’re ready.',
-      ));
+      out.add(
+        Reminder(
+          // Stable id per plan and day offset, so rescheduling replaces.
+          id: pi * 100 + i,
+          planId: p.id,
+          at: at,
+          title: '${p.name}: ${routineName(p)} today',
+          body: 'Tap to start when you’re ready.',
+        ),
+      );
     }
   }
   return out;

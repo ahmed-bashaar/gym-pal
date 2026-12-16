@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_pal/data/seed.dart';
+import 'package:gym_pal/data/store.dart';
+import 'package:gym_pal/main.dart';
+import 'package:gym_pal/screens/train.dart';
+import 'package:gym_pal/ui/theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('empty state, then a Today card after adding a starter', (t) async {
+    final st = AppState(MemoryStorage());
+    await t.pumpWidget(AppScope(
+      state: st,
+      child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen())),
+    ));
+    expect(find.text('No plan yet'), findsOneWidget);
+    expect(find.text('Free workout'), findsOneWidget);
+
+    st.addStarter(starters.first);
+    await t.pump();
+    expect(find.text('Start Full Body A'), findsOneWidget);
+    expect(find.text('Pick another'), findsOneWidget);
+    await st.flush();
+  });
+
+  testWidgets('plan sheet edits When on Done; add a plan adds a starter', (t) async {
+    final st = AppState(MemoryStorage());
+    final plan = st.addStarter(starters.first);
+    await t.pumpWidget(AppScope(
+      state: st,
+      child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen())),
+    ));
+    await t.tap(find.text('Full Body'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('On set days'));
+    await t.pump();
+    expect(find.text('Pick the days you’ll train.'), findsOneWidget);
+    await t.tap(find.text('Tue'));
+    await t.pump();
+    await t.tap(find.text('DONE'));
+    await t.pumpAndSettle();
+    expect(plan.days, 1 << 1);
+
+    await t.tap(find.text('Add a plan'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Core at home'), 200);
+    await t.tap(find.text('Core at home'));
+    await t.pump();
+    await t.ensureVisible(find.text('Add plan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add plan'));
+    await t.pumpAndSettle();
+    expect(st.plans.map((p) => p.name), contains('Core at home'));
+    expect(find.text('Core at home added'), findsOneWidget);
+    await st.flush();
+  });
+}
