@@ -47,19 +47,17 @@
 
 ## Navigation & Train screen
 The 3 tabs and the gear stay as in v1. Top bar: "Train" plus the gear. The screen is one scroll, in this order:
-1. **Resume card**, only while a workout runs. It replaces the hero and hides every other Start (v1 rule).
+1. **Resume card**, only while a workout runs. It sits above the Today cards and hides every other Start (v1 rule).
 2. **Overline:** "Today · Wed 16 Dec". On a rest day: "Today · Wed 16 Dec · Rest day".
-3. **Hero card.** It shows the first plan, in creation order, that is due, Ready or done today. It stays in this slot for the whole day, so the layout never shifts after a Save.
-   - **Plan line:** a 56dp tappable row with the kit icon and the plan name at title size, then "Gym · Sun Tue Fri ›" or "Core at home · Every other day ›". It opens the Plan sheet.
-   - **Body:** the routine title ("Push day"), the exercise names, "5 exercises · about 50 min", and the text link "Pick another" (hidden when the plan has one routine).
-   - **Button:** filled XL "Start Push day" in the thumb zone.
-   - **Done state:** "✓ Push day done · 52 min", 1 new best line, and no button.
-   - **Rest-day state** (nothing is due or Ready today): the hero shows the plan with the soonest next day. Line: "Nothing planned today. Gym is next on Fri." Button: tonal "Start Push day anyway".
-4. **Also today:** one row for each other plan due today. Example: "Core at home · Core B · [Start]", with a tonal Start. After that workout it reads "✓ Core at home · Core B done".
-5. **Coming up:** one row for each remaining plan, for example "Core at home · Core B · Tomorrow ›" or "Full Body · Full Body A · Ready ›". There is no Start on the row. A tap opens the routine picker.
-6. **Footer:** "Free workout" (secondary) and "Add a plan" (ghost).
+3. **Today:** one card for **each** plan due or Ready today. Every Today card looks the same and gets the same weight; no plan outranks another. Cards stay in creation order all day, so the layout never shifts after a Save.
+   - **Plan line:** a 56dp tappable row with the kit icon, the plan name and its rule ("Sun Tue Fri", "Every other day") ›. It opens the Plan sheet.
+   - **Body:** the routine title ("Push day"), the exercise names (2 lines max), "5 exercises · about 50 min", and the text link "Pick another" (hidden when the plan has one routine).
+   - **Button:** filled, full-width "Start Push day".
+   - **Done state:** "✓ Push day done · 52 min", 1 new best line, what's next, and no button.
+4. **Coming up:** a lesser card for each plan not due today, under the Today cards. It's an outline card with no fill: a small "Gym · Sun Tue Fri ›" line, the title "Pull day · Sun", the meta, and an outline "Start early" button. On a rest day the overline is followed by the line "Nothing planned today. Rest, or start one early." and then the Coming up cards.
+5. **Footer:** "Free workout" (secondary) and "Add a plan" (ghost).
 
-There is exactly one filled button on screen. With one in-order plan, the screen looks like v1, with the plan line on the hero card.
+Today cards use filled buttons and Coming up cards use outline buttons, so what's due today always stands out. With one in-order plan, the screen looks like v1, with the plan line on the card.
 
 **Routine picker sheet** (small): a header with the plan name and when it's next, then the routines with a "Next" badge and a Start on each. Nothing else is on it.
 
@@ -72,10 +70,10 @@ There is exactly one filled button on screen. With one in-order plan, the screen
   - If the new plan is the same kind as an existing one, the snackbar reads "Upper/Lower added · Remove Full Body". That action opens the Remove confirm dialog.
 - **First-run setup:** unchanged, 2 taps. The result card adds the plain line "In order, about 3 a week".
 - **Start gym:** 1 tap.
-- **Start core on its due day:** 1 tap (Also today row).
-- **Start core early:** Coming up row (1) → Start (2). The early session counts. It moves the next date for an every-few-days plan; set days stay fixed.
+- **Start core on its due day:** 1 tap (its Today card).
+- **Start core early:** "Start early" on its Coming up card (1). The early session counts. It moves the next date for an every-few-days plan; set days stay fixed.
 - **Wrong start:** before the first set is logged, the player shows "Not this one? Back to Train" (1). It drops the workout and changes nothing.
-- **Both plans on one day:** Start Push day (1) → … → Save. The hero becomes ✓ and Core stays a tonal row. Start Core (1). The order doesn't matter.
+- **Both plans on one day:** Start Push day (1) → … → Save. The Gym card becomes ✓ and the Core card keeps its Start. Start Core A (1). The order doesn't matter.
 - **Pick another routine:** "Pick another" (1) → Start Legs day (2). This is just for today; Push stays next.
 - **Remove a plan:** plan line (1) → Remove plan (2) → confirm "Remove Core at home and its 2 routines? Your workouts stay in History." → Remove (3).
 - **Save a free workout as a routine:** Save as routine (1) → "Add to" sheet → choose a plan (2) → Save (3). Nothing is preselected, and each option shows what will happen, for example "Gym: it'll come after Legs day". "New plan…" asks for a name and a When (+2). With no plans at all, the sheet is skipped and the routine goes into "My routines" (1 tap, like v1).
@@ -120,12 +118,12 @@ There is exactly one filled button on screen. With one in-order plan, the screen
 - **Set-days plan done on an off day:** it counts and the rotation moves on. The next set day shows the following routine.
 - **Every few days, done late** (due Thu, done Sat): the next date is Mon. After a long gap it shows a single "Today".
 - **Accidental start:** a workout with 0 sets never counts. "Not this one?" removes it in 1 tap.
-- **While a workout runs:** every Start is hidden (hero, Also today, picker, Add-to). In the plan that is running, Remove plan and Delete of the running routine are disabled, with the line "Finish or discard your workout first". When, name and rename are still allowed.
+- **While a workout runs:** every Start is hidden (Today cards, Start early, picker, Add-to). In the plan that is running, Remove plan and Delete of the running routine are disabled, with the line "Finish or discard your workout first". When, name and rename are still allowed.
 - **Same plan twice in a day:** both workouts count. The rotation moves on only if each was the next routine.
 - **Crossing midnight:** a workout belongs to the day it started (test: start 23:50, finish 00:40). DST and time-zone changes use LocalDate. Train refreshes at midnight and on resume.
 - **When changed mid-week:** the ratio counts only from whenChangedOn. Workouts already done still count.
-- **Two in-order plans:** only the earlier-created one gets the hero. The other sits in Coming up as "Ready".
-- **3 or more plans due:** one hero and the rest as Also today rows. Design and test with up to 3.
+- **Two in-order plans:** both are Ready, so both get Today cards.
+- **3 or more plans due:** 3 equal Today cards. Design and test with up to 3.
 - **No plans** (setup skipped, or all removed): the v1 "No plan yet" empty state.
 - **Same exercise in 2 plans:** one best, separate targets.
 - **Weekly count, week start:** a Sun Tue Fri plan is tested for weekCount in both en_US and en_GB.
@@ -141,11 +139,11 @@ There is exactly one filled button on screen. With one in-order plan, the screen
   - Done today
   - Workout minimized (2 plans, Starts hidden)
   - No plan (setup skipped)
-  - Gym + Core due (hero + Also today)
+  - Gym + Core due (2 Today cards)
   - Gym done, Core still due
   - Both done + Coming up
-  - Rest day (next-plan hero + Coming up)
-  - Two in-order plans (hero + Ready row)
+  - Rest day (line + Coming up cards)
+  - Two in-order plans (2 Today cards)
   - Plan added snackbar (Set days)
   - Routine picker sheet
 - **Workout.dc.html:**
@@ -197,8 +195,8 @@ There is exactly one filled button on screen. With one in-order plan, the screen
 
 ## Rejected critique points
 - **C1.1, set-days-first ranking:** rejected. It can put an added home plan above the main gym plan. Creation order is predictable, and "Start Push day" plus "Not this one?" cover a wrong tap.
-- **C1.3, "filled Start on the next app open":** replaced by a simpler rule. The hero keeps its slot all day, so nothing moves under the thumb.
-- **C1.5, separate Rest day card:** merged into the hero ("Nothing planned today… Start Push day anyway"), which reuses the v1 pattern.
+- **C1.3, "filled Start on the next app open":** replaced by a simpler rule. Today cards keep their slots all day, so nothing moves under the thumb.
+- **C1.5, separate Rest day card:** replaced by a line ("Nothing planned today. Rest, or start one early.") above the Coming up cards.
 - **C1.9 and C3.5, Replace = pause:** rejected because Pause is cut. Replacing a plan is an explicit Remove behind a confirm, and the workouts stay.
 - **C1.10, "No plan" preselected in "Add to":** rejected because loose routines are gone. Nothing is preselected and each option shows its effect, so adding still takes an explicit tap.
 - **C1.12, "More" row:** not needed. Paused and Other routines no longer exist.
@@ -206,9 +204,5 @@ There is exactly one filled button on screen. With one in-order plan, the screen
 - **C2.8, keep "Other routines" for migrated users:** rejected. Migration puts loose routines into a "My routines" plan, so routines never have a null plan.
 - **C3.4, "Move to plan…":** v1.1, together with the routine editor. Nothing is stranded once "My routines" exists.
 - **C3.6, seed today / no Done-disabled:** rejected. Seeding today is the trap C1.8 describes. With changes applied on Done, an empty mask can never be saved.
-- **C3.8, ghost Start on Coming up and a real "Show first":** rejected. The ghost Start causes mis-taps (C1.4), and manual ordering is cut (C2.7).
+- **C3.8, ghost Start on Coming up and a real "Show first":** manual ordering is still cut (C2.7). Superseded on Start: Coming up cards now carry an outline "Start early", visually weaker than the filled Today buttons.
 - **P1 draft's "Do this next" / Move up / Move down / Show first / Pause / Kit row / Every day chip / card week counts / player overline / Exercise-detail tags:** cut, per C2.
-
-Memory used: the repo note "local-only means no backend" (Auto Backup is fine, and a local AlarmManager reminder would be allowed) shaped the reminders decision. The final reminder decision rests on the product's anti-noise and anti-guilt rules, not on that note.
-
-Not done: I didn't edit build_canvas.py or feature-plan.md, and I didn't render any artboards. Biggest risks: ranking plans by creation order could make a plan added first (such as Core) the hero on gym days, so usability-test the 2-plan Train. Migration touches the user's only copy of their data, so its test has to come first.
