@@ -1,5 +1,7 @@
 # Gym companion app: final feature plan (v1, revised)
 
+> **Update:** parallel plans, each with its own schedule (in order, set weekdays, or every few days), are specified in [parallel-plans.md](parallel-plans.md). Where the two differ (Train, Starter plans, Up next, weekly count, Excluded list), parallel-plans.md wins.
+
 ## Principles
 - **One obvious next action.** Every screen has one primary button, placed in the bottom thumb zone. Opening the app should lead to "Start" or "Resume" within 1 tap.
 - **Logging a planned set takes 1 tap, even while resting.** Values are prefilled with today's target. Numbers change with steppers or a numeric keypad, never the text keyboard. The rest timer starts itself. Every tap target is at least 56dp.
@@ -41,7 +43,7 @@
 |---|---|---|
 | Two-question setup → starter plan | A beginner's main blocker is not knowing what to do | Skippable, 2 auto-advancing questions plus units, no profile or body stats; can be changed later in Starter plans |
 | 5 curated starter plans | Expert templates beat a blank builder for newcomers | No plan builder; users customize via Swap and Save/Update routine |
-| Up next rotation | Removes the "what today?" decision | By order, not calendar: the plan routine after the last completed one. A missed day never shows as "missed" |
+| Up next rotation + per-plan When | Removes the "what today?" decision | Order picks which routine; each plan's When (in order / set days / every few days) picks which day. A missed day never shows as "missed" (see parallel-plans.md) |
 | Open on Train, crash-safe resume | Losing a half-logged workout is the worst failure in a local-only app | Every input is written immediately; a cold open with an active workout lands on the current set |
 | Focus-mode player, 1-tap Log set | Suits sweaty hands and short attention; no misnavigation mid-set | Bottom nav hidden; Log set full width at the bottom, labelled with the set number. A second tap within 1 s is ignored. The pinned button becomes Next exercise, then Finish |
 | Prefill with today's target | Most sets repeat or nudge up last time's numbers | A planned set needs only Log set; changing a value takes 1 stepper tap |
@@ -89,7 +91,7 @@
 | 1000+ exercise database | Choice overload; about 70 curated exercises plus custom ones covers the need |
 | RPE scales, 1RM, tonnage and volume dashboards, stats tab | Jargon and clutter beginners don't act on |
 | Plate calculator sheet | The passive per-side line covers the need with 0 taps |
-| Calendar scheduling | Creates "missed" states; Up next gives the useful part |
+| Missed/overdue states, catch-up backlogs, fixed weekday→routine mapping, calendar view | Create guilt; set days and every-few-days cover scheduling without them |
 | Nutrition, calories, water, calorie-burn estimates | A different product; estimates are inaccurate |
 | Body measurements, progress photos | Sensitive data and extra screens, not needed to train |
 | Ads, upsells, paywalls in flows | The worst possible distraction |
