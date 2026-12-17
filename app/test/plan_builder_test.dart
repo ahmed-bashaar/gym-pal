@@ -11,14 +11,21 @@ const _gearSets = <String, Set<Gear>>{
   'dumbbells only': {Gear.dumbbells},
   'dumbbells+bench+bar': {Gear.dumbbells, Gear.bench, Gear.pullupBar},
   'barbell+rack+bench': {Gear.barbell, Gear.rack, Gear.bench},
+  'kettlebells only': {Gear.kettlebells},
+  'kettlebells+bar': {Gear.kettlebells, Gear.pullupBar},
+  'machines only': {Gear.machines},
   'full gym': {...Gear.values},
 };
 
 void main() {
-  test('builder metadata covers only library exercises, all but the two left out', () {
+  test('builder metadata covers only library exercises, all but the ones left out', () {
     final ids = {for (final e in library) e.id};
     expect(ids.containsAll(builderMeta.keys), isTrue);
-    expect(ids.difference(builderMeta.keys.toSet()), {'ab-wheel', 'jump-rope'});
+    expect(ids.difference(builderMeta.keys.toSet()), {'ab-wheel', 'jump-rope', 'box-jump', 'burpee', 'preacher-curl', 'ez-bar-curl'});
+    expect(ids.every(muscleMap.containsKey), isTrue);
+    expect(builderMeta['farmers-carry']!.fits({Gear.kettlebells}), isTrue);
+    expect(builderMeta['farmers-carry']!.fits({Gear.dumbbells}), isTrue);
+    expect(builderMeta['farmers-carry']!.fits({Gear.barbell}), isFalse);
     expect(builderMeta['bench-press']!.gear, {Gear.barbell, Gear.rack, Gear.bench});
     expect(builderMeta['pull-up']!.gear, {Gear.pullupBar});
     expect(builderMeta['incline-db-press']!.gear, {Gear.dumbbells, Gear.bench});
@@ -41,7 +48,7 @@ void main() {
                 expect(exs, hasLength(want), reason: '$why $name');
                 expect({for (final e in exs) e.exerciseId}, hasLength(exs.length), reason: '$why $name duplicates');
                 for (final e in exs) {
-                  expect(gear.containsAll(builderMeta[e.exerciseId]!.gear), isTrue, reason: '$why $name ${e.exerciseId}');
+                  expect(builderMeta[e.exerciseId]!.fits(gear), isTrue, reason: '$why $name ${e.exerciseId}');
                   expect(e.sets, inInclusiveRange(1, 10));
                   expect(e.repsMin, lessThanOrEqualTo(e.repsMax));
                   final type = library.firstWhere((x) => x.id == e.exerciseId).type;
@@ -94,6 +101,26 @@ void main() {
       expect(exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length, lessThanOrEqualTo(2), reason: name);
     }
     expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Full body']);
+  });
+
+  test('kettlebells fill squat, hinge and carry slots; never without them', () {
+    const kb = BuilderAnswers(gear: {Gear.kettlebells}, daysPerWeek: 3, sessionMinutes: 60, goal: Goal.muscle, experience: Experience.newbie);
+    final d = buildPlan(kb);
+    expect(d.kit, Kit.dumbbells);
+    final ids = {for (final (_, exs) in d.routines) for (final e in exs) e.exerciseId};
+    expect(ids, containsAll(['kb-goblet-squat', 'kb-swing', 'farmers-carry']));
+    final kbIds = {for (final e in library) if (e.equipment == Equipment.kettlebell) e.id};
+    for (final MapEntry(key: label, value: gear) in _gearSets.entries) {
+      if (gear.contains(Gear.kettlebells)) continue;
+      for (var days = 2; days <= 6; days++) {
+        final p = buildPlan(BuilderAnswers(gear: gear, daysPerWeek: days, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.experienced));
+        for (final (_, exs) in p.routines) {
+          for (final e in exs) {
+            expect(kbIds, isNot(contains(e.exerciseId)), reason: '$label $days');
+          }
+        }
+      }
+    }
   });
 
   test('bodyweight fitness ends with a run', () {

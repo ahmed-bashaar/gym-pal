@@ -156,6 +156,53 @@ const library = <Exercise>[
       cues: ['Hips high, body in an upside-down V', 'Lower the top of your head toward the floor', 'Press back up through the shoulders'], mistake: 'Letting the hips drop into a normal push-up'),
   Exercise(id: 'bench-dip', name: 'Bench dip', type: SetType.repsOnly, area: Area.push, equipment: Equipment.bodyweight, restSec: 60,
       cues: ['Hands on the edge of a bench or chair', 'Lower until elbows reach about 90°', 'Push back up to straight arms'], mistake: 'Shoulders rolling forward at the bottom'),
+  // Machines, EZ bar, kettlebells and more (no form art yet: FormPreview shows nothing until it lands)
+  Exercise(id: 'pec-deck', name: 'Pec deck', type: SetType.weightReps, area: Area.push, equipment: Equipment.machine, restSec: 60, increment: 5,
+      cues: ['Seat so the handles are at chest height', 'Bring the arms together in front', 'Open slowly to a stretch'], mistake: 'Shoulders rolling forward'),
+  Exercise(id: 'hack-squat', name: 'Hack squat', type: SetType.weightReps, area: Area.legs, equipment: Equipment.machine, restSec: 120, increment: 5,
+      cues: ['Back flat on the pad, feet mid-platform', 'Lower until thighs are level', 'Drive up through the whole foot'], mistake: 'Heels lifting off the platform'),
+  Exercise(id: 'smith-squat', name: 'Smith machine squat', type: SetType.weightReps, area: Area.legs, equipment: Equipment.machine, restSec: 120, increment: 5,
+      cues: ['Bar on upper back, feet a little forward', 'Sit down between your heels', 'Push up through the whole foot'], mistake: 'Feet right under the bar, knees far forward'),
+  Exercise(id: 'seated-calf-raise', name: 'Seated calf raise', type: SetType.weightReps, area: Area.legs, equipment: Equipment.machine, restSec: 60, increment: 5,
+      cues: ['Pad on the lower thighs', 'Rise as high as you can', 'Lower to a full stretch'], mistake: 'Bouncing at the bottom'),
+  Exercise(id: 'hip-abduction', name: 'Hip abduction machine', type: SetType.weightReps, area: Area.legs, equipment: Equipment.machine, restSec: 60, increment: 5,
+      cues: ['Pads on the outside of the knees', 'Push the knees apart', 'Return slowly'], mistake: 'Letting the weight slam back'),
+  Exercise(id: 'hip-adduction', name: 'Hip adduction machine', type: SetType.weightReps, area: Area.legs, equipment: Equipment.machine, restSec: 60, increment: 5,
+      cues: ['Pads on the inside of the knees', 'Squeeze the knees together', 'Open slowly'], mistake: 'Starting too wide and straining'),
+  Exercise(id: 'preacher-curl', name: 'Preacher curl', type: SetType.weightReps, area: Area.pull, equipment: Equipment.barbell, restSec: 60, barKg: 10,
+      cues: ['Upper arms flat on the pad', 'Curl up to the shoulders', 'Lower until arms are almost straight'], mistake: 'Lifting the elbows off the pad'),
+  Exercise(id: 'cable-curl', name: 'Cable curl', type: SetType.weightReps, area: Area.pull, equipment: Equipment.cable, restSec: 60, increment: 2.5,
+      cues: ['Pulley low, stand close', 'Elbows at your sides', 'Curl up, lower slowly'], mistake: 'Leaning back to lift'),
+  Exercise(id: 'ez-bar-curl', name: 'EZ-bar curl', type: SetType.weightReps, area: Area.pull, equipment: Equipment.barbell, restSec: 60, barKg: 10,
+      cues: ['Hands on the angled grips', 'Elbows at your sides', 'Curl up, lower slowly'], mistake: 'Swinging the body'),
+  Exercise(id: 'dip', name: 'Dip', type: SetType.repsOnly, area: Area.push, equipment: Equipment.bodyweight, restSec: 90,
+      cues: ['Straight arms on the bars', 'Lean a little forward and lower', 'Press up to straight arms'], mistake: 'Dropping too deep with shoulders rolling forward'),
+  Exercise(id: 'upright-row', name: 'Upright row', type: SetType.weightReps, area: Area.push, equipment: Equipment.barbell, restSec: 60, barKg: 20,
+      cues: ['Hands about shoulder-width', 'Lead with the elbows', 'Stop at chest height'], mistake: 'Pulling up to the chin'),
+  Exercise(id: 'arnold-press', name: 'Arnold press', type: SetType.weightReps, area: Area.push, equipment: Equipment.dumbbell, restSec: 90, increment: 2,
+      cues: ['Start with palms facing you', 'Turn the palms out as you press', 'Reverse it on the way down'], mistake: 'Arching the back'),
+  // Plates go on one end only, so per-side plate hints would be wrong: logged like a machine.
+  Exercise(id: 't-bar-row', name: 'T-bar row', type: SetType.weightReps, area: Area.pull, equipment: Equipment.machine, restSec: 90, increment: 2.5,
+      cues: ['Straddle the bar, hinge forward', 'Pull the handle to your chest', 'Lower with control'], mistake: 'Standing up as you pull'),
+  Exercise(id: 'db-pullover', name: 'Dumbbell pullover', type: SetType.weightReps, area: Area.push, equipment: Equipment.dumbbell, restSec: 60, increment: 2,
+      cues: ['Upper back across a bench', 'Lower the dumbbell behind your head', 'Pull it back over the chest'], mistake: 'Bending the elbows a lot'),
+  Exercise(id: 'good-morning', name: 'Good morning', type: SetType.weightReps, area: Area.legs, equipment: Equipment.barbell, restSec: 90, barKg: 20,
+      cues: ['Bar on upper back, soft knees', 'Push hips back, flat back', 'Stand up by driving the hips forward'], mistake: 'Rounding the lower back'),
+  Exercise(id: 'sumo-deadlift', name: 'Sumo deadlift', type: SetType.weightReps, area: Area.legs, equipment: Equipment.barbell, restSec: 120, barKg: 20,
+      cues: ['Wide stance, toes out', 'Hands inside the knees, chest up', 'Push the knees out and stand up'], mistake: 'Hips shooting up first'),
+  Exercise(id: 'barbell-lunge', name: 'Barbell lunge', type: SetType.weightReps, area: Area.legs, equipment: Equipment.barbell, restSec: 90, barKg: 20,
+      cues: ['Bar on upper back', 'Long step, back knee towards the floor', 'Push back through the front heel'], mistake: 'Front knee caving in'),
+  Exercise(id: 'kb-swing', name: 'Kettlebell swing', type: SetType.weightReps, area: Area.legs, equipment: Equipment.kettlebell, restSec: 90, increment: 4,
+      cues: ['Hike the bell back between your legs', 'Snap the hips forward', 'Let it float to chest height'], mistake: 'Squatting it up or lifting with the arms'),
+  Exercise(id: 'kb-goblet-squat', name: 'Kettlebell goblet squat', type: SetType.weightReps, area: Area.legs, equipment: Equipment.kettlebell, restSec: 90, increment: 4,
+      cues: ['Hold the bell by the horns at your chest', 'Elbows inside the knees', 'Stand tall at the top'], mistake: 'Heels lifting'),
+  Exercise(id: 'burpee', name: 'Burpee', type: SetType.repsOnly, area: Area.cardio, equipment: Equipment.bodyweight, restSec: 60,
+      cues: ['Hands down, jump the feet back', 'Chest to the floor, push up', 'Jump the feet in and hop up'], mistake: 'Hips sagging in the plank'),
+  Exercise(id: 'box-jump', name: 'Box jump', type: SetType.repsOnly, area: Area.legs, equipment: Equipment.bodyweight, restSec: 90,
+      cues: ['Swing the arms and jump', 'Land softly with the whole foot', 'Step down, do not jump down'], mistake: 'Box so high you land in a deep squat'),
+  // No weight-and-time type: logged as a timed hold. Carry heavy and add seconds.
+  Exercise(id: 'farmers-carry', name: "Farmer's carry", type: SetType.hold, area: Area.core, equipment: Equipment.dumbbell, restSec: 90, increment: 5,
+      cues: ['A heavy weight in each hand', 'Stand tall, shoulders down', 'Walk with short, steady steps'], mistake: 'Leaning to one side'),
 ];
 
 /// A curated plan the user can add. Routines are copied on add.
@@ -289,12 +336,35 @@ const muscleMap = <String, List<String>>{
   'jump-rope': [_heart, _calves],
   'pike-push-up': [_shF, _armB],
   'bench-dip': [_armB, _chest],
+  'pec-deck': [_chest, _shF],
+  'hack-squat': [_thighF, _glutes],
+  'smith-squat': [_thighF, _glutes],
+  'seated-calf-raise': [_calves],
+  'hip-abduction': [_glutes],
+  // shortcut: muscles.json has no inner-thigh layer, so adductors show as front of thighs; add one with the art.
+  'hip-adduction': [_thighF],
+  'preacher-curl': [_armF],
+  'cable-curl': [_armF],
+  'ez-bar-curl': [_armF, _forearms],
+  'dip': [_armB, _chest, _shF],
+  'upright-row': [_shS, _upBack],
+  'arnold-press': [_shF, _shS, _armB],
+  't-bar-row': [_upBack, _lats, _armF],
+  'db-pullover': [_lats, _chest],
+  'good-morning': [_thighB, _glutes, _lowBack],
+  'sumo-deadlift': [_glutes, _thighB, _thighF, _lowBack],
+  'barbell-lunge': [_thighF, _glutes],
+  'kb-swing': [_glutes, _thighB, _lowBack, _heart],
+  'kb-goblet-squat': [_thighF, _glutes, _belly],
+  'burpee': [_heart, _chest, _thighF],
+  'box-jump': [_thighF, _glutes, _calves],
+  'farmers-carry': [_forearms, _upBack, _sides],
 };
 
 List<String> musclesOf(String id) => muscleMap[id] ?? const [];
 
 /// Gear the plan builder asks about. Bodyweight floor work needs none.
-enum Gear { barbell, rack, bench, dumbbells, cable, machines, pullupBar }
+enum Gear { barbell, rack, bench, dumbbells, kettlebells, cable, machines, pullupBar }
 
 /// Movement pattern of a library exercise, for the plan builder.
 enum Move { squat, hinge, lunge, horizontalPush, verticalPush, horizontalPull, verticalPull, chestIso, shoulderIso, triceps, biceps, legIso, calves, core, cardio }
@@ -306,27 +376,40 @@ class BuilderMeta {
 
   /// Stable and simple to learn: preferred for newbies.
   final bool beginner;
-  const BuilderMeta(this.move, this.gear, {this.beginner = true});
+
+  /// Also needs at least one of these (e.g. dumbbells or kettlebells). Empty = no extra need.
+  final Set<Gear> anyOf;
+  const BuilderMeta(this.move, this.gear, {this.beginner = true, this.anyOf = const {}});
+
+  bool fits(Set<Gear> have) => have.containsAll(gear) && (anyOf.isEmpty || anyOf.any(have.contains));
 }
 
 const _bb = Gear.barbell, _rack = Gear.rack, _bench = Gear.bench, _db = Gear.dumbbells;
-const _cable = Gear.cable, _mach = Gear.machines, _bar = Gear.pullupBar;
+const _cable = Gear.cable, _mach = Gear.machines, _bar = Gear.pullupBar, _kb = Gear.kettlebells;
 
 /// Library exercises the builder may pick; within a pattern, map order is
 /// preference order. Custom exercises are never here. Left out on purpose:
-/// ab-wheel and jump-rope (need gear the builder doesn't ask about).
+/// ab-wheel, jump-rope, box-jump, preacher-curl and ez-bar-curl (need gear the
+/// builder doesn't ask about), burpee (no conditioning slot; cardio slots are timed).
 const builderMeta = <String, BuilderMeta>{
   'back-squat': BuilderMeta(Move.squat, {_bb, _rack}),
   'front-squat': BuilderMeta(Move.squat, {_bb, _rack}, beginner: false),
   'leg-press': BuilderMeta(Move.squat, {_mach}),
+  'hack-squat': BuilderMeta(Move.squat, {_mach}),
+  'smith-squat': BuilderMeta(Move.squat, {_mach}),
   'goblet-squat': BuilderMeta(Move.squat, {_db}),
+  'kb-goblet-squat': BuilderMeta(Move.squat, {_kb}),
   'bw-squat': BuilderMeta(Move.squat, {}),
   'deadlift': BuilderMeta(Move.hinge, {_bb}, beginner: false),
+  'sumo-deadlift': BuilderMeta(Move.hinge, {_bb}, beginner: false),
   'romanian-deadlift': BuilderMeta(Move.hinge, {_bb}),
   'hip-thrust': BuilderMeta(Move.hinge, {_bb, _bench}),
+  'good-morning': BuilderMeta(Move.hinge, {_bb, _rack}, beginner: false),
   'db-rdl': BuilderMeta(Move.hinge, {_db}),
+  'kb-swing': BuilderMeta(Move.hinge, {_kb}),
   'glute-bridge': BuilderMeta(Move.hinge, {}),
   'bulgarian-split-squat': BuilderMeta(Move.lunge, {_db, _bench}, beginner: false),
+  'barbell-lunge': BuilderMeta(Move.lunge, {_bb, _rack}, beginner: false),
   'db-lunge': BuilderMeta(Move.lunge, {_db}),
   'step-up': BuilderMeta(Move.lunge, {_db, _bench}),
   'reverse-lunge': BuilderMeta(Move.lunge, {}),
@@ -338,8 +421,10 @@ const builderMeta = <String, BuilderMeta>{
   'push-up': BuilderMeta(Move.horizontalPush, {}),
   'overhead-press': BuilderMeta(Move.verticalPush, {_bb, _rack}),
   'db-shoulder-press': BuilderMeta(Move.verticalPush, {_db}),
+  'arnold-press': BuilderMeta(Move.verticalPush, {_db}, beginner: false),
   'pike-push-up': BuilderMeta(Move.verticalPush, {}, beginner: false),
   'barbell-row': BuilderMeta(Move.horizontalPull, {_bb}, beginner: false),
+  't-bar-row': BuilderMeta(Move.horizontalPull, {_bb}, beginner: false),
   'seated-row': BuilderMeta(Move.horizontalPull, {_cable}),
   'db-row': BuilderMeta(Move.horizontalPull, {_db}),
   'incline-db-row': BuilderMeta(Move.horizontalPull, {_db, _bench}),
@@ -350,25 +435,35 @@ const builderMeta = <String, BuilderMeta>{
   'chin-up': BuilderMeta(Move.verticalPull, {_bar}, beginner: false),
   'cable-fly': BuilderMeta(Move.chestIso, {_cable}),
   'db-fly': BuilderMeta(Move.chestIso, {_db, _bench}),
+  'pec-deck': BuilderMeta(Move.chestIso, {_mach}),
+  'db-pullover': BuilderMeta(Move.chestIso, {_db, _bench}),
   'lateral-raise': BuilderMeta(Move.shoulderIso, {_db}),
   'face-pull': BuilderMeta(Move.shoulderIso, {_cable}),
   'cable-lateral-raise': BuilderMeta(Move.shoulderIso, {_cable}),
   'rear-delt-fly': BuilderMeta(Move.shoulderIso, {_db}),
   'db-shrug': BuilderMeta(Move.shoulderIso, {_db}),
+  'upright-row': BuilderMeta(Move.shoulderIso, {_bb}, beginner: false),
   'triceps-pushdown': BuilderMeta(Move.triceps, {_cable}),
   'overhead-triceps-ext': BuilderMeta(Move.triceps, {_db}),
   'close-grip-bench': BuilderMeta(Move.triceps, {_bb, _rack, _bench}, beginner: false),
+  'dip': BuilderMeta(Move.triceps, {_bar}, beginner: false),
   'db-skull-crusher': BuilderMeta(Move.triceps, {_db, _bench}),
   'bench-dip': BuilderMeta(Move.triceps, {}),
   'db-curl': BuilderMeta(Move.biceps, {_db}),
   'barbell-curl': BuilderMeta(Move.biceps, {_bb}),
   'hammer-curl': BuilderMeta(Move.biceps, {_db}),
+  'cable-curl': BuilderMeta(Move.biceps, {_cable}),
   'leg-curl': BuilderMeta(Move.legIso, {_mach}),
   'leg-extension': BuilderMeta(Move.legIso, {_mach}),
+  'hip-abduction': BuilderMeta(Move.legIso, {_mach}),
+  'hip-adduction': BuilderMeta(Move.legIso, {_mach}),
   'wall-sit': BuilderMeta(Move.legIso, {}),
   'calf-raise': BuilderMeta(Move.calves, {_mach}),
+  'seated-calf-raise': BuilderMeta(Move.calves, {_mach}),
   'bw-calf-raise': BuilderMeta(Move.calves, {}),
   'plank': BuilderMeta(Move.core, {}),
+  // Core slots double as the loaded-carry slot.
+  'farmers-carry': BuilderMeta(Move.core, {}, anyOf: {_db, _kb}),
   'dead-bug': BuilderMeta(Move.core, {}),
   'cable-crunch': BuilderMeta(Move.core, {_cable}),
   'hanging-knee-raise': BuilderMeta(Move.core, {_bar}, beginner: false),

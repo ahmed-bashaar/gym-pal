@@ -26,7 +26,9 @@ void main() {
 
     pickSwapKit(w, Kit.none);
     expect(swapKit(st, w), Kit.none);
-    expect(swapAlternatives(st, w, bench).map((x) => x.id), containsAll(['push-up', 'pike-push-up', 'bench-dip']));
+    final noKit = swapAlternatives(st, w, bench);
+    expect(noKit.map((x) => x.id), containsAll(['push-up', 'bench-dip']));
+    expect(noKit.every((x) => x.equipment == Equipment.bodyweight), isTrue);
     expect(p.kit, Kit.gym); // the plan is untouched
 
     st.dropActive();

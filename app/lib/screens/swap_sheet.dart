@@ -40,7 +40,8 @@ List<Exercise> swapAlternatives(AppState st, Workout w, Exercise ex) {
   final kit = swapKit(st, w);
   bool fits(Equipment e) => switch (kit) {
     Kit.gym => true,
-    Kit.dumbbells => e == Equipment.dumbbell || e == Equipment.bodyweight,
+    // shortcut: kettlebells share the home free-weights kit; split it if users ask.
+    Kit.dumbbells => e == Equipment.dumbbell || e == Equipment.kettlebell || e == Equipment.bodyweight,
     Kit.none => e == Equipment.bodyweight,
   };
   final taken = {for (final e in w.exercises) e.exerciseId};

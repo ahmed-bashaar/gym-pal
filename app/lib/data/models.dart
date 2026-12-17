@@ -9,7 +9,7 @@ enum When { inOrder, setDays, everyN }
 
 enum Area { legs, push, pull, core, cardio }
 
-enum Equipment { barbell, dumbbell, cable, machine, bodyweight }
+enum Equipment { barbell, dumbbell, kettlebell, cable, machine, bodyweight }
 
 T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
     values.firstWhere((v) => v.name == name, orElse: () => fallback);

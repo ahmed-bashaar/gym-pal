@@ -25,7 +25,7 @@ class BuilderAnswers {
   static const minutesChoices = [30, 45, 60, 75];
 
   static const defaults = BuilderAnswers(
-    gear: {Gear.barbell, Gear.rack, Gear.bench, Gear.dumbbells, Gear.cable, Gear.machines, Gear.pullupBar},
+    gear: {...Gear.values},
     daysPerWeek: 3,
     sessionMinutes: 45,
     goal: Goal.muscle,
@@ -117,13 +117,11 @@ Starter buildPlan(BuilderAnswers a) {
   final n = slotCount(a);
   final newbie = a.experience == Experience.newbie;
 
-  bool fits(BuilderMeta m) => a.gear.containsAll(m.gear);
-
   /// Best candidate for [move] not in [used], shifted by [variant].
   String? pick(Move move, Set<String> used, int variant) {
     var c = [
       for (final MapEntry(:key, :value) in builderMeta.entries)
-        if (value.move == move && fits(value) && !used.contains(key)) key,
+        if (value.move == move && value.fits(a.gear) && !used.contains(key)) key,
     ];
     if (newbie && c.any((id) => builderMeta[id]!.beginner)) c = c.where((id) => builderMeta[id]!.beginner).toList();
     return c.isEmpty ? null : c[variant % c.length];
@@ -176,7 +174,7 @@ Starter buildPlan(BuilderAnswers a) {
   final g = a.gear;
   final kit = g.any(const {Gear.barbell, Gear.rack, Gear.cable, Gear.machines}.contains)
       ? Kit.gym
-      : g.contains(Gear.dumbbells)
+      : g.contains(Gear.dumbbells) || g.contains(Gear.kettlebells)
       ? Kit.dumbbells
       : Kit.none;
   return Starter(

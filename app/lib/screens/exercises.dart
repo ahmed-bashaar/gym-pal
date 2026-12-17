@@ -15,6 +15,7 @@ import 'settings.dart';
 const equipLabel = {
   Equipment.barbell: 'Barbell',
   Equipment.dumbbell: 'Dumbbell',
+  Equipment.kettlebell: 'Kettlebell',
   Equipment.cable: 'Cable',
   Equipment.machine: 'Machine',
   Equipment.bodyweight: 'Bodyweight',
@@ -24,7 +25,7 @@ IconData _icon(Exercise e) => e.type == SetType.hold || e.type == SetType.timeDi
     ? Icons.timer_outlined
     : switch (e.equipment) {
         Equipment.barbell => Icons.fitness_center,
-        Equipment.dumbbell => Icons.sports_gymnastics,
+        Equipment.dumbbell || Equipment.kettlebell => Icons.sports_gymnastics,
         Equipment.cable => Icons.cable,
         Equipment.machine => Icons.precision_manufacturing_outlined,
         Equipment.bodyweight => Icons.accessibility_new,

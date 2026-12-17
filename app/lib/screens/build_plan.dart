@@ -16,9 +16,10 @@ const _gearLabels = {
   Gear.rack: 'Squat rack',
   Gear.bench: 'Bench',
   Gear.dumbbells: 'Dumbbells',
+  Gear.kettlebells: 'Kettlebells',
   Gear.cable: 'Cable machine',
   Gear.machines: 'Other machines',
-  Gear.pullupBar: 'Pull-up bar',
+  Gear.pullupBar: 'Pull-up or dip bars', // usually one station; dips are experienced-only picks
 };
 
 class BuildPlanScreen extends StatefulWidget {
