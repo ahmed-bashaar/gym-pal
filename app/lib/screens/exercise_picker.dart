@@ -4,6 +4,7 @@ import '../data/models.dart';
 import '../logic/targets.dart';
 import '../logic/units.dart';
 import '../main.dart';
+import '../ui/form_art.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -116,6 +117,8 @@ class _PickerState extends State<_Picker> {
             padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
             child: Row(
               children: [
+                ExcludeSemantics(child: FocusThumb.exercise(e.id, size: 44)),
+                const SizedBox(width: s3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

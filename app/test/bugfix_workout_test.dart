@@ -73,6 +73,9 @@ void main() {
     await t.pump(const Duration(seconds: 6)); // let the snackbar go
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('Skipped'), 200, scrollable: find.byType(Scrollable).first);
+    // "Visible" can still mean just under the pinned Log set bar; move it clear.
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await t.pumpAndSettle();
     await t.tap(find.text('Skipped'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(_ci('Add set').last, 200, scrollable: find.byType(Scrollable).first);

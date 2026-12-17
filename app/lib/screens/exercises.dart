@@ -6,6 +6,7 @@ import '../data/seed.dart' show musclesOf;
 import '../logic/targets.dart';
 import '../logic/units.dart';
 import '../main.dart';
+import '../ui/form_art.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart' show areaLabel, fmtSet, showCreateExercise;
@@ -327,6 +328,7 @@ class _DetailState extends State<_Detail> {
             ),
             GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
           ]),
+          Center(child: FormPreview(e, size: 200)),
           const SizedBox(height: s3),
           if (e.cues.isEmpty)
             Text('No how-to for your own exercises', style: GpText.body.copyWith(color: g.inkMuted))
@@ -345,16 +347,22 @@ class _DetailState extends State<_Detail> {
               Semantics(
                 label: 'Works: ${ms.join(', ')}',
                 excludeSemantics: true,
-                child: Wrap(spacing: s2, runSpacing: s2, children: [
-                  for (final m in ms)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: s2, vertical: s1),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: g.lineStrong, width: 1.5),
-                        borderRadius: BorderRadius.circular(rSm),
-                      ),
-                      child: Text(m, style: GpText.caption.copyWith(color: g.ink)),
-                    ),
+                child: Row(children: [
+                  FocusThumb(ms, size: 64),
+                  const SizedBox(width: s3),
+                  Expanded(
+                    child: Wrap(spacing: s2, runSpacing: s2, children: [
+                      for (final m in ms)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: s2, vertical: s1),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: g.lineStrong, width: 1.5),
+                            borderRadius: BorderRadius.circular(rSm),
+                          ),
+                          child: Text(m, style: GpText.caption.copyWith(color: g.ink)),
+                        ),
+                    ]),
+                  ),
                 ]),
               ),
             ],

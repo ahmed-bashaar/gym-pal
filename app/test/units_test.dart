@@ -101,6 +101,8 @@ void main() {
     expect(find.text('Rest 2:00 · +2.5 kg · Bar 20 kg'), findsOneWidget);
     await t.tap(find.text('Rest 2:00 · +2.5 kg · Bar 20 kg'));
     await t.pump();
+    await t.ensureVisible(find.byTooltip('More rest')); // The form preview pushes it down.
+    await t.pump();
     await t.tap(find.byTooltip('More rest'));
     await t.tap(find.byTooltip('Less weight step'));
     await t.pump();

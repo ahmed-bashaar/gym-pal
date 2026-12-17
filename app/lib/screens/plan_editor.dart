@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/seed.dart';
 import '../main.dart';
+import '../ui/form_art.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart';
@@ -23,9 +24,10 @@ String slotLabel(Exercise ex, RoutineExercise e) => switch (ex.type) {
   _ => '${e.sets} × ${e.repsMin == e.repsMax ? '${e.repsMin}' : '${e.repsMin}–${e.repsMax}'}',
 };
 
-/// Leading widget of an exercise row (editor and built plan).
-// Slot for the focus-area thumbnail; empty until it exists.
-Widget exerciseThumb(BuildContext context, Exercise ex) => const SizedBox.shrink();
+/// Leading widget of an exercise row (editor and built plan): its focus areas.
+/// Hidden from screen readers: the row already reads the name.
+Widget exerciseThumb(BuildContext context, Exercise ex) =>
+    ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(right: s2), child: FocusThumb.exercise(ex.id, size: 44)));
 
 /// A fresh slot for an exercise picked in the editor.
 RoutineExercise _newSlot(Exercise ex) => switch (ex.type) {

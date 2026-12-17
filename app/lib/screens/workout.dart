@@ -12,6 +12,7 @@ import '../logic/units.dart';
 import '../main.dart';
 import '../platform/notifications.dart';
 import '../platform/session_file.dart';
+import '../ui/form_art.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart';
@@ -923,6 +924,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ],
                 ),
               ),
+              // Small looping form; tap opens the detail sheet with the big one.
+              FormPreview(ex, size: 72, onTap: () => showExerciseDetail(context, ex.id)),
             ],
           ),
           const SizedBox(height: s3),
