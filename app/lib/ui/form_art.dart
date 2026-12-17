@@ -291,11 +291,11 @@ class FocusThumb extends StatelessWidget {
                         ),
                       ),
                       if (heart)
-                        // Front figure's chest: centre of its half, about a quarter down.
+                        // Front figure's chest; small enough to sit inside the chest so a worked chest stays visible.
                         Align(
-                          alignment: const Alignment(-.5, -.5),
+                          alignment: const Alignment(-.5, -.56),
                           // Dark on a worked (yellow) chest, yellow on the grey one: never yellow on yellow.
-                          child: Icon(Icons.favorite, size: size * .3, color: layers.contains('chest') ? g.onAccent : g.accent),
+                          child: Icon(Icons.favorite, size: size * .14, color: layers.contains('chest') ? g.onAccent : g.accent),
                         ),
                     ],
                   );
