@@ -33,11 +33,19 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   int _step = 0;
   late BuilderAnswers _a = AppScope.read(context).builderAnswers;
 
-  void _answer(BuilderAnswers a) => setState(() {
-    _a = a;
-    _step++;
-    if (_step == _questions) AppScope.read(context).setBuilderAnswers(a);
-  });
+  DateTime? _answeredAt;
+
+  void _answer(BuilderAnswers a) {
+    // The next question's options land under the finger: a double tap's second tap is ignored for 1 s, like GpButton.
+    final now = DateTime.now();
+    if (_answeredAt != null && now.difference(_answeredAt!) < const Duration(seconds: 1)) return;
+    _answeredAt = now;
+    setState(() {
+      _a = a;
+      _step++;
+      if (_step == _questions) AppScope.read(context).setBuilderAnswers(a);
+    });
+  }
 
   void _save(Starter s) {
     final st = AppScope.read(context);
@@ -129,7 +137,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   }
 
   List<Widget> _head(Gp g, String title, String sub) => [
-    Overline('Question ${_step + 1} of $_questions'),
+    ExcludeSemantics(child: Overline('Question ${_step + 1} of $_questions')), // GpSteps already says it
     const SizedBox(height: s2),
     Text(title.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
     const SizedBox(height: s2),

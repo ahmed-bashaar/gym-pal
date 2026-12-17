@@ -469,7 +469,8 @@ class AppState extends ChangeNotifier {
 
   // ---------- plans ----------
 
-  String _uniqueName(String base, {Plan? except}) {
+  /// [base], or "[base] 2" and so on when a plan already has that name.
+  String uniquePlanName(String base, {Plan? except}) {
     bool taken(String n) => plans.any((p) => p != except && p.name.toLowerCase() == n.toLowerCase());
     if (!taken(base)) return base;
     var i = 2;
@@ -489,7 +490,7 @@ class AppState extends ChangeNotifier {
     }
     final p = Plan(
       id: pid,
-      name: _uniqueName(s.name),
+      name: uniquePlanName(s.name),
       kit: s.kit,
       when: s.when,
       everyN: s.everyN,
@@ -509,7 +510,7 @@ class AppState extends ChangeNotifier {
   Plan createPlan(String name) {
     final p = Plan(
       id: _id('p'),
-      name: _uniqueName(name.trim()),
+      name: uniquePlanName(name.trim()),
       kit: Kit.gym,
       when: When.inOrder,
       routineIds: [],

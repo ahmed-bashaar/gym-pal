@@ -60,4 +60,45 @@ void main() {
     await t.pump();
     expect(t.widget<CustomPaint>(paint).painter!.shouldRepaint(before), isTrue);
   });
+
+  testWidgets('FormPreview draws cached art on its first frame and stops ticking in the background', (t) async {
+    final squat = library.firstWhere((e) => e.id == 'goblet-squat');
+    await t.runAsync(() => loadFormArt('goblet-squat'));
+    await t.pumpWidget(MaterialApp(theme: gpTheme(Brightness.light), home: Scaffold(body: FormPreview(squat))));
+    final paint = find.descendant(of: find.byType(FormPreview), matching: find.byType(CustomPaint));
+    expect(paint, findsOneWidget); // no empty first frame
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final before = t.widget<CustomPaint>(paint).painter!;
+    await t.pump(const Duration(seconds: 2));
+    expect(t.widget<CustomPaint>(paint).painter!.shouldRepaint(before), isFalse);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump(const Duration(seconds: 1));
+    expect(t.widget<CustomPaint>(paint).painter!.shouldRepaint(before), isTrue);
+    await t.pumpWidget(const SizedBox()); // stop the timer
+  });
+
+  testWidgets('FocusThumb: nothing for unknown muscles; the heart never matches a worked chest', (t) async {
+    await t.runAsync(() => loadMuscleArt());
+    await t.pumpWidget(MaterialApp(
+      theme: gpTheme(Brightness.dark),
+      home: Scaffold(body: Column(children: [FocusThumb.exercise('my-own'), FocusThumb.exercise('burpee'), FocusThumb.exercise('treadmill')])),
+    ));
+    final thumbs = find.byType(FocusThumb);
+    expect(find.descendant(of: thumbs.at(0), matching: find.byType(CustomPaint)), findsNothing);
+    expect(find.descendant(of: thumbs.at(1), matching: find.byType(CustomPaint)), findsOneWidget); // drawn on the first frame
+    final g = gpTheme(Brightness.dark).extension<Gp>()!;
+    Color heart(int i) => t.widget<Icon>(find.descendant(of: thumbs.at(i), matching: find.byIcon(Icons.favorite))).color!;
+    expect(musclesOf('burpee').where(muscleLayer.containsKey).first, 'Chest');
+    expect(heart(1), g.onAccent); // dark on the yellow chest
+    expect(heart(2), g.accent); // yellow on the grey chest
+  });
+
+  test('worked muscles stand out from the quiet body by lightness in both themes', () {
+    double lum(Color c) => c.computeLuminance();
+    for (final b in Brightness.values) {
+      final g = gpTheme(b).extension<Gp>()!;
+      final (hi, lo) = (lum(g.accent), lum(g.lineStrong));
+      expect((hi + .05) / (lo + .05), greaterThan(2.5), reason: b.name);
+    }
+  });
 }

@@ -367,7 +367,7 @@ List<String> musclesOf(String id) => muscleMap[id] ?? const [];
 enum Gear { barbell, rack, bench, dumbbells, kettlebells, cable, machines, pullupBar }
 
 /// Movement pattern of a library exercise, for the plan builder.
-enum Move { squat, hinge, lunge, horizontalPush, verticalPush, horizontalPull, verticalPull, chestIso, shoulderIso, triceps, biceps, legIso, calves, core, cardio }
+enum Move { squat, hinge, lunge, horizontalPush, verticalPush, horizontalPull, verticalPull, chestIso, shoulderIso, rearShoulder, triceps, biceps, legIso, calves, core, cardio }
 
 /// Plan builder facts about one library exercise.
 class BuilderMeta {
@@ -438,9 +438,9 @@ const builderMeta = <String, BuilderMeta>{
   'pec-deck': BuilderMeta(Move.chestIso, {_mach}),
   'db-pullover': BuilderMeta(Move.chestIso, {_db, _bench}),
   'lateral-raise': BuilderMeta(Move.shoulderIso, {_db}),
-  'face-pull': BuilderMeta(Move.shoulderIso, {_cable}),
+  'face-pull': BuilderMeta(Move.rearShoulder, {_cable}),
   'cable-lateral-raise': BuilderMeta(Move.shoulderIso, {_cable}),
-  'rear-delt-fly': BuilderMeta(Move.shoulderIso, {_db}),
+  'rear-delt-fly': BuilderMeta(Move.rearShoulder, {_db}),
   'db-shrug': BuilderMeta(Move.shoulderIso, {_db}),
   'upright-row': BuilderMeta(Move.shoulderIso, {_bb}, beginner: false),
   'triceps-pushdown': BuilderMeta(Move.triceps, {_cable}),

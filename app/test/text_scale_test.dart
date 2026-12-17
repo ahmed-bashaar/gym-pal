@@ -42,6 +42,8 @@ void main() {
     await t.tap(find.text('CONTINUE'));
     await t.pumpAndSettle();
     for (final a in ['3 days', '45 min', 'Build muscle', 'New to lifting']) {
+      // Answers right after the last one are ignored for 1 s of real time (double taps).
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1100)));
       await t.scrollUntilVisible(find.text(a), 200);
       await t.tap(find.text(a));
       await t.pumpAndSettle();

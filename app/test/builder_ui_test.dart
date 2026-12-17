@@ -4,6 +4,8 @@ import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/plan_builder.dart';
 import 'package:gym_pal/main.dart';
+import 'package:gym_pal/screens/build_plan.dart';
+import 'package:gym_pal/screens/plan_editor.dart';
 import 'package:gym_pal/screens/plan_sheet.dart';
 import 'package:gym_pal/screens/shell.dart';
 import 'package:gym_pal/ui/theme.dart';
@@ -66,16 +68,21 @@ void main() {
     await t.pump();
     await t.tap(find.text('CONTINUE'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('3 days'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.byTooltip('Back'));
     await t.pump();
     await t.tap(find.text('4 days'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('60 min'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('Build muscle'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('Lifted before'));
     await t.pumpAndSettle();
     expect(find.text('UPPER / LOWER · 4 DAYS'), findsOneWidget);
@@ -99,12 +106,16 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('CONTINUE'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('2 days'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('30 min'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('Build strength'));
     await t.pump();
+    await _wait(t);
     await t.tap(find.text('New to lifting'));
     await t.pumpAndSettle();
     await t.tap(find.text('Adjust it'));
@@ -115,15 +126,83 @@ void main() {
     // Leaving with changes asks first.
     await t.tap(find.byTooltip('Back'));
     await t.pumpAndSettle();
-    expect(find.text('Discard your changes?'), findsOneWidget);
+    expect(find.text('Discard this plan?'), findsOneWidget);
     await t.tap(find.text('Keep editing'));
     await t.pumpAndSettle();
+    await _wait(t);
     await t.tap(find.text('SAVE PLAN'));
     await t.pumpAndSettle();
     final p = st.plans.single;
     expect((p.name, p.weeklyAim, p.routineIds.length), ('My plan', 2, 2));
     expect(find.text('My plan added'), findsOneWidget);
     await st.flush();
+  });
+
+  testWidgets('double taps on an answer do not answer the next question', (t) async {
+    _tall(t);
+    final sem = t.ensureSemantics();
+    final st = AppState(MemoryStorage());
+    await t.pumpWidget(_app(st));
+    await t.tap(find.text('Build a plan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('CONTINUE'));
+    await t.pump();
+    await t.tap(find.text('3 days')); // second tap of a double tap on Continue
+    await t.pump();
+    expect(find.text('HOW MANY DAYS A WEEK?'), findsOneWidget);
+    await _wait(t);
+    await t.tap(find.text('3 days'));
+    await t.pump();
+    await t.tap(find.text('45 min'));
+    await t.pump();
+    expect(find.text('HOW LONG IS EACH WORKOUT?'), findsOneWidget);
+    // The header's step bars say which question it is; the overline isn't read twice.
+    expect(find.bySemanticsLabel(RegExp('question 3 of 5', caseSensitive: false)), findsOneWidget);
+    sem.dispose();
+  });
+
+  testWidgets('adjust it keeps a taken name working, as Save plan does', (t) async {
+    _tall(t);
+    final st = AppState(MemoryStorage());
+    st.addStarter(buildPlan(BuilderAnswers.defaults));
+    await t.pumpWidget(_app(st, const BuildPlanScreen()));
+    for (final a in ['CONTINUE', '3 days', '45 min', 'Build muscle', 'New to lifting']) {
+      await t.tap(find.text(a));
+      await t.pumpAndSettle();
+      await _wait(t);
+    }
+    await t.tap(find.text('Adjust it'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Full body · 3 days 2'), findsOneWidget);
+    await t.tap(find.text('SAVE PLAN'));
+    await t.pumpAndSettle();
+    expect(st.plans.map((p) => p.name), ['Full body · 3 days', 'Full body · 3 days 2']);
+    await st.flush();
+  });
+
+  testWidgets('new plan: added routines skip names in use; discarding says nothing is saved', (t) async {
+    _tall(t);
+    final st = AppState(MemoryStorage());
+    await t.pumpWidget(_app(st, const PlanEditor()));
+    await t.tap(find.text('Add routine'));
+    await t.pump();
+    await _wait(t);
+    await t.tap(find.text('Add routine'));
+    await t.pump();
+    await _wait(t);
+    await t.tap(find.byTooltip('More for Routine B'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add routine'));
+    await t.pump();
+    expect(find.text('Routine B'), findsNothing);
+    expect(find.text('Routine C'), findsOneWidget);
+    expect(find.text('Routine D'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Discard this plan?'), findsOneWidget);
+    expect(find.text('It won’t be saved.'), findsOneWidget);
   });
 
   testWidgets('make my own: name and exercises are required', (t) async {

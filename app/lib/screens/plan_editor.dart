@@ -73,7 +73,8 @@ class _PlanEditorState extends State<PlanEditor> {
     super.initState();
     final st = AppScope.read(context);
     final p = widget.plan, d = widget.draft;
-    _name = TextEditingController(text: p?.name ?? d?.name ?? '');
+    // A draft gets the name Save plan would give it, so Save doesn't refuse a taken name.
+    _name = TextEditingController(text: p?.name ?? (d == null ? '' : st.uniquePlanName(d.name)));
     _routines = p != null
         ? [for (final r in st.routinesOf(p)) _Routine(r.id, r.name, r.exercises)]
         : d != null
@@ -93,10 +94,13 @@ class _PlanEditorState extends State<PlanEditor> {
     _dirty = true;
   });
 
-  /// "Routine B" for the second routine, and so on.
+  /// "Routine B" for the second routine, and so on; skips names in use.
   String _nextName() {
-    final n = _routines.length;
-    return 'Routine ${n < 26 ? String.fromCharCode(65 + n) : n + 1}';
+    final taken = {for (final r in _routines) r.name};
+    for (var n = _routines.length; ; n++) {
+      final name = 'Routine ${n < 26 ? String.fromCharCode(65 + n) : n + 1}';
+      if (!taken.contains(name)) return name;
+    }
   }
 
   void _save() {
@@ -184,8 +188,8 @@ class _PlanEditorState extends State<PlanEditor> {
     final nav = Navigator.of(context);
     final ok = await showGpConfirm(
       context,
-      title: 'Discard your changes?',
-      text: 'Your plan stays as it was.',
+      title: widget.plan == null ? 'Discard this plan?' : 'Discard your changes?',
+      text: widget.plan == null ? 'It won’t be saved.' : 'Your plan stays as it was.',
       action: 'Discard',
       danger: true,
       cancel: 'Keep editing',

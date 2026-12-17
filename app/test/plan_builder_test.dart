@@ -55,6 +55,19 @@ void main() {
                   if (type == SetType.hold) expect(e.start, isNotNull, reason: why);
                 }
                 if (goal == Goal.fitness) expect(builderMeta[exs.last.exerciseId]!.move, Move.cardio, reason: why);
+                // New lifters never get a hard move, even when the easy ones run out.
+                if (exp == Experience.newbie) {
+                  for (final e in exs) {
+                    expect(builderMeta[e.exerciseId]!.beginner, isTrue, reason: '$why $name ${e.exerciseId}');
+                  }
+                }
+                // Gear that can't fill a day doesn't turn it into a core session.
+                expect(exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length, lessThanOrEqualTo(2), reason: '$why $name core');
+                // Weighted picks start at a weight that suits the lift; barbells start at the bar.
+                for (final e in exs) {
+                  final ex = library.firstWhere((x) => x.id == e.exerciseId);
+                  if (ex.type == SetType.weightReps) expect(e.start == null, ex.equipment == Equipment.barbell, reason: '$why ${ex.id}');
+                }
                 // Compounds before isolation in the slots that were filled from the plan's own patterns.
                 expect(builderMeta[exs.first.exerciseId]!.move, isNot(Move.core), reason: why);
               }
@@ -92,15 +105,36 @@ void main() {
     expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper', 'Lower', 'Push', 'Pull', 'Legs']);
   });
 
-  test('without gear for a Pull day, 5 and 6 days are upper and lower days', () {
-    const a = BuilderAnswers(gear: {}, daysPerWeek: 6, sessionMinutes: 45, goal: Goal.muscle, experience: Experience.newbie);
+  test('without gear for a Pull day, 5 and 6 days are upper and lower days; without gear for those, full body', () {
+    const a = BuilderAnswers(gear: {Gear.dumbbells}, daysPerWeek: 6, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.newbie);
     final d6 = buildPlan(a);
     expect(d6.name, 'Upper / Lower · 6 days');
     expect(d6.routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper C', 'Lower C']);
-    for (final (name, exs) in d6.routines) {
-      expect(exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length, lessThanOrEqualTo(2), reason: name);
-    }
     expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Full body']);
+    // Bodyweight can't fill upper days either (they'd be half core work).
+    final bw = buildPlan(a.copyWith(gear: {}, daysPerWeek: 4));
+    expect(bw.name, 'Full body · 4 days');
+    expect(bw.routines.map((r) => r.$1), ['Full body A', 'Full body B', 'Full body C', 'Full body D']);
+    final c = buildPlan(a.copyWith(gear: {}, daysPerWeek: 3)).routines[2].$2;
+    expect(c.where((e) => builderMeta[e.exerciseId]!.move == Move.core), hasLength(1));
+    expect(c.map((e) => e.exerciseId), contains('inverted-row'));
+  });
+
+  test('newbies skip a hard slot; pull days get rear-shoulder work; weights start by lift', () {
+    const a = BuilderAnswers(gear: {...Gear.values}, daysPerWeek: 6, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.newbie);
+    final d = buildPlan(a);
+    final ids = {for (final (_, exs) in d.routines) for (final e in exs) e.exerciseId};
+    expect(ids, isNot(contains('pull-up')));
+    expect(ids, isNot(contains('chin-up')));
+    final pullA = d.routines[1].$2.map((e) => e.exerciseId);
+    expect(pullA, contains('face-pull'));
+    expect(pullA, isNot(contains('lateral-raise')));
+    expect(buildPlan(a.copyWith(experience: Experience.experienced)).routines[1].$2.map((e) => e.exerciseId), contains('pull-up'));
+    RoutineExercise slot(String id) => [for (final (_, exs) in d.routines) ...exs].firstWhere((e) => e.exerciseId == id);
+    expect(slot('lateral-raise').start, 5);
+    expect(slot('lat-pulldown').start, 25);
+    expect(slot('leg-press').start, 60);
+    expect(slot('bench-press').start, isNull); // the bar
   });
 
   test('kettlebells fill squat, hinge and carry slots; never without them', () {

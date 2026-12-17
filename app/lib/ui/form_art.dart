@@ -71,12 +71,17 @@ class MuscleArt {
 
 final _cache = <String, Future<Object?>>{};
 
+/// Loads already finished, so widgets can draw them on their first frame.
+final _loaded = <String, Object?>{};
+
 Future<T?> _load<T>(String file, T Function(Map<String, dynamic>) parse) async => await _cache.putIfAbsent(file, () async {
   try {
     final data = await rootBundle.load('assets/form/$file.json');
-    return parse(jsonDecode(utf8.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes))) as Map<String, dynamic>);
+    return _loaded[file] = parse(
+      jsonDecode(utf8.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes))) as Map<String, dynamic>,
+    );
   } catch (_) {
-    return null; // No art (custom exercise) or a broken file: show nothing.
+    return _loaded[file] = null; // No art (custom exercise) or a broken file: show nothing.
   }
 }) as T?;
 
@@ -96,16 +101,26 @@ class FormPreview extends StatefulWidget {
   State<FormPreview> createState() => _FormPreviewState();
 }
 
-class _FormPreviewState extends State<FormPreview> {
+class _FormPreviewState extends State<FormPreview> with WidgetsBindingObserver {
   FormArt? _art;
   int _frame = 0;
   Timer? _timer;
   bool _still = false;
 
+  /// The app is in the background (screen locked during a rest): no ticking.
+  bool _away = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetch();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _away = state != AppLifecycleState.resumed;
+    _sync();
   }
 
   @override
@@ -116,6 +131,13 @@ class _FormPreviewState extends State<FormPreview> {
 
   void _fetch() {
     final id = widget.exercise.id;
+    if (_loaded.containsKey(id)) {
+      // Already loaded: draw it now, so the layout doesn't grow a frame later.
+      _art = _loaded[id] as FormArt?;
+      _frame = 0;
+      _sync();
+      return;
+    }
     loadFormArt(id).then((a) {
       if (!mounted || widget.exercise.id != id) return;
       setState(() {
@@ -135,7 +157,7 @@ class _FormPreviewState extends State<FormPreview> {
   }
 
   void _sync() {
-    final run = !_still && (_art?.frames.length ?? 0) > 1;
+    final run = !_still && !_away && (_art?.frames.length ?? 0) > 1;
     if (run && _timer == null) {
       _timer = Timer.periodic(const Duration(milliseconds: 700), (_) => setState(() => _frame = (_frame + 1) % _art!.frames.length));
     } else if (!run) {
@@ -146,6 +168,7 @@ class _FormPreviewState extends State<FormPreview> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }
@@ -242,36 +265,42 @@ class FocusThumb extends StatelessWidget {
       child: SizedBox(
         width: size * _MusclePainter.aspect,
         height: size,
-        child: FutureBuilder(
-          future: loadMuscleArt(),
-          builder: (context, snap) {
-            final art = snap.data;
-            if (art == null) return const SizedBox.shrink();
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _MusclePainter(
-                      art,
-                      layers,
-                      body: g.line,
-                      idle: g.surface2,
-                      main: g.accent,
-                      // accentSoft vanishes on the light body; a mix stays visible in both themes.
-                      second: Color.lerp(g.line, g.accent, .45)!,
-                    ),
-                  ),
-                ),
-                if (heart)
-                  // Front figure's chest: centre of its half, about a quarter down.
-                  Align(
-                    alignment: const Alignment(-.5, -.5),
-                    child: Icon(Icons.favorite, size: size * .3, color: layers.isEmpty ? g.accent : g.accentInk),
-                  ),
-              ],
-            );
-          },
-        ),
+        // No known muscles (custom exercises): an empty body would read as "works nothing".
+        child: muscles.isEmpty
+            ? null
+            : FutureBuilder(
+                initialData: _loaded['muscles'] as MuscleArt?,
+                future: loadMuscleArt(),
+                builder: (context, snap) {
+                  final art = snap.data;
+                  if (art == null) return const SizedBox.shrink();
+                  // Quiet greys darker than the accent in both themes, so worked muscles stand out by lightness.
+                  final idle = g.lineStrong;
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _MusclePainter(
+                            art,
+                            layers,
+                            body: Color.lerp(g.line, g.lineStrong, .5)!,
+                            idle: idle,
+                            main: g.accent,
+                            second: Color.lerp(idle, g.accent, .5)!,
+                          ),
+                        ),
+                      ),
+                      if (heart)
+                        // Front figure's chest: centre of its half, about a quarter down.
+                        Align(
+                          alignment: const Alignment(-.5, -.5),
+                          // Dark on a worked (yellow) chest, yellow on the grey one: never yellow on yellow.
+                          child: Icon(Icons.favorite, size: size * .3, color: layers.contains('chest') ? g.onAccent : g.accent),
+                        ),
+                    ],
+                  );
+                },
+              ),
       ),
     );
   }
@@ -286,14 +315,7 @@ class _MusclePainter extends CustomPainter {
   final MuscleArt art;
   final List<String> worked;
   final Color body, idle, main, second;
-  _MusclePainter(
-    this.art,
-    this.worked, {
-    required this.body,
-    required this.idle,
-    required this.main,
-    required this.second,
-  });
+  _MusclePainter(this.art, this.worked, {required this.body, required this.idle, required this.main, required this.second});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -320,10 +342,5 @@ class _MusclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MusclePainter o) =>
-      o.art != art ||
-      o.worked.join() != worked.join() ||
-      o.body != body ||
-      o.idle != idle ||
-      o.main != main ||
-      o.second != second;
+      o.art != art || o.worked.join() != worked.join() || o.body != body || o.idle != idle || o.main != main || o.second != second;
 }

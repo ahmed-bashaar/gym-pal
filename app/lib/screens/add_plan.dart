@@ -74,7 +74,7 @@ class _AddPlanState extends State<_AddPlan> {
                   style: GpText.body.copyWith(color: g.inkMuted)),
               const SizedBox(height: s4),
               _BigChoice(
-                  icon: Icons.auto_awesome_outlined,
+                  icon: Icons.checklist,
                   title: 'Build one for me',
                   sub: 'Answer five quick questions and get a plan that fits.',
                   onTap: () => openBuildPlan(context)),

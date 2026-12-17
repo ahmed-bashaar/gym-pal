@@ -78,7 +78,7 @@ const _slots = <String, List<Move>>{
   'lowerA': [Move.squat, Move.hinge, Move.lunge, Move.legIso, Move.calves, Move.core, Move.core],
   'lowerB': [Move.hinge, Move.squat, Move.lunge, Move.legIso, Move.calves, Move.core, Move.core],
   'push': [_hp, _vp, _hp, Move.chestIso, Move.shoulderIso, Move.triceps, Move.triceps],
-  'pull': [_vl, _hl, _hl, _vl, Move.shoulderIso, Move.biceps, Move.biceps],
+  'pull': [_vl, _hl, _hl, _vl, Move.rearShoulder, Move.biceps, Move.biceps],
   'legs': [Move.squat, Move.hinge, Move.lunge, Move.legIso, Move.legIso, Move.calves, Move.core],
 };
 
@@ -92,8 +92,11 @@ const _splits = <int, (String, List<(String, String, int)>)>{
   6: ('Push / Pull / Legs', [('Push A', 'push', 0), ('Pull A', 'pull', 0), ('Legs A', 'legs', 0), ('Push B', 'push', 1), ('Pull B', 'pull', 1), ('Legs B', 'legs', 1)]),
 };
 
-/// For 5 and 6 days when the gear can't fill a Pull day (it would fall through
-/// to core work): upper and lower days instead, which bodyweight can fill.
+/// Full-body days fall back on these before core work when their own patterns run out.
+const _fullFallback = [Move.squat, Move.hinge, Move.lunge, _hp, _hl, _vp, Move.legIso, Move.triceps, Move.calves];
+
+/// For 5 and 6 days when the gear can't fill the split's days (they would fall
+/// through to extra core work): upper and lower days instead. Still thin: full body.
 const _thinSplits = <int, (String, List<(String, String, int)>)>{
   5: ('Upper / Lower + Full body', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Full body', 'fullA', 2)]),
   6: ('Upper / Lower', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Upper C', 'upperA', 2), ('Lower C', 'lowerB', 2)]),
@@ -101,6 +104,22 @@ const _thinSplits = <int, (String, List<(String, String, int)>)>{
 
 /// Hold start seconds, like the starters use.
 const _holdStart = {'side-plank': 20.0, 'hollow-hold': 20.0};
+
+/// First-session kg where the equipment default below is off, like the starters use.
+const _kgStart = {
+  'leg-press': 60.0, 'lat-pulldown': 25.0, 'seated-row': 25.0, 'machine-row': 25.0, 'face-pull': 15.0,
+  'triceps-pushdown': 15.0, 'goblet-squat': 10.0, 'db-row': 10.0, 'db-rdl': 10.0, 'db-curl': 6.0,
+  'hammer-curl': 6.0, 'kb-swing': 12.0, 'kb-goblet-squat': 12.0, 'calf-raise': 20.0,
+};
+
+/// First-session kg for a weighted pick; null for barbells (they start at the bar).
+double? _startKg(Exercise ex, bool compound) =>
+    _kgStart[ex.id] ??
+    switch (ex.equipment) {
+      Equipment.dumbbell || Equipment.kettlebell => compound ? 8 : 5,
+      Equipment.cable || Equipment.machine => compound ? 20 : 10,
+      _ => null,
+    };
 
 /// Exercises per routine for a session length (fitness cardio comes on top).
 int slotCount(BuilderAnswers a) => switch (a.sessionMinutes) {
@@ -113,7 +132,6 @@ int slotCount(BuilderAnswers a) => switch (a.sessionMinutes) {
 /// Builds a draft plan from [a]. Deterministic; add it with AppState.addStarter.
 Starter buildPlan(BuilderAnswers a) {
   final days = a.daysPerWeek.clamp(2, 6);
-  var (planName, routines) = _splits[days]!;
   final n = slotCount(a);
   final newbie = a.experience == Experience.newbie;
 
@@ -123,7 +141,8 @@ Starter buildPlan(BuilderAnswers a) {
       for (final MapEntry(:key, :value) in builderMeta.entries)
         if (value.move == move && value.fits(a.gear) && !used.contains(key)) key,
     ];
-    if (newbie && c.any((id) => builderMeta[id]!.beginner)) c = c.where((id) => builderMeta[id]!.beginner).toList();
+    // New lifters only get beginner moves; with none left the slot falls through.
+    if (newbie) c = c.where((id) => builderMeta[id]!.beginner).toList();
     return c.isEmpty ? null : c[variant % c.length];
   }
 
@@ -138,7 +157,12 @@ Starter buildPlan(BuilderAnswers a) {
       Goal.muscle => (3, 10, 15),
       Goal.fitness => (2, 10, 15),
     };
-    return RoutineExercise(id, sets: sets + extra, repsMin: lo, repsMax: hi, start: ex.type == SetType.hold ? _holdStart[id] ?? 30 : null);
+    final start = switch (ex.type) {
+      SetType.hold => _holdStart[id] ?? 30,
+      SetType.weightReps => _startKg(ex, compound),
+      _ => null,
+    };
+    return RoutineExercise(id, sets: sets + extra, repsMin: lo, repsMax: hi, start: start);
   }
 
   List<RoutineExercise> routine(String kind, int variant) {
@@ -146,7 +170,12 @@ Starter buildPlan(BuilderAnswers a) {
     final used = <String>{};
     final exs = <RoutineExercise>[];
     // Patterns with nothing left fall through to the next slot; bodyweight core always fills up.
-    for (final move in [...slots, ...slots, ...List.filled(n, Move.core)]) {
+    for (final move in [
+      ...slots,
+      ...slots.where((m) => m != Move.core),
+      if (kind.startsWith('full')) ..._fullFallback,
+      ...List.filled(n, Move.core),
+    ]) {
       if (exs.length == n) break;
       final id = pick(move, used, variant);
       if (id == null) continue;
@@ -160,16 +189,22 @@ Starter buildPlan(BuilderAnswers a) {
     return exs;
   }
 
-  List<(String, List<RoutineExercise>)> build(List<(String, String, int)> routines) => [
-    for (final (name, kind, variant) in routines) (name, routine(kind, variant)),
-  ];
+  int core(Iterable<Move> moves) => moves.where((m) => m == Move.core).length;
 
-  var out = build(routines);
-  final thin = _thinSplits[days];
-  if (thin != null && out.any((r) => r.$1.startsWith('Pull') && r.$2.any((e) => builderMeta[e.exerciseId]!.move == Move.core))) {
-    planName = thin.$1;
-    out = build(thin.$2);
+  /// A split is thin when the gear can't fill a day, so it gets more core work than its patterns have.
+  (String, List<(String, List<RoutineExercise>)>, bool) build((String, List<(String, String, int)>) split) {
+    final out = [for (final (name, kind, variant) in split.$2) (name, kind, routine(kind, variant))];
+    final thin = out.any((r) => core(r.$3.map((e) => builderMeta[e.exerciseId]!.move)) > core(_slots[r.$2]!));
+    return (split.$1, [for (final (name, _, exs) in out) (name, exs)], thin);
   }
+
+  final splits = [
+    _splits[days]!,
+    ?_thinSplits[days],
+    if (days > 3) ('Full body', [for (var i = 0; i < days; i++) ('Full body ${'ABCDEF'[i]}', 'full${'ABC'[i % 3]}', i)]),
+  ];
+  final built = splits.map(build); // lazy: stops at the first split that fills
+  final (planName, out, _) = built.firstWhere((b) => !b.$3, orElse: () => built.last);
 
   final g = a.gear;
   final kit = g.any(const {Gear.barbell, Gear.rack, Gear.cable, Gear.machines}.contains)
