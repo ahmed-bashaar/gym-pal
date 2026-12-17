@@ -20,6 +20,9 @@ class Target {
 /// "82.5", "20", "1.25": at most two decimals, no trailing zeros.
 String fmtKg(double kg) => kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 
+/// The working weight of a session: its heaviest set (a ramp 60, 70, 70 works at 70).
+double topWeight(List<LoggedSet> sets) => sets.map((s) => s.weight ?? 0).reduce((a, b) => a > b ? a : b);
+
 String fmtSec(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
 /// Finished workouts, newest first, that logged [exerciseId].
@@ -69,15 +72,17 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       return Target(seconds: top.seconds, firstTime: false, lastText: 'Last time ${fmtSec(top.seconds ?? 0)}');
     case SetType.weightReps:
       // One rule: every set at the top of the range → +1 increment; else aim +1 rep.
-      final w = top.weight ?? 0;
-      final minReps = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
-      final allTop = sets.length >= slot.sets && sets.every((x) => (x.reps ?? 0) >= slot.repsMax && (x.weight ?? 0) >= w);
-      final lastText = 'Last time ${sets.length} × $minReps @ ${wt(w, units)}';
+      final w = topWeight(sets);
+      // Judge only the working sets: a lighter warm-up or ramp set must not block progress.
+      final work = sets.where((x) => (x.weight ?? 0) >= w).toList();
+      final minReps = work.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
+      final allTop = work.length >= slot.sets && work.every((x) => (x.reps ?? 0) >= slot.repsMax);
+      final lastText = 'Last time ${work.length} × $minReps @ ${wt(w, units)}';
       if (allTop) {
         return Target(weight: loadable(w + ex.increment, units, ex.increment), reps: slot.repsMin, firstTime: false, lastText: lastText, up: true);
       }
       final reps = (minReps + 1).clamp(slot.repsMin, slot.repsMax);
-      return Target(weight: w, reps: reps, firstTime: false, lastText: lastText, up: reps > minReps);
+      return Target(weight: loadable(w, units, ex.increment, down: true), reps: reps, firstTime: false, lastText: lastText, up: reps > minReps);
   }
 }
 

@@ -1,3 +1,6 @@
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+
 import '../data/day.dart';
 import '../data/models.dart';
 
@@ -128,10 +131,17 @@ String weekCountLabel(Plan p, List<Workout> ws, DateTime day, {int weekFirstDay 
 }
 
 /// Moves nextRoutineId after a saved workout. Only a workout of the next
-/// routine moves it; off-order picks never do.
+/// routine moves it; off-order picks and Repeat from History never do.
 void advanceRotation(Plan p, Workout w) {
-  if (!w.counts || w.routineId == null || w.routineId != p.nextRoutineId) return;
+  if (!w.counts || w.repeat || w.routineId == null || w.routineId != p.nextRoutineId) return;
   final i = p.routineIds.indexOf(w.routineId!);
   if (i < 0) return;
   p.nextRoutineId = p.routineIds[(i + 1) % p.routineIds.length];
+}
+
+/// First weekday of [locale] (e.g. 'en_GB') as a mask index (Mon = 0); Sunday when unknown.
+int localeWeekFirstDay(String locale) {
+  final symbols = dateTimeSymbolMap();
+  final key = Intl.verifiedLocale(locale, symbols.containsKey, onFailure: (_) => null);
+  return symbols[key]?.FIRSTDAYOFWEEK ?? 6;
 }

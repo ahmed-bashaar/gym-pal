@@ -33,6 +33,7 @@ Future<void> showNameDialog(BuildContext context,
     builder: (c) => StatefulBuilder(builder: (c, set) {
       final g = c.gp;
       void submit() {
+        if (ctl.text.trim().isEmpty) return; // keyboard Enter bypasses the disabled Save
         final e = save(ctl.text);
         if (e == null) {
           Navigator.pop(c);
@@ -109,11 +110,41 @@ class _PlanSheetState extends State<_PlanSheet> {
       Navigator.pop(context);
       return;
     }
-    final keep = await showGpConfirm(context,
-        title: 'Keep this change?', text: 'You changed when ${p.name} happens.', action: 'Keep', cancel: 'Discard');
-    if (!mounted) return;
-    if (keep && _canSave) _apply();
+    final keep = await _confirmKeep();
+    // Dismissed (scrim or Back): stay. Keep with no day picked: stay so a day can be picked.
+    if (!mounted || keep == null || (keep && !_canSave)) return;
+    if (keep) _apply();
     Navigator.pop(context);
+  }
+
+  /// Keep / Discard, or null when the dialog is dismissed without a choice.
+  // shortcut: mirrors showGpConfirm, which maps a dismissal to false; drop when it can return null.
+  Future<bool?> _confirmKeep() {
+    final g = context.gp;
+    return showDialog<bool>(
+      context: context,
+      barrierColor: g.scrim,
+      builder: (c) => Dialog(
+        backgroundColor: g.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+        child: Padding(
+          padding: const EdgeInsets.all(s6),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Keep this change?', style: GpText.title.copyWith(color: g.ink)),
+            const SizedBox(height: s3),
+            Text('You changed when ${p.name} happens.', style: GpText.body.copyWith(color: g.ink)),
+            const SizedBox(height: s6),
+            Row(children: [
+              Expanded(
+                  child: GpButton('Discard',
+                      kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false))),
+              const SizedBox(width: s2),
+              Expanded(child: GpButton('Keep', block: true, onPressed: () => Navigator.pop(c, true))),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 
   /// The live "Next:" hint, computed on a copy with the unsaved When.
@@ -173,7 +204,13 @@ class _PlanSheetState extends State<_PlanSheet> {
           child: ListView(padding: const EdgeInsets.fromLTRB(s4, s2, s4, s4), children: [
             const Overline('When'),
             const SizedBox(height: s2),
-            _Segmented(value: _when, onChanged: (w) => setState(() => _when = w)),
+            _Segmented(
+                value: _when,
+                onChanged: (w) => setState(() {
+                      _when = w;
+                      // Switching to In order saves the aim the stepper shows.
+                      if (w == When.inOrder && w != p.when) _aim ??= 3;
+                    })),
             const SizedBox(height: s3),
             ...switch (_when) {
               When.inOrder => [

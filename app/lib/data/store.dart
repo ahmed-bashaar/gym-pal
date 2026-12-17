@@ -142,17 +142,29 @@ class AppState extends ChangeNotifier {
   Future<void>? _pending;
   bool _dirty = false;
 
-  /// Set when the saved file could not be read; it was kept as gympal.bad.json.
+  /// Set when the saved file could not be read (see [copyKept] and [savesBlocked]).
   Object? loadError;
+
+  /// The unreadable file was kept aside (gympal.bad-(millis).json) before starting fresh.
+  bool copyKept = false;
+
+  /// True when the saved file could be neither read nor kept aside: nothing is
+  /// written until [retryRead] succeeds (or restore/reset replace it), so the real
+  /// file is never overwritten.
+  bool savesBlocked = false;
 
   Future<void> load() async {
     String? raw;
+    loadError = null;
+    copyKept = false;
+    savesBlocked = false;
     try {
       raw = await storage.read();
     } catch (e) {
       // Never throw out of load: main() awaits it before runApp.
       debugPrint('Read failed, starting empty: $e');
       loadError = e;
+      savesBlocked = true;
     }
     if (raw != null) {
       try {
@@ -174,8 +186,10 @@ class AppState extends ChangeNotifier {
         lastBackupOn = null;
         try {
           await storage.backup(raw);
+          copyKept = true;
         } catch (e) {
           debugPrint('Keeping the unreadable file failed: $e');
+          savesBlocked = true;
         }
       }
     }
@@ -188,9 +202,51 @@ class AppState extends ChangeNotifier {
     _pending ??= _flush();
   }
 
+  /// While [savesBlocked], reads the saved file again (resume, every save). Once it
+  /// reads, its data is added to what was entered since and saving resumes; a file
+  /// that reads but can't be parsed is kept aside first.
+  Future<void> retryRead() async {
+    if (!savesBlocked) return;
+    final String? raw;
+    try {
+      raw = await storage.read();
+    } catch (_) {
+      return;
+    }
+    if (raw != null) {
+      try {
+        final d = AppState(MemoryStorage()).._fromJson((jsonDecode(raw) as Map).cast<String, Object?>());
+        // Add what the file has and this session lacks; objects already on screen stay as they are.
+        exercises.addAll({...d.exercises, ...exercises});
+        routines.addAll({...d.routines, ...routines});
+        final planIds = {for (final p in plans) p.id}, workoutIds = {for (final w in workouts) w.id};
+        plans.insertAll(0, d.plans.where((p) => !planIds.contains(p.id)));
+        workouts.insertAll(0, d.workouts.where((w) => !workoutIds.contains(w.id)));
+        active ??= d.active;
+        overrides.addAll({...d.overrides, ...overrides});
+        defaultRest.addAll({...d.defaultRest, ...defaultRest});
+        theme = d.theme;
+        restAlert = d.restAlert;
+        keepScreenOn = d.keepScreenOn;
+        units = d.units;
+        lastBackupOn ??= d.lastBackupOn;
+      } catch (e) {
+        try {
+          await storage.backup(raw);
+          copyKept = true;
+        } catch (_) {
+          return;
+        }
+      }
+    }
+    savesBlocked = false;
+    _changed();
+  }
+
   Future<void> _flush() async {
     try {
-      while (_dirty) {
+      if (savesBlocked) await retryRead();
+      while (_dirty && !savesBlocked) {
         _dirty = false;
         await storage.write(jsonEncode(toJson()));
       }
@@ -325,6 +381,7 @@ class AppState extends ChangeNotifier {
     keepScreenOn = d.keepScreenOn;
     units = d.units;
     lastBackupOn = d.lastBackupOn ?? lastBackupOn;
+    savesBlocked = false; // the user confirmed replacing everything, the unreadable file too
     _changed();
   }
 
@@ -337,6 +394,7 @@ class AppState extends ChangeNotifier {
     workouts.clear();
     overrides.removeWhere((k, _) => !exercises.containsKey(k));
     active = null;
+    savesBlocked = false; // the user confirmed replacing everything, the unreadable file too
     _changed();
     onReset?.call();
   }
@@ -515,7 +573,8 @@ class AppState extends ChangeNotifier {
 
   // ---------- workout ----------
 
-  Workout startWorkout({Plan? plan, Routine? routine}) {
+  /// [repeat]: Repeat from History, which never moves the rotation.
+  Workout startWorkout({Plan? plan, Routine? routine, bool repeat = false}) {
     assert(active == null, 'only one workout at a time');
     final w = Workout(
       id: _id('w'),
@@ -525,6 +584,7 @@ class AppState extends ChangeNotifier {
       routineNameSnapshot: routine?.name ?? 'Free workout',
       localDate: dayKey(today),
       startedAt: now,
+      repeat: repeat,
       exercises: [for (final e in routine?.exercises ?? const <RoutineExercise>[]) WorkoutExercise(e.exerciseId, planned: e.sets)],
     );
     active = w;
@@ -564,9 +624,21 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  /// Only the best set of [exerciseId] in [w] keeps pr, and only if it beats every other workout.
-  void _recomputePr(String exerciseId, Workout w) {
+  /// A set's pr means "best ever when it was logged". Recomputes [from] and, for a
+  /// finished workout (History edits, delete, undo), every later one, then the active one.
+  void _recomputePr(String exerciseId, Workout from) {
     final ex = exercise(exerciseId);
+    final later = from == active
+        ? <Workout>[]
+        : ([for (final x in workouts) if (!x.startedAt.isBefore(from.startedAt)) x]..sort((a, b) => _before(a, b) ? -1 : 1));
+    for (final w in [...later, ?active]) {
+      _prFor(ex, w);
+    }
+  }
+
+  /// Only the best set of [ex] in [w] keeps pr, and only if it beats every earlier workout.
+  void _prFor(Exercise ex, Workout w) {
+    final exerciseId = ex.id;
     final sets = [
       for (final e in w.exercises)
         if (e.exerciseId == exerciseId) ...e.logged,
@@ -585,9 +657,13 @@ class AppState extends ChangeNotifier {
     final best = sets.reduce((a, b) => score(b) > score(a) ? b : a);
     best.pr = isPr(ex, best, [
       for (final x in workouts)
-        if (x != w) x,
+        if (x != w && (w == active || _before(x, w))) x,
     ]);
   }
+
+  /// Started before [w]; equal start times go by save order.
+  bool _before(Workout x, Workout w) =>
+      x.startedAt.isBefore(w.startedAt) || (x.startedAt == w.startedAt && workouts.indexOf(x) < workouts.indexOf(w));
 
   void addSet(WorkoutExercise e) {
     e.planned++;
@@ -706,13 +782,21 @@ class AppState extends ChangeNotifier {
   /// Deletes a finished workout; returns it for Undo. Never moves the rotation.
   Workout deleteWorkout(Workout w) {
     workouts.remove(w);
+    _recomputePrsAfter(w);
     _changed();
     return w;
   }
 
   void restoreWorkout(Workout w) {
     workouts.add(w);
+    _recomputePrsAfter(w);
     _changed();
+  }
+
+  void _recomputePrsAfter(Workout w) {
+    for (final id in {for (final e in w.exercises) e.exerciseId}) {
+      _recomputePr(id, w);
+    }
   }
 
   /// Called by the shell at midnight and on resume so "today" re-renders.

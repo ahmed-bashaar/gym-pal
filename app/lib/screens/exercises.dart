@@ -222,7 +222,7 @@ class _AreaChip extends StatelessWidget {
 /// Why today's target is what it is: "You hit 3 × 10 last time" when the
 /// weight goes up, else the last-time line.
 String targetWhy(Exercise e, List<LoggedSet> last, Target t) {
-  final top = last.first.weight ?? 0;
+  final top = topWeight(last);
   if (e.type == SetType.weightReps && (t.weight ?? 0) > top) {
     return 'You hit ${last.length} × ${last.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} last time';
   }
@@ -423,7 +423,8 @@ class _DetailState extends State<_Detail> {
                   textAlign: TextAlign.center, style: GpText.body.copyWith(color: g.inkMuted)),
             ),
           ] else ...[
-            if (st.targetFor(e.id) case final t when e.type != SetType.timeDistance) ...[
+            // The last session's slot and plan, so this matches what the workout prefills.
+            if (st.targetFor(e.id, slot: st.slotFor(h.first.$1, e.id), planId: h.first.$1.planId) case final t when e.type != SetType.timeDistance) ...[
               const Overline('Next target'),
               Text(
                 switch (e.type) {

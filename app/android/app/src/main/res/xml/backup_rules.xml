@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Keeps device-only markers out of Auto Backup: a restored
+     notify_asked would skip the notification question on a phone that never granted it. -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/notify_asked"/>
+    <exclude domain="root" path="app_flutter/ontime_asked"/>
+    <exclude domain="root" path="app_flutter/session.json"/>
+</full-backup-content>

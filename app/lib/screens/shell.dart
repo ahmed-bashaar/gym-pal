@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/schedule.dart';
 import '../main.dart';
 import '../platform/first_run.dart';
 import '../ui/theme.dart';
@@ -49,15 +50,16 @@ class _ShellState extends State<Shell> {
       Navigator.of(context).popUntil((r) => r.isFirst);
       setState(() => _setupDone = false);
     };
-    // Locale week start (MaterialLocalizations: 0 = Sunday) → mask index (Mon = 0).
-    st.weekFirstDay = (MaterialLocalizations.of(context).firstDayOfWeekIndex + 6) % 7;
+    // Device locale's week start; the app's own localizations stay English, left to right.
+    st.weekFirstDay = localeWeekFirstDay('${View.of(context).platformDispatcher.locales.firstOrNull}');
     // A cold open with an active workout lands on the current set.
     // Checked once only: this runs on every state change, and a workout started
     // later is opened by its own Start button.
     if (!_resumedOnLaunch) {
       _resumedOnLaunch = true;
       if (st.active != null) WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
-      if (st.loadError != null) {
+      // Blocked saves get the banner in build instead, for as long as they last.
+      if (st.loadError != null && !st.savesBlocked) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => showGpSnack(
             context,
@@ -81,22 +83,39 @@ class _ShellState extends State<Shell> {
     if (_setupDone == null) return const Scaffold();
     if (!_setupDone!) return SetupScreen(onSkip: _finishSetup);
     final pages = [const TrainScreen(), const ExercisesScreen(), const HistoryScreen()];
-    return Scaffold(
-      body: Column(children: [
-        Expanded(child: IndexedStack(index: _tab, children: pages)),
-        if (st.active != null && _tab != 0) const ResumeBar(),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        backgroundColor: g.surface,
-        indicatorColor: g.accent,
-        height: 80,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Train'),
-          NavigationDestination(icon: Icon(Icons.list), label: 'Exercises'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-        ],
+    // System Back on Exercises or History goes to Train first instead of leaving the app.
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) setState(() => _tab = 0);
+      },
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(child: IndexedStack(index: _tab, children: pages)),
+          if (st.savesBlocked)
+            Container(
+              width: double.infinity,
+              color: g.dangerFill,
+              padding: const EdgeInsets.all(s3),
+              child: Text(
+                'Your saved data can’t be read right now, so changes aren’t being saved. Gym Pal keeps trying.',
+                style: GpText.caption.copyWith(color: g.onDanger),
+              ),
+            ),
+          if (st.active != null && _tab != 0) const ResumeBar(),
+        ]),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          backgroundColor: g.surface,
+          indicatorColor: g.accent,
+          height: 80,
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Train'),
+            NavigationDestination(icon: Icon(Icons.list), label: 'Exercises'),
+            NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+          ],
+        ),
       ),
     );
   }

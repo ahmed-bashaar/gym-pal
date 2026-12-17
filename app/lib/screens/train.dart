@@ -140,6 +140,8 @@ class _ResumeCardState extends State<_ResumeCard> {
           final ok = await confirmDeleteWorkout(context);
           if (!ok || !context.mounted) return;
           reminderSync.cancelRest();
+          reminderSync.cancelOngoing();
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           AppScope.read(context).dropActive();
         }),
       ]),

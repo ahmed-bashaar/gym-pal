@@ -41,30 +41,39 @@ class GymPalApp extends StatefulWidget {
 
 class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
   Timer? _midnight;
+  Timer? _dayCheck;
+  late DateTime _shownDay = widget.state.today;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnight();
+    // A clock or time zone change while open would leave the midnight timer on the old day.
+    _dayCheck = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (widget.state.today != _shownDay) _refreshDay();
+    });
   }
 
-  // "Today" refreshes at local midnight and on resume.
+  void _refreshDay() {
+    _shownDay = widget.state.today;
+    widget.state.tick();
+    _scheduleMidnight();
+  }
+
+  // "Today" refreshes at local midnight, on resume and when the day changes under it.
   void _scheduleMidnight() {
     _midnight?.cancel();
     final now = DateTime.now();
     final next = DateTime(now.year, now.month, now.day + 1);
-    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), () {
-      widget.state.tick();
-      _scheduleMidnight();
-    });
+    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), _refreshDay);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
-      widget.state.tick();
-      _scheduleMidnight();
+      _refreshDay();
+      widget.state.retryRead();
     } else if (s == AppLifecycleState.paused) {
       widget.state.flush();
     }
@@ -74,6 +83,7 @@ class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _midnight?.cancel();
+    _dayCheck?.cancel();
     super.dispose();
   }
 

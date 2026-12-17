@@ -113,7 +113,10 @@ class SettingsScreen extends StatelessWidget {
                         trailing: _Choice(
                           options: const [('vibrate', 'Vibrate'), ('sound', 'Sound'), ('both', 'Both')],
                           value: st.restAlert,
-                          onChanged: (v) => st.setWorkoutPrefs(alert: v),
+                          onChanged: (v) async {
+                            st.setWorkoutPrefs(alert: v);
+                            if (!await reminderSync.canAlertOnTime()) reminderSync.requestOnTimeAlerts();
+                          },
                         ),
                       ),
                       divider(),
@@ -452,7 +455,10 @@ Future<void> restoreFlow(BuildContext context, String name, String raw) async {
   final g = context.gp;
   final body = Text.rich(
     TextSpan(
-      children: restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink), dropsActive: AppScope.read(context).active != null),
+      children: [
+        ...restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink), dropsActive: AppScope.read(context).active != null),
+        if (AppScope.read(context).savesBlocked) const TextSpan(text: _replacesUnreadable),
+      ],
     ),
     style: GpText.body.copyWith(color: g.ink),
   );
@@ -477,6 +483,8 @@ Future<void> _ok(BuildContext context, String title, String text) => _dialog<voi
   actions: (c) => [GpButton('OK', block: true, onPressed: () => Navigator.pop(c))],
 );
 
+const _replacesUnreadable = ' Your saved data that can’t be read right now is replaced for good.';
+
 Future<void> _reset(BuildContext context) async {
   final typed = ValueNotifier(false);
   final yes = await _dialog<bool>(
@@ -488,7 +496,8 @@ Future<void> _reset(BuildContext context) async {
       children: [
         Text(
           'This deletes your plans, workouts and custom exercises on this phone. Theme and settings stay.'
-          '${AppScope.read(context).active != null ? ' Your workout in progress is discarded too.' : ''}',
+          '${AppScope.read(context).active != null ? ' Your workout in progress is discarded too.' : ''}'
+          '${AppScope.read(context).savesBlocked ? _replacesUnreadable : ''}',
           style: GpText.body.copyWith(color: context.gp.ink),
         ),
         const SizedBox(height: s4),

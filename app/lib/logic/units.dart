@@ -28,11 +28,13 @@ double stepW(double kg, int dir, double incKg, String units, {double minKg = 0})
 }
 
 /// A target rounded to a weight you can load: lb to the increment (5 lb by
-/// default), kg to 0.25 so kg increments like 1.25 stay exact.
-double loadable(double kg, String units, double incKg) {
+/// default), kg to 0.25 so kg increments like 1.25 stay exact. [down] never rounds up.
+double loadable(double kg, String units, double incKg, {bool down = false}) {
   final step = units == 'lb' ? toDisplay(incKg, units) : 0.25;
   if (step <= 0) return kg;
-  return fromDisplay((toDisplay(kg, units) / step).roundToDouble() * step, units);
+  final n = toDisplay(kg, units) / step;
+  final v = fromDisplay((down ? (n + 1e-6).floorToDouble() : n.roundToDouble()) * step, units);
+  return down && v <= 0 ? kg : v;
 }
 
 /// Middle warm-up weight (~60% of the working weight), loadable in 5 kg / 10 lb steps.

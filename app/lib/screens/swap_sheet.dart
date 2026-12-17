@@ -86,7 +86,9 @@ class _SwapSheetState extends State<_SwapSheet> {
     final w = st.active;
     if (w == null) return const SizedBox();
     final ex = st.exercise(widget.e.exerciseId);
+    // Only a routine that holds this exercise can change for next time.
     final routine = st.routines[w.routineId];
+    final inRoutine = routine?.exercises.any((x) => x.exerciseId == widget.e.exerciseId) ?? false;
     final canSwap = widget.e.logged.isEmpty;
     final alts = canSwap ? swapAlternatives(st, w, ex) : const <Exercise>[];
     return SafeArea(
@@ -149,10 +151,10 @@ class _SwapSheetState extends State<_SwapSheet> {
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) => setState(() => _always = false),
                   ),
-                  // No routine (free workout): nothing to change for next time.
-                  if (routine != null)
+                  // No routine (free workout), or added today: nothing to change for next time.
+                  if (inRoutine)
                     ChoiceChip(
-                      label: Text('Always in ${routine.name}'),
+                      label: Text('Always in ${routine!.name}'),
                       selected: _always,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       onSelected: (_) => setState(() => _always = true),
@@ -184,7 +186,7 @@ class _SwapSheetState extends State<_SwapSheet> {
                             GpButton(
                               'Use',
                               kind: BtnKind.secondary,
-                              onPressed: () => Navigator.pop(context, (skip: false, exerciseId: a.id, always: _always && routine != null)),
+                              onPressed: () => Navigator.pop(context, (skip: false, exerciseId: a.id, always: _always && inRoutine)),
                             ),
                           ],
                         ),

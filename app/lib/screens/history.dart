@@ -200,7 +200,7 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _repeat(AppState st) async {
     final w = widget.workout;
     final routine = st.routines[w.routineId];
-    st.startWorkout(plan: routine == null ? null : st.plan(w.planId), routine: routine);
+    st.startWorkout(plan: routine == null ? null : st.plan(w.planId), routine: routine, repeat: true);
     if (routine == null) st.addExercises([for (final e in w.exercises) e.exerciseId]);
     await openWorkout(context);
   }
@@ -344,8 +344,9 @@ class _SetRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: s6,
+                  // minWidth, not width: at 200% text "10" must not split in two.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: s6),
                     child: Text('$n', style: GpText.label.copyWith(color: g.done)),
                   ),
                   Expanded(

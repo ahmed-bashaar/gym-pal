@@ -11,6 +11,7 @@ import '../logic/targets.dart';
 import '../logic/units.dart';
 import '../main.dart';
 import '../platform/notifications.dart';
+import '../platform/session_file.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart';
@@ -35,30 +36,70 @@ class _Session {
   /// Draft of the next set and the exercise it belongs to.
   WorkoutExercise? draftFor;
   LoggedSet? draft;
+
+  Map<String, Object?> toJson(Workout w) => {
+    'workoutId': workoutId,
+    'index': index,
+    'restEnd': restEnd?.millisecondsSinceEpoch,
+    'restTotal': restTotal,
+    'holdStart': holdStart?.millisecondsSinceEpoch,
+    if (draft != null && draftFor != null) ...{'draftPos': w.exercises.indexOf(draftFor!), 'draft': draft!.toJson()},
+  };
+
+  void restore(Workout w, Map<String, Object?> j) {
+    DateTime? at(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    index = (j['index'] as num?)?.toInt();
+    restEnd = at(j['restEnd']);
+    restTotal = (j['restTotal'] as num?)?.toInt() ?? 0;
+    holdStart = at(j['holdStart']);
+    final pos = (j['draftPos'] as num?)?.toInt() ?? -1;
+    if (pos >= 0 && pos < w.exercises.length && j['draft'] is Map) {
+      draftFor = w.exercises[pos];
+      draft = LoggedSet.fromJson((j['draft'] as Map).cast<String, Object?>());
+    }
+  }
 }
 
-final _s = _Session();
+var _s = _Session();
+
+/// The sidecar is read once per process; a change made before it arrives wins.
+bool _loadStarted = false, _touched = false;
+
+@visibleForTesting
+void debugColdStartSession() {
+  _s = _Session();
+  _loadStarted = _touched = false;
+}
 
 _Session _sessionFor(Workout w) {
   if (_s.workoutId != w.id) {
-    _s
-      ..workoutId = w.id
-      ..index = null
-      ..restEnd = null
-      ..buzzed = false
-      ..holdStart = null
-      ..draftFor = null
-      ..draft = null;
+    _s = _Session()..workoutId = w.id;
+  }
+  if (!_loadStarted) {
+    _loadStarted = true;
+    sessionFile.read().then((j) {
+      if (j == null || _touched || j['workoutId'] != w.id || _s.workoutId != w.id) return;
+      _s.restore(w, j);
+      // Already over on a cold start: the system alert did the job.
+      _s.buzzed = _s.restEnd != null && !_s.restEnd!.isAfter(DateTime.now());
+    });
   }
   return _s;
 }
 
+/// Saves the session for a cold start; call after every user change to it.
+void _saveSession(Workout w) {
+  _touched = true;
+  sessionFile.write(_sessionFor(w).toJson(w));
+}
+
 /// Sets or clears the rest countdown and keeps the background alert in step.
-void _setRest(AppState st, _Session s, DateTime? end, {int? total}) {
+void _setRest(AppState st, Workout w, _Session s, DateTime? end, {int? total}) {
   s
     ..restEnd = end
     ..buzzed = false;
   if (total != null) s.restTotal = total;
+  _saveSession(w);
   end == null ? reminderSync.cancelRest() : reminderSync.scheduleRest(end, st.restAlert);
 }
 
@@ -97,8 +138,10 @@ void checkRestAlert(AppState st, Workout w) {
   // Back from the background long after: the notification already did the job.
   if (DateTime.now().difference(end).inSeconds > 5) return;
   final a = st.restAlert;
-  if (a != 'sound') HapticFeedback.heavyImpact();
-  if (a != 'vibrate') SystemSound.play(SystemSoundType.alert);
+  // The notification carries the sound and vibration, once; vibrate here only when it can't.
+  reminderSync.restOverNow(a).then((alerted) {
+    if (!alerted && a != 'sound') HapticFeedback.heavyImpact();
+  });
 }
 
 /// Next set's values: the last logged set of [e] (what they are lifting),
@@ -161,7 +204,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   // Both live in the session so they survive Minimize.
   LoggedSet get _draft => _s.draft ?? LoggedSet();
   DateTime? get _holdStart => _s.holdStart;
-  set _holdStart(DateTime? v) => _s.holdStart = v;
+  set _holdStart(DateTime? v) {
+    if (_s.holdStart == v) return;
+    _s.holdStart = v;
+    if (AppScope.read(context).active case final w?) _saveSession(w);
+  }
+
+  /// A hold that ran this far past its target (app in the background) is not logged by itself.
+  static const _holdGrace = 30;
+
+  /// Nor is one that ended before this screen opened (minimized, killed): nobody saw it end.
+  final _openedAt = DateTime.now();
 
   @override
   void initState() {
@@ -180,15 +233,27 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Once ever, at the first workout: a plain reason before the system ask.
   /// Denied or not now: the rest timer still works in the app.
   Future<void> _maybeAskNotify() async {
-    if (!await reminderSync.shouldAskOnce() || !mounted) return;
-    final ok = await showGpConfirm(
+    if (await reminderSync.shouldAskOnce() && mounted) {
+      final ok = await showGpConfirm(
+        context,
+        title: 'Show your rest timer on the lock screen?',
+        text: 'Gym Pal shows one notification while you work out, so you can see your rest timer without unlocking. Nothing else, ever.',
+        action: 'Allow',
+        cancel: 'Not now',
+      );
+      await reminderSync.markAsked();
+      if (ok) await reminderSync.requestPermission();
+    }
+    // Its own once-only marker: also reached when notifications were allowed earlier.
+    if (!await reminderSync.shouldAskOnTimeOnce() || !mounted) return;
+    final onTime = await showGpConfirm(
       context,
-      title: 'Show your rest timer on the lock screen?',
-      text: 'Gym Pal shows one notification while you work out, so you can see your rest timer without unlocking. Nothing else, ever.',
-      action: 'Allow',
+      title: 'Buzz right when rest ends?',
+      text: 'Android needs one more switch, “Alarms & reminders”, so the rest alert is on time with the phone locked.',
+      action: 'Open setting',
       cancel: 'Not now',
     );
-    if (ok) await reminderSync.requestPermission();
+    if (onTime) await reminderSync.requestOnTimeAlerts();
   }
 
   @override
@@ -207,9 +272,23 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (_holdStart != null && w.exercises.isNotEmpty) {
       final e = w.exercises[_index(w)];
       final held = DateTime.now().difference(_holdStart!).inSeconds - 3;
-      if (held >= (_draft.seconds ?? 0)) _logHold(st, e, _draft.seconds ?? 0);
+      final target = _draft.seconds ?? 0;
+      final endedAway = _holdStart!.add(Duration(seconds: 3 + target)).isBefore(_openedAt);
+      if (held >= target && (endedAway || held >= target + _holdGrace)) {
+        _askHold(st, w, e, target);
+      } else if (held >= target) {
+        _logHold(st, e, target);
+      }
     }
     setState(() {});
+  }
+
+  /// Back after a hold ended unseen (minimized, backgrounded, app killed):
+  /// whether it was really held is unknown, so ask before logging the target.
+  Future<void> _askHold(AppState st, Workout w, WorkoutExercise e, int target) async {
+    _holdStart = null;
+    final ok = await showGpConfirm(context, title: 'Log the hold? ${fmtSec(target)}', text: 'The hold ended while Gym Pal was away.', action: 'Log', cancel: 'Discard');
+    if (ok && mounted && st.active == w && w.exercises.contains(e)) _log(st, w, e, st.exercise(e.exerciseId), seconds: target);
   }
 
   Future<void> _maybePickFirst() async {
@@ -231,6 +310,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _s.index = i;
     _editing = null;
     _holdStart = null;
+    if (AppScope.read(context).active case final w?) _saveSession(w);
   });
 
   LoggedSet _draftOf(AppState st, WorkoutExercise e) {
@@ -251,9 +331,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final ses = _sessionFor(w);
     final allDone = w.exercises.every(_done);
     if (ex.type != SetType.timeDistance && !allDone) {
-      _setRest(st, ses, DateTime.now().add(Duration(seconds: ex.restSec)), total: ex.restSec);
+      _setRest(st, w, ses, DateTime.now().add(Duration(seconds: ex.restSec)), total: ex.restSec);
     } else {
-      _setRest(st, ses, null);
+      _setRest(st, w, ses, null);
     }
     _editing = null;
     final n = e.logged.length;
@@ -262,8 +342,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       s.pr ? 'New best · ${ex.name} ${fmtSet(ex, s, st.units)}' : 'Set $n logged · ${fmtSet(ex, s, st.units)}',
       action: 'Undo',
       onAction: () {
+        // The snackbar can outlive the workout (discarded from Train) or the set (Delete set).
+        if (st.active != w || !e.logged.contains(s)) return;
         st.deleteSet(e, s);
-        _setRest(st, ses, null);
+        _setRest(st, w, ses, null);
       },
     );
     setState(() {});
@@ -407,6 +489,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         reminderSync.cancelRest();
                         reminderSync.cancelOngoing();
                         st.dropActive();
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
                         Navigator.pop(context);
                       },
                     ),
@@ -538,15 +621,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  btn('−15', 'Rest 15 seconds less', () => _setRest(st, ses, end.subtract(const Duration(seconds: 15)))),
+                  btn('−15', 'Rest 15 seconds less', () => _setRest(st, w, ses, end.subtract(const Duration(seconds: 15)))),
                   const SizedBox(width: s2),
                   btn(
                     '+15',
                     'Rest 15 seconds more',
-                    () => _setRest(st, ses, end.add(const Duration(seconds: 15)), total: ses.restTotal + 15),
+                    () => _setRest(st, w, ses, end.add(const Duration(seconds: 15)), total: ses.restTotal + 15),
                   ),
                   const SizedBox(width: s2),
-                  btn('', 'Skip rest', () => _setRest(st, ses, null), icon: Icons.skip_next),
+                  btn('', 'Skip rest', () => _setRest(st, w, ses, null), icon: Icons.skip_next),
                 ],
               ),
             ],
@@ -605,6 +688,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       f(values);
       if (editing != null) {
         st.editSet(e, editing, weight: editing.weight, reps: editing.reps, seconds: editing.seconds);
+      } else {
+        _saveSession(w);
       }
     });
 
@@ -872,7 +957,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           ],
           const SizedBox(height: s3),
           ...rows,
-          GpButton('Add set', kind: BtnKind.ghost, icon: Icons.add, onPressed: () => st.addSet(e)),
+          // On a skipped exercise it brings the exercise back instead.
+          GpButton('Add set', kind: BtnKind.ghost, icon: Icons.add, onPressed: () => e.skipped ? _unskip(st, e) : st.addSet(e)),
         ],
       ),
     );
@@ -987,6 +1073,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       st.skipExercise(e);
       setState(() => _holdStart = null);
       if (_nextOpen(w, i) case final next?) _jump(next);
+      showGpSnack(
+        context,
+        '${st.exercise(e.exerciseId).name} skipped',
+        action: 'Undo',
+        onAction: () {
+          if (st.active != w || !w.exercises.contains(e)) return;
+          _unskip(st, e);
+          if (mounted) _jump(w.exercises.indexOf(e));
+        },
+      );
     } else {
       st.swapExercise(e, r.exerciseId!, always: r.always);
       setState(() => _holdStart = null);
@@ -997,6 +1093,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       );
     }
   }
+}
+
+/// Brings a skipped exercise back with its planned sets.
+/// shortcut: AppState has no unskip, so addSet saves it (planned net unchanged); add AppState.unskipExercise when store.dart is next touched.
+void _unskip(AppState st, WorkoutExercise e) {
+  e
+    ..skipped = false
+    ..planned -= 1;
+  st.addSet(e);
 }
 
 /// Numeric keypad sheet: 0-9 . ⌫ and Done. Returns null when closed.

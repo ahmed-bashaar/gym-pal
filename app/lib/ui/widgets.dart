@@ -23,10 +23,12 @@ class GpButton extends StatefulWidget {
   State<GpButton> createState() => _GpButtonState();
 }
 
-/// When the last sheet closed (set by [showGpSheet]). For 1 s after, primary
-/// buttons that were under the sheet ignore taps, so a double tap on the sheet's
-/// Done never lands on the LOG SET button below it.
+/// When the last sheet closed and the route it was over (set by [showGpSheet]).
+/// For 1 s after, primary buttons that were under the sheet, or that appear on
+/// that route as it closes, ignore taps, so a double tap on the sheet's Done never
+/// lands on LOG SET or on a Start that just replaced a card.
 DateTime? _sheetClosedAt;
+Route<Object?>? _sheetParent;
 
 class _GpButtonState extends State<GpButton> {
   DateTime? _last;
@@ -39,7 +41,7 @@ class _GpButtonState extends State<GpButton> {
     final closed = _sheetClosedAt;
     if ((widget.xl || widget.kind == BtnKind.primary) &&
         closed != null &&
-        _shownAt.isBefore(closed) &&
+        (_shownAt.isBefore(closed) || ModalRoute.of(context) == _sheetParent) &&
         now.difference(closed) < const Duration(seconds: 1)) {
       return;
     }
@@ -207,7 +209,11 @@ class GpStepper extends StatelessWidget {
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
-                    Text(value, style: GpText.numLg.copyWith(color: g.ink)),
+                    // Scales down instead of breaking "102.5" across lines at 200% text.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(value, maxLines: 1, softWrap: false, style: GpText.numLg.copyWith(color: g.ink)),
+                    ),
                     const SizedBox(width: s1),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -299,11 +305,16 @@ void showGpSnack(BuildContext context, String text, {String? action, VoidCallbac
 }
 
 /// Full-height sheet with a header row (title left, close right).
-Future<T?> showGpSheet<T>(BuildContext context, {required WidgetBuilder builder, bool full = false}) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      barrierColor: context.gp.scrim,
-      builder: (c) => full ? SizedBox(height: MediaQuery.sizeOf(c).height, child: builder(c)) : builder(c),
-    ).whenComplete(() => _sheetClosedAt = DateTime.now());
+Future<T?> showGpSheet<T>(BuildContext context, {required WidgetBuilder builder, bool full = false}) {
+  final parent = ModalRoute.of(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    barrierColor: context.gp.scrim,
+    builder: (c) => full ? SizedBox(height: MediaQuery.sizeOf(c).height, child: builder(c)) : builder(c),
+  ).whenComplete(() {
+    _sheetClosedAt = DateTime.now();
+    _sheetParent = parent;
+  });
+}

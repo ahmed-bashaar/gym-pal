@@ -20,7 +20,7 @@ Future<bool> showFinishSheet(BuildContext context) async => await showGpSheet<bo
 String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) {
   int minOf(int Function(LoggedSet) f) => sets.map(f).reduce((a, b) => a < b ? a : b);
   return switch (ex.type) {
-    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${wt(sets.first.weight ?? 0, units)}',
+    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${wt(topWeight(sets), units)}',
     SetType.repsOnly => '${sets.length} × ${minOf((s) => s.reps ?? 0)}${(sets.first.weight ?? 0) > 0 ? ' + ${wt(sets.first.weight!, units)}' : ''}',
     SetType.hold => '${sets.length} × ${fmtSec(minOf((s) => s.seconds ?? 0))}',
     SetType.timeDistance => fmtSet(ex, sets.first, units),
@@ -55,7 +55,7 @@ String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) 
 
 /// The "next time" words from the target the next session gets.
 String? nextTimeWords(Exercise ex, List<LoggedSet> today, Target t, [String units = 'kg']) => switch (ex.type) {
-  SetType.weightReps when (t.weight ?? 0) > (today.first.weight ?? 0) => 'next time ${wt(t.weight!, units)}',
+  SetType.weightReps when (t.weight ?? 0) > topWeight(today) => 'next time ${wt(t.weight!, units)}',
   SetType.weightReps => t.up ? 'same weight, aim for +1 rep' : 'same weight next time',
   SetType.repsOnly => 'next time aim for ${t.reps}',
   SetType.hold => 'next time ${fmtSec(t.seconds ?? 0)}',
@@ -75,6 +75,7 @@ class _FinishSheet extends StatelessWidget {
     startedAt: w.startedAt,
     finishedAt: st.now,
     exercises: w.exercises,
+    repeat: w.repeat,
   );
 
   @override
@@ -96,12 +97,15 @@ class _FinishSheet extends StatelessWidget {
 
     final saved = _asSaved(st, w);
     final all = [...st.workouts, saved];
+    // A workout belongs to the day it started, even if Finish is after midnight.
+    final day = parseDay(w.localDate);
     String? weekLine, next;
     if (plan != null) {
-      weekLine = '${plan.name} · ${weekCountLabel(plan, all, st.today, weekFirstDay: st.weekFirstDay)}';
+      weekLine = '${plan.name} · ${weekCountLabel(plan, all, day, weekFirstDay: st.weekFirstDay)}';
       final after = Plan.fromJson(plan.toJson());
       advanceRotation(after, saved);
-      final s = planStatus(after, all, st.today, weekFirstDay: st.weekFirstDay);
+      final s = planStatus(after, all, day, weekFirstDay: st.weekFirstDay);
+      // Counted from the start day, but "Today"/"Tomorrow" is said from the real today.
       next = nextLine(after, s, st.today, st.routines[after.nextRoutineId]!.name);
     }
 

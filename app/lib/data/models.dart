@@ -274,6 +274,9 @@ class Workout {
   DateTime? finishedAt;
   List<WorkoutExercise> exercises;
 
+  /// Started with Repeat from History: never moves the plan's rotation.
+  final bool repeat;
+
   Workout({
     required this.id,
     this.planId,
@@ -284,6 +287,7 @@ class Workout {
     required this.startedAt,
     this.finishedAt,
     required this.exercises,
+    this.repeat = false,
   });
 
   int get loggedSets => exercises.fold(0, (n, e) => n + e.logged.length);
@@ -301,6 +305,7 @@ class Workout {
         'startedAt': startedAt.toIso8601String(),
         'finishedAt': finishedAt?.toIso8601String(),
         'exercises': [for (final e in exercises) e.toJson()],
+        if (repeat) 'repeat': true,
       };
 
   factory Workout.fromJson(Map<String, Object?> j) => Workout(
@@ -316,5 +321,6 @@ class Workout {
           for (final e in (j['exercises'] as List? ?? const []))
             WorkoutExercise.fromJson((e as Map).cast<String, Object?>())
         ],
+        repeat: j['repeat'] == true,
       );
 }
