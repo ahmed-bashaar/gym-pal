@@ -1,8 +1,292 @@
 {
-  "muscles": {"source": "https://v3b.fal.media/files/b/0ab6b814/OrIRBIbDAgXhXWg6QyT9F_FVpQDubS.png", "note": "nano-banana-3 colour-keyed map, then an edit adding front calves"},
-  "exercises": {
-    "goblet-squat": ["https://v3b.fal.media/files/b/0ab6b7f7/MaVLSvvoj-4xAKMUdDziT_7eAYwErM.png", "https://v3b.fal.media/files/b/0ab6b815/Nb0eLCjmTAt9pcLlb1-VX_C8VRhz7p.png"],
-    "push-up": ["https://v3b.fal.media/files/b/0ab6b7f7/Pk3Rx6G7Sl1lqXqvOaRNI_Vyw6JTSX.png", "https://v3b.fal.media/files/b/0ab6b814/WI070Lxt5o-uBZA6U0maJ_bo3eeTMa.png"],
-    "lat-pulldown": ["https://v3b.fal.media/files/b/0ab6b7f7/tqZf1HYEDEXYeLxPxK4bg_WKEdBgEb.png", "https://v3b.fal.media/files/b/0ab6b815/LYi_ss7wZJErRx65N27yc_SQHg2PGg.png"]
-  }
+ "muscles": {
+  "source": "https://v3b.fal.media/files/b/0ab6b814/OrIRBIbDAgXhXWg6QyT9F_FVpQDubS.png",
+  "note": "nano-banana-3 colour-keyed map, then an edit adding front calves"
+ },
+ "exercises": {
+  "goblet-squat": [
+   "https://v3b.fal.media/files/b/0ab6b7f7/MaVLSvvoj-4xAKMUdDziT_7eAYwErM.png",
+   "https://v3b.fal.media/files/b/0ab6b815/Nb0eLCjmTAt9pcLlb1-VX_C8VRhz7p.png"
+  ],
+  "push-up": [
+   "https://v3b.fal.media/files/b/0ab6b7f7/Pk3Rx6G7Sl1lqXqvOaRNI_Vyw6JTSX.png",
+   "https://v3b.fal.media/files/b/0ab6b814/WI070Lxt5o-uBZA6U0maJ_bo3eeTMa.png"
+  ],
+  "lat-pulldown": [
+   "https://v3b.fal.media/files/b/0ab6b7f7/tqZf1HYEDEXYeLxPxK4bg_WKEdBgEb.png",
+   "https://v3b.fal.media/files/b/0ab6b815/LYi_ss7wZJErRx65N27yc_SQHg2PGg.png"
+  ],
+  "back-squat": [
+   "https://v3b.fal.media/files/b/0ab6b847/V1bkH2f7BrluxE-ftLoKO_2Q67PsbZ.png",
+   "https://v3b.fal.media/files/b/0ab6b853/-atSDXhDBKaA7arA5IKUv_kVxF5K19.png"
+  ],
+  "deadlift": [
+   "https://v3b.fal.media/files/b/0ab6b847/X8_Z6oPDiBXpVd3Jng1Sx_F9AyDzCH.png",
+   "https://v3b.fal.media/files/b/0ab6b854/RKMO_r9P2k4B-RhTCFiTj_aHcKKd3M.png"
+  ],
+  "romanian-deadlift": [
+   "https://v3b.fal.media/files/b/0ab6b847/xyc2E15sYZRy3wqzkYxYe_QoQfbLET.png",
+   "https://v3b.fal.media/files/b/0ab6b855/mwPYAUREBAycOPIDPX6yo_0uSkE6Qv.png"
+  ],
+  "leg-press": [
+   "https://v3b.fal.media/files/b/0ab6b855/Pa-7Q2FtRSCnnjP1ahwlM_uzxPDHte.png",
+   "https://v3b.fal.media/files/b/0ab6b847/dPNJ8Q6QhwCYo-eMFFTJ1_v1ErKcdP.png"
+  ],
+  "db-lunge": [
+   "https://v3b.fal.media/files/b/0ab6b847/aSQ2hYrT6dJ9xpJFQ4W28_j1ncEdww.png",
+   "https://v3b.fal.media/files/b/0ab6b855/iQJGc-v0y3OiObrw-8ylP_cVZ7lNsp.png"
+  ],
+  "leg-curl": [
+   "https://v3b.fal.media/files/b/0ab6b847/mnHSLJLar2gflbuKWT1LJ_UBe5agzX.png",
+   "https://v3b.fal.media/files/b/0ab6b858/dMRBm1GAWbxs6rzYW7Y09_1wFTIvqo.png"
+  ],
+  "bw-squat": [
+   "https://v3b.fal.media/files/b/0ab6b847/BWaaPst9yqsP5cOM3l2nE_1kbxaGK5.png",
+   "https://v3b.fal.media/files/b/0ab6b854/g5xwhjFyS2sMyXhXdVqP5_c6euPWHl.png"
+  ],
+  "glute-bridge": [
+   "https://v3b.fal.media/files/b/0ab6b847/He9OTQkk8IVB_rmGplGb1_trKa977p.png",
+   "https://v3b.fal.media/files/b/0ab6b854/Do09V5p7D6AJCfJUmW_HY_Rp44wyth.png"
+  ],
+  "bench-press": [
+   "https://v3b.fal.media/files/b/0ab6b847/JfT71-Pxz9t4QSbDZH5Z1_uNlZiPMC.png",
+   "https://v3b.fal.media/files/b/0ab6b854/rw2vCgbQXfYlP7K3TOop9_fLTEYnu4.png"
+  ],
+  "overhead-press": [
+   "https://v3b.fal.media/files/b/0ab6b869/mtUNaYpAaAu2bP6G2WUhw_aep1TxD9.png",
+   "https://v3b.fal.media/files/b/0ab6b87a/NlyPjsD_rpMs3Iu7I8xiK_f4UnCxHC.png"
+  ],
+  "incline-db-press": [
+   "https://v3b.fal.media/files/b/0ab6b869/ZyoAk6CEOxMDnf-JmSmK9_uCbS1EnA.png",
+   "https://v3b.fal.media/files/b/0ab6b879/X0t-OwtOV_SOunaKlSaQO_rz52jVBI.png"
+  ],
+  "db-shoulder-press": [
+   "https://v3b.fal.media/files/b/0ab6b877/rByzS8jQLwo86BJo5E4p1_kclANyYi.png",
+   "https://v3b.fal.media/files/b/0ab6b886/gglDkHUKAuEZykBK-6kWN_J3qc3Tyk.png"
+  ],
+  "lateral-raise": [
+   "https://v3b.fal.media/files/b/0ab6b869/JhHOo8ii4M9H91y8_xOJy_WUHbe48E.png",
+   "https://v3b.fal.media/files/b/0ab6b879/SYWG6EISZrinBvmbjqbQK_O48Qrz2l.png"
+  ],
+  "triceps-pushdown": [
+   "https://v3b.fal.media/files/b/0ab6b869/NicKOMyAzjK1ow3UVZ_sR_ECLPMofE.png",
+   "https://v3b.fal.media/files/b/0ab6b878/2I-pP2PvS3ix5xBtl7hAh_1WVnosS4.png"
+  ],
+  "cable-fly": [
+   "https://v3b.fal.media/files/b/0ab6b869/yqxWRHaLIjCU65GlXv9UD_jr315C14.png",
+   "https://v3b.fal.media/files/b/0ab6b878/2X1PwspbEYEGhQ1QOkL_T_6JryEfcN.png"
+  ],
+  "barbell-row": [
+   "https://v3b.fal.media/files/b/0ab6b877/wgUcKzYZi7qeL3Bb9tO_F_ucRphHj8.png",
+   "https://v3b.fal.media/files/b/0ab6b883/j888-vEFYSn1LrKqIaEWO_AMjaJixB.png"
+  ],
+  "seated-row": [
+   "https://v3b.fal.media/files/b/0ab6b869/gRBUvgbUbTzvtspXK04ZN_RTG6idnd.png",
+   "https://v3b.fal.media/files/b/0ab6b878/0Vfv5RRt2l0Oo3Xyv1B4N_rXVgIgyn.png"
+  ],
+  "db-row": [
+   "https://v3b.fal.media/files/b/0ab6b877/thm9lsDBqVTg6p-8xqtr__tRU7vYb3.png",
+   "https://v3b.fal.media/files/b/0ab6b883/JSDBEp4KbxCu82_tNZp41_lUIweLgP.png"
+  ],
+  "face-pull": [
+   "https://v3b.fal.media/files/b/0ab6b891/1-Bc_DVvELJk3a4uNX0NU_wWCjDJko.png",
+   "https://v3b.fal.media/files/b/0ab6b89f/rjNdCGkotRXf7QowFXYGd_GEKfyqof.png"
+  ],
+  "db-curl": [
+   "https://v3b.fal.media/files/b/0ab6b891/QBbeWEVYFGhImMfGbRxic_CeWOuxQR.png",
+   "https://v3b.fal.media/files/b/0ab6b89e/PUNesUi5VXpHJ_1uVGP99_WSEwsUuC.png"
+  ],
+  "pull-up": [
+   "https://v3b.fal.media/files/b/0ab6b8b1/EBPUMLFEzlGc7mPHs9jYI_pull-up-f1.png",
+   "https://v3b.fal.media/files/b/0ab6b8b6/KKvlr_yy7PWqboJwXDYFY_RcyOwfNy.png"
+  ],
+  "plank": [
+   "https://v3b.fal.media/files/b/0ab6b891/N6t-wHvXQ4TzLlxnCjcai_fuU5N2SU.png",
+   "https://v3b.fal.media/files/b/0ab6b89c/8_B56axl-H34MZY4NpSma_TAOi7NyB.png"
+  ],
+  "side-plank": [
+   "https://v3b.fal.media/files/b/0ab6b891/CDitNZIAyu5S7JxD4hPuc_yy38Bdzt.png",
+   "https://v3b.fal.media/files/b/0ab6b8a5/Yja5KI8A108XCsIZtLRI-_AIJVCaHV.png"
+  ],
+  "hollow-hold": [
+   "https://v3b.fal.media/files/b/0ab6b891/COK7SBgINiZEJUjaezCua_A3opbLV1.png",
+   "https://v3b.fal.media/files/b/0ab6b89d/UV2Ov8pWgJl_VMps92fM5_eBGZzdxi.png"
+  ],
+  "dead-bug": [
+   "https://v3b.fal.media/files/b/0ab6b891/tqa4xw-a-nrabOeQJ_Gsg_yjkxbLvK.png",
+   "https://v3b.fal.media/files/b/0ab6b89c/VwnANvEsMhnd_jUwCoP05_PC47vhQX.png"
+  ],
+  "bird-dog": [
+   "https://v3b.fal.media/files/b/0ab6b8b2/z-aO-2TkwjxQ4uoKLCb91_bird-dog-f1.png",
+   "https://v3b.fal.media/files/b/0ab6b8b5/Rl_XhacnkCxBZvVXLEw-A_pDI0EIlM.png"
+  ],
+  "crunch": [
+   "https://v3b.fal.media/files/b/0ab6b891/A_2tZGXXgrY7EiwzLuZr6_wt6kYaaw.png",
+   "https://v3b.fal.media/files/b/0ab6b89d/dSHYkXPk3r2UlVHudCTSb_WaIyu8c5.png"
+  ],
+  "treadmill": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/8zXu8nVPHSoEZvfLzqsvk_it76jAW6.png",
+   "https://v3b.fal.media/files/b/0ab6b8db/sLbqIPElVfzNRI2i2FBlY_HAhgqlrn.png"
+  ],
+  "rower": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/esT-ScBaxncn6O78UOsaW_EjSPvkBa.png",
+   "https://v3b.fal.media/files/b/0ab6b8cf/1_pxI0yUHl89l3V7AGIuD_VODFRGNO.png"
+  ],
+  "front-squat": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/UPMzQUmJhP3LtfJWc_K1h_AZqJYnh2.png",
+   "https://v3b.fal.media/files/b/0ab6b8ce/a2lcOWniwCBESACDhOlcJ_9ejE4DJo.png"
+  ],
+  "hip-thrust": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/R7XSp8sAaYXpTJar0c0Jh_2lxin5rQ.png",
+   "https://v3b.fal.media/files/b/0ab6b8d0/GiiZtTnm5MPEDa5WjwfG5_MljJk3el.png"
+  ],
+  "leg-extension": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/vqs9mX02OjVSvGF8H4Bly_F8B6rtRZ.png",
+   "https://v3b.fal.media/files/b/0ab6b8d0/fHXrWhRvK48mQ4ldB9ZzP_BX8QDKwQ.png"
+  ],
+  "calf-raise": [
+   "https://v3b.fal.media/files/b/0ab6b8da/q7HnCLc3aAUsI7Jt_HUVJ_kiRYo3nC.png",
+   "https://v3b.fal.media/files/b/0ab6b8c0/959RZWUrFIQ4RYwQPMS0y_aRNJI1oQ.png"
+  ],
+  "bulgarian-split-squat": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/kZm7ZzH6adZsLPJbwcv08_R7m79U7Z.png",
+   "https://v3b.fal.media/files/b/0ab6b8cf/kotrk5ZAWDy0hupAUbsMx_UxqFHwio.png"
+  ],
+  "step-up": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/Z3WIgX6wq8XzyincR6GWb_lr6GkY9M.png",
+   "https://v3b.fal.media/files/b/0ab6b8ce/Ehk9EBPAjOPRsV8OB53QC_9xACs65l.png"
+  ],
+  "db-rdl": [
+   "https://v3b.fal.media/files/b/0ab6b8c0/xmDI_Q4MWHJYZrJW1Cvtk_D4Dhfvq5.png",
+   "https://v3b.fal.media/files/b/0ab6b8cf/JTcdd18nwlp5TN7rnmaKK_WPg6Z2Hf.png"
+  ],
+  "reverse-lunge": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/Tc5jRflaohc48ASYuJY3H_yFsbqYc0.png",
+   "https://v3b.fal.media/files/b/0ab6b8f5/wsdYzINvQLJ20xnfgbclu_T7MSxYw5.png"
+  ],
+  "wall-sit": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/-QyfrEmeIYmDQis826-lH_j53RYeW2.png",
+   "https://v3b.fal.media/files/b/0ab6b8f6/t6UM5K1PPWuqrbogm1omV_5s9v00rS.png"
+  ],
+  "bw-calf-raise": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/r4k8eZTKr9sWV_rBG_N7s_lPfUAzMw.png",
+   "https://v3b.fal.media/files/b/0ab6b8f5/X6TIgjRUFLgQ53QD4ude6_DxR87VRQ.png"
+  ],
+  "incline-bench": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/_swHNtIqibF3pMYTrQoNv_2vqaY95Q.png",
+   "https://v3b.fal.media/files/b/0ab6b8f6/f0fiqrpbjBS_AFDyDTlqi_AWtJdP0E.png"
+  ],
+  "close-grip-bench": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/SCol_eFkVwMcUzvLZvqKg_OtHsntNW.png",
+   "https://v3b.fal.media/files/b/0ab6b8f6/UmrlcWYdhXkW8VYd7D9tE_Jq9qscRK.png"
+  ],
+  "db-bench-press": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/JmjrCSYFamQ6ChN5l9ILc_R27cKR31.png",
+   "https://v3b.fal.media/files/b/0ab6b8f6/qVSYcU3tf7lqQANhzMoEA_H1uyKBpM.png"
+  ],
+  "machine-chest-press": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/_2CW-DszazqreadH0lnQj_WTmr5drv.png",
+   "https://v3b.fal.media/files/b/0ab6b8f6/8VXj51I_5W4XOgCi7UaTS_2FCwJ9Ev.png"
+  ],
+  "cable-lateral-raise": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/emQbWiiKV8F__6RKHZZB0_fgj7TK2i.png",
+   "https://v3b.fal.media/files/b/0ab6b8f5/nOvYlfxBs-jlOStRt5r49_p6Ras1yE.png"
+  ],
+  "overhead-triceps-ext": [
+   "https://v3b.fal.media/files/b/0ab6b8e7/_0obdMbWU9ufWB2ELq4yH_wIpUpZvj.png",
+   "https://v3b.fal.media/files/b/0ab6b8f7/V-Y8y6ryZ93oc-deuaADa_YDOqlg8C.png"
+  ],
+  "db-skull-crusher": [
+   "https://v3b.fal.media/files/b/0ab6b908/iHe7Gxn6NSMsNfSza2fUS_IAskfXgz.png",
+   "https://v3b.fal.media/files/b/0ab6b918/qOUUzo1Gp1Y3CnzFCiHsV_RK4ymMMj.png"
+  ],
+  "db-fly": [
+   "https://v3b.fal.media/files/b/0ab6b908/BCoYddd6dXElZhKwWuksf_OFGBwW95.png",
+   "https://v3b.fal.media/files/b/0ab6b915/bOTOjMbuKro40qaKiOdEf_skuJDYVA.png"
+  ],
+  "chin-up": [
+   "https://v3b.fal.media/files/b/0ab6b923/2H42QHr-OizGe8Wj7Z_uC_YNHqlClp.png",
+   "https://v3b.fal.media/files/b/0ab6b93f/9qghpCdnmsJcMPJqvbJYB_OOBp5FpE.png"
+  ],
+  "inverted-row": [
+   "https://v3b.fal.media/files/b/0ab6b909/oInsP_9QUc996UjLL4jR1_Va0j9ieH.png",
+   "https://v3b.fal.media/files/b/0ab6b917/RBSkmrjXnuMK6ZNpM0ZBZ_wnaXTH05.png"
+  ],
+  "incline-db-row": [
+   "https://v3b.fal.media/files/b/0ab6b908/r2oyx-67MsyruXI17yk-8_KE7Zlnmc.png",
+   "https://v3b.fal.media/files/b/0ab6b917/S5O0MhsDoBpdyz_vr0Vmb_4RE8Kf5v.png"
+  ],
+  "machine-row": [
+   "https://v3b.fal.media/files/b/0ab6b908/BPGIfXoVvecVHcL6brYeF_XigU7i3T.png",
+   "https://v3b.fal.media/files/b/0ab6b917/MWv5mNAXIUqEKjK0fn3Pk_d1KqOJfd.png"
+  ],
+  "barbell-curl": [
+   "https://v3b.fal.media/files/b/0ab6b908/UMdODRga_7RqKd2LHCldc_WFzPZUfD.png",
+   "https://v3b.fal.media/files/b/0ab6b916/oDfVmqGeGUEsuOIRP08JF_VvEjyZ1r.png"
+  ],
+  "hammer-curl": [
+   "https://v3b.fal.media/files/b/0ab6b908/DkZV6J2LD6v2mgm9-rTUx_KfdZEpbc.png",
+   "https://v3b.fal.media/files/b/0ab6b916/kHnxxMHDLF5d5E1PlFRpe_1OiMPWBv.png"
+  ],
+  "rear-delt-fly": [
+   "https://v3b.fal.media/files/b/0ab6b909/BqxS_Ze5Uts_UN7l2fBKC_9ynWemlD.png",
+   "https://v3b.fal.media/files/b/0ab6b916/BTQn3VF6Irjecb1rXm0YX_1xQuDcUh.png"
+  ],
+  "db-shrug": [
+   "https://v3b.fal.media/files/b/0ab6b94b/QOv7wOJELoEUAqm_NOJLt_YdKDyaaI.png",
+   "https://v3b.fal.media/files/b/0ab6b967/5Lh6ihIC1NDub8nXC8Zua_MiBolUKq.png"
+  ],
+  "mountain-climber": [
+   "https://v3b.fal.media/files/b/0ab6b94b/G62ctdu2s-ergrXp-Wu7X_GZnsd1NE.png",
+   "https://v3b.fal.media/files/b/0ab6b95c/v_o1-toDp_-oOQXi9Q5kn_vKW2P7OC.png"
+  ],
+  "russian-twist": [
+   "https://v3b.fal.media/files/b/0ab6b94b/fCoGlwAfCvu0liky2n8Xn_6oTNNITS.png",
+   "https://v3b.fal.media/files/b/0ab6b95b/-n9IFS7Sy-OUZtPzQ_gYS_pjspFu53.png"
+  ],
+  "leg-raise": [
+   "https://v3b.fal.media/files/b/0ab6b94b/N-kPHsvmDsE-lX3FRi4Ap_bprACseV.png",
+   "https://v3b.fal.media/files/b/0ab6b95d/DtKfEcoqiUkra0lxKO11Y_1BirTack.png"
+  ],
+  "hanging-knee-raise": [
+   "https://v3b.fal.media/files/b/0ab6b94b/I_6gEF_aN5hMGp1eAMWoN_cFNErWaK.png",
+   "https://v3b.fal.media/files/b/0ab6b95a/Yj5OJEomSXtnw66a67Fm3_vTWSCEEc.png"
+  ],
+  "ab-wheel": [
+   "https://v3b.fal.media/files/b/0ab6b94b/QBeo1COWzQf1cLQGQyQdL_S00yGMFA.png",
+   "https://v3b.fal.media/files/b/0ab6b95c/32xLH1IdFMjE3JDZdCKeI_VCpu7b2C.png"
+  ],
+  "cable-crunch": [
+   "https://v3b.fal.media/files/b/0ab6b94b/mYWKrF_aV985pbU5MJW_s_F4QQKu0H.png",
+   "https://v3b.fal.media/files/b/0ab6b95b/Eis4yYDSX5laSBIXZpLbI_3vitRVmk.png"
+  ],
+  "pallof-press": [
+   "https://v3b.fal.media/files/b/0ab6b94b/fr8XkjAL3y_EVx7aqQzkG_OZfbUxDq.png",
+   "https://v3b.fal.media/files/b/0ab6b968/nRlQQM-NDDUHcw2I9zD7G_i3qITkjc.png"
+  ],
+  "exercise-bike": [
+   "https://v3b.fal.media/files/b/0ab6b94b/vK_lwASylaJaq4rjIJupb_0ZMZOkvK.png",
+   "https://v3b.fal.media/files/b/0ab6b95b/D10_BinJWaVNZioE1idpF_hKQGMANM.png"
+  ],
+  "elliptical": [
+   "https://v3b.fal.media/files/b/0ab6b972/NNyTYsAcsrQTFIBrCF9U9_mP6zatqw.png",
+   "https://v3b.fal.media/files/b/0ab6b98a/Xhk46uO61vYUb7_JpATst_iz7ji8Q0.png"
+  ],
+  "stair-climber": [
+   "https://v3b.fal.media/files/b/0ab6b972/XZqgL_ee4ZUqarbwK5uK8_w0L9C8S0.png",
+   "https://v3b.fal.media/files/b/0ab6b98a/5KXuf4i3jF5yWyZ852Fpj_McJ11QEp.png"
+  ],
+  "outdoor-run": [
+   "https://v3b.fal.media/files/b/0ab6b972/Q63qFMEl7Scg5GvRDo81t_MKrB5yBX.png",
+   "https://v3b.fal.media/files/b/0ab6b98a/McU3eha5uFPwqOkCVCiIj_kNx3jqhI.png"
+  ],
+  "jump-rope": [
+   "https://v3b.fal.media/files/b/0ab6b972/aArEIAFI5ZQ6Qc8Xr_TGY_s0Zv1zfG.png",
+   "https://v3b.fal.media/files/b/0ab6b97f/kohtYZYKME5nK60OM4tn3_67wAFBv4.png"
+  ],
+  "bench-dip": [
+   "https://v3b.fal.media/files/b/0ab6b972/HN-OdMQeCC5J92AsAos-2_YhW5nNub.png",
+   "https://v3b.fal.media/files/b/0ab6b97c/sz0jkc2A06Rse2c1arVFZ_3Pcfwd5j.png"
+  ]
+ }
 }
