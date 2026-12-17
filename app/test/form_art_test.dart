@@ -29,8 +29,10 @@ void main() {
 
   testWidgets('loads shipped art; a missing file gives null', (t) async {
     await t.runAsync(() async {
-      final squat = await loadFormArt('goblet-squat');
-      expect(squat!.frames.length, greaterThanOrEqualTo(2));
+      for (final e in library) {
+        final art = await loadFormArt(e.id);
+        expect(art?.frames.length, inInclusiveRange(2, 3), reason: e.id);
+      }
       expect(await loadFormArt('my-own-exercise'), isNull);
       final m = await loadMuscleArt();
       expect(m!.layers.keys, containsAll([...muscleLayer.values, 'body']));

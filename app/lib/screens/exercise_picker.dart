@@ -172,18 +172,22 @@ class _PickerState extends State<_Picker> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(s4, s3, s4, 0),
-          child: Wrap(
-            spacing: s2,
-            runSpacing: s2,
-            children: [
-              for (final a in Area.values)
-                ChoiceChip(
-                  label: Text(areaLabel[a]!),
-                  selected: _area == a,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onSelected: (on) => setState(() => _area = on ? a : null),
-                ),
-            ],
+          // The sheet's Column centres a narrow Wrap; keep the chips flush left like the search field.
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Wrap(
+              spacing: s2,
+              runSpacing: s2,
+              children: [
+                for (final a in Area.values)
+                  ChoiceChip(
+                    label: Text(areaLabel[a]!),
+                    selected: _area == a,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onSelected: (on) => setState(() => _area = on ? a : null),
+                  ),
+              ],
+            ),
           ),
         ),
         Expanded(
