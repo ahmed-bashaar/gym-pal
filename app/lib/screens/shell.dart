@@ -2,12 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/schedule.dart';
 import '../main.dart';
-import '../platform/first_run.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercises.dart';
 import 'history.dart';
-import 'setup.dart';
 import 'train.dart';
 import 'workout.dart';
 
@@ -24,31 +22,14 @@ class _ShellState extends State<Shell> {
   int _tab = 0;
   bool _resumedOnLaunch = false;
 
-  /// Setup finished or skipped (null while the flag file is read).
-  bool? _setupDone;
-
-  @override
-  void initState() {
-    super.initState();
-    firstRun.isDone().then((d) {
-      if (mounted) setState(() => _setupDone = (_setupDone ?? false) || d);
-    });
-  }
-
-  void _finishSetup() {
-    firstRun.markDone();
-    setState(() => _setupDone = true);
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final st = AppScope.of(context);
     st.onReset = () {
-      firstRun.clear();
       if (!mounted) return;
       Navigator.of(context).popUntil((r) => r.isFirst);
-      setState(() => _setupDone = false);
+      setState(() => _tab = 0);
     };
     // Device locale's week start; the app's own localizations stay English, left to right.
     st.weekFirstDay = localeWeekFirstDay('${View.of(context).platformDispatcher.locales.firstOrNull}');
@@ -75,13 +56,6 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     final g = context.gp;
-    // Any plan or workout means setup is behind us, even if the flag was lost.
-    if (_setupDone != true && (st.plans.isNotEmpty || st.workouts.isNotEmpty || st.active != null)) {
-      _setupDone = true;
-      firstRun.markDone();
-    }
-    if (_setupDone == null) return const Scaffold();
-    if (!_setupDone!) return SetupScreen(onSkip: _finishSetup);
     final pages = [const TrainScreen(), const ExercisesScreen(), const HistoryScreen()];
     // System Back on Exercises or History goes to Train first instead of leaving the app.
     return PopScope(

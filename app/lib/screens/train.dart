@@ -10,7 +10,9 @@ import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'add_plan.dart';
+import 'build_plan.dart';
 import 'exercise_picker.dart' show fmtSet;
+import 'plan_editor.dart';
 import 'plan_sheet.dart';
 import '../platform/notifications.dart';
 import 'settings.dart';
@@ -168,14 +170,15 @@ class _Empty extends StatelessWidget {
         const SizedBox(height: s4),
         Text('No plan yet', style: GpText.title.copyWith(color: g.ink), textAlign: TextAlign.center),
         const SizedBox(height: s2),
-        Text('Log any workout as you go, or add a plan that tells you what to do and when.',
+        Text('Answer a few questions and get a plan made for you, or make your own.',
             style: GpText.body.copyWith(color: g.inkMuted), textAlign: TextAlign.center),
         const SizedBox(height: s4),
-        if (!active) ...[
-          GpButton('Free workout', block: true, onPressed: () => _startFree(context)),
-          const SizedBox(height: s3),
-        ],
-        GpButton('Add a plan', kind: BtnKind.secondary, block: true, onPressed: () => openAddPlan(context)),
+        GpButton('Build a plan', block: true, onPressed: () => openBuildPlan(context)),
+        const SizedBox(height: s3),
+        GpButton('Make my own', kind: BtnKind.secondary, block: true, onPressed: () => openPlanEditor(context)),
+        const SizedBox(height: s3),
+        GpButton('Pick a starter plan', kind: BtnKind.ghost, block: true, onPressed: () => openAddPlan(context)),
+        if (!active) GpButton('Free workout', kind: BtnKind.ghost, block: true, onPressed: () => _startFree(context)),
       ]),
     );
   }

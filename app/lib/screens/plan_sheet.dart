@@ -6,6 +6,7 @@ import '../logic/schedule.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'plan_editor.dart';
 
 /// Opens the full-height Plan sheet for [plan]. [focusWhen] scrolls to When ("Set days" snack action).
 // When sits at the top of the sheet, so it is always in view on open; [focusWhen] needs no scrolling.
@@ -283,6 +284,9 @@ class _PlanSheetState extends State<_PlanSheet> {
                 ],
               ]),
             ),
+            const SizedBox(height: s3),
+            GpButton('Edit plan',
+                kind: BtnKind.secondary, icon: Icons.edit_outlined, block: true, onPressed: () => openPlanEditor(context, plan: p)),
             const SizedBox(height: s4),
             Align(
               alignment: Alignment.centerLeft,

@@ -3,7 +3,6 @@ import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/main.dart';
-import 'package:gym_pal/platform/first_run.dart';
 import 'package:gym_pal/screens/exercises.dart';
 import 'package:gym_pal/screens/history.dart';
 import 'package:gym_pal/screens/plan_sheet.dart';
@@ -30,19 +29,28 @@ Widget _app(AppState st, Widget home) => AppScope(
 );
 
 void main() {
-  testWidgets('setup lays out at 200% text', (t) async {
+  testWidgets('plan builder and editor lay out at 200% text', (t) async {
     _phone200(t);
-    firstRun = FirstRun(false);
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st, const Shell()));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('3 days'), 200);
-    await t.tap(find.text('3 days'));
+    expect(t.takeException(), isNull);
+    await t.scrollUntilVisible(find.text('Build a plan'), 200);
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Full gym'), 200);
-    await t.tap(find.text('Full gym'));
+    await t.tap(find.text('Build a plan'));
     await t.pumpAndSettle();
-    expect(find.text('START USING IT'), findsOneWidget);
+    await t.tap(find.text('CONTINUE'));
+    await t.pumpAndSettle();
+    for (final a in ['3 days', '45 min', 'Build muscle', 'New to lifting']) {
+      await t.scrollUntilVisible(find.text(a), 200);
+      await t.tap(find.text(a));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('SAVE PLAN'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.tap(find.text('Adjust it'));
+    await t.pumpAndSettle();
+    expect(find.text('NEW PLAN'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

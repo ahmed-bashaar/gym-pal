@@ -6,6 +6,8 @@ import '../logic/schedule.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'build_plan.dart';
+import 'plan_editor.dart';
 import 'plan_sheet.dart';
 
 /// Pushes the "Add a plan" starter list.
@@ -70,6 +72,20 @@ class _AddPlanState extends State<_AddPlan> {
             child: ListView(padding: const EdgeInsets.all(s4), children: [
               Text('Plans run side by side. Each one keeps its own days and its own next routine.',
                   style: GpText.body.copyWith(color: g.inkMuted)),
+              const SizedBox(height: s4),
+              _BigChoice(
+                  icon: Icons.auto_awesome_outlined,
+                  title: 'Build one for me',
+                  sub: 'Answer five quick questions and get a plan that fits.',
+                  onTap: () => openBuildPlan(context)),
+              const SizedBox(height: s3),
+              _BigChoice(
+                  icon: Icons.edit_note,
+                  title: 'Make my own',
+                  sub: 'Choose your own routines and exercises.',
+                  onTap: () => openPlanEditor(context)),
+              const SizedBox(height: s6),
+              const Overline('Or start from a starter'),
               const SizedBox(height: s3),
               for (final s in starters) ...[
                 GpCard(
@@ -132,6 +148,47 @@ class _AddPlanState extends State<_AddPlan> {
             ]),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Top-of-screen card: icon, title, one line, chevron.
+class _BigChoice extends StatelessWidget {
+  final IconData icon;
+  final String title, sub;
+  final VoidCallback onTap;
+  const _BigChoice({required this.icon, required this.title, required this.sub, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.gp;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: g.surface,
+        borderRadius: BorderRadius.circular(rLg),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(rLg),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: tapXl),
+            child: Padding(
+              padding: const EdgeInsets.all(s4),
+              child: Row(children: [
+                Icon(icon, color: g.ink, size: 28),
+                const SizedBox(width: s3),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: GpText.titleSm.copyWith(color: g.ink)),
+                    Text(sub, style: GpText.caption.copyWith(color: g.ink)),
+                  ]),
+                ),
+                Icon(Icons.chevron_right, color: g.ink),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }

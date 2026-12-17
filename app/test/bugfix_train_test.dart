@@ -3,7 +3,6 @@ import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/main.dart';
-import 'package:gym_pal/platform/first_run.dart';
 import 'package:gym_pal/screens/shell.dart';
 import 'package:gym_pal/screens/train.dart';
 import 'package:gym_pal/ui/theme.dart';
@@ -13,7 +12,6 @@ void main() {
   Future<int> weekStartFor(WidgetTester t, Locale l) async {
     t.platformDispatcher.localesTestValue = [l];
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    firstRun = FirstRun(true);
     final st = AppState(MemoryStorage());
     st.addStarter(starters.first);
     await t.pumpWidget(GymPalApp(state: st));
@@ -113,7 +111,6 @@ void main() {
   });
 
   testWidgets('TRAIN-3: system Back on History goes to Train, then leaves', (t) async {
-    firstRun = FirstRun(true);
     final st = AppState(MemoryStorage());
     st.addStarter(starters.first);
     await t.pumpWidget(AppScope(
@@ -129,7 +126,6 @@ void main() {
   });
 
   testWidgets('TRAIN-7: a day change while open refreshes Today within a minute', (t) async {
-    firstRun = FirstRun(true);
     var now = DateTime(2026, 3, 10, 15);
     final st = AppState(MemoryStorage(), clock: () => now);
     st.addStarter(starters.first);

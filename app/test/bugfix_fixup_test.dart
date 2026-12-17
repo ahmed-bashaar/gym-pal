@@ -7,7 +7,6 @@ import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/schedule.dart';
 import 'package:gym_pal/logic/units.dart';
 import 'package:gym_pal/main.dart';
-import 'package:gym_pal/platform/first_run.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Read fails until [readable] is set, like a briefly locked file.
@@ -30,7 +29,6 @@ void main() {
     testWidgets('an Arabic phone still lays out left to right in English', (t) async {
       t.platformDispatcher.localesTestValue = [const Locale('ar')];
       addTearDown(t.platformDispatcher.clearAllTestValues);
-      firstRun = FirstRun(true);
       final st = AppState(MemoryStorage())..addStarter(starters.first);
       await t.pumpWidget(GymPalApp(state: st));
       await t.pump();
