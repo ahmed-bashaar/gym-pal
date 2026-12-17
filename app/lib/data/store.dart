@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../logic/plan_builder.dart';
 import '../logic/schedule.dart';
 import '../logic/targets.dart';
 import '../logic/units.dart';
@@ -103,6 +104,14 @@ class AppState extends ChangeNotifier {
   /// Day of the last file backup, "yyyy-mm-dd".
   String? lastBackupOn;
 
+  /// The plan builder's last answers, to prefill it next time.
+  BuilderAnswers builderAnswers = BuilderAnswers.defaults;
+
+  void setBuilderAnswers(BuilderAnswers a) {
+    builderAnswers = a;
+    _changed();
+  }
+
   /// Exercise detail settings per exercise id: 'restSec', the bar per unit
   /// 'barKg_kg' / 'barKg_lb' (in kg) and the weight step per unit, 'inc_kg' /
   /// 'inc_lb' (in that unit), so a 2.5 kg step never turns into 5.5 lb. Read through [exercise].
@@ -184,6 +193,7 @@ class AppState extends ChangeNotifier {
         keepScreenOn = true;
         units = defaultUnits;
         lastBackupOn = null;
+        builderAnswers = BuilderAnswers.defaults;
         try {
           await storage.backup(raw);
           copyKept = true;
@@ -230,6 +240,7 @@ class AppState extends ChangeNotifier {
         keepScreenOn = d.keepScreenOn;
         units = d.units;
         lastBackupOn ??= d.lastBackupOn;
+        builderAnswers = d.builderAnswers;
       } catch (e) {
         try {
           await storage.backup(raw);
@@ -278,6 +289,7 @@ class AppState extends ChangeNotifier {
     'lastBackupOn': lastBackupOn,
     'exerciseOverrides': overrides,
     'defaultRest': defaultRest,
+    'builderAnswers': builderAnswers.toJson(),
   };
 
   void _fromJson(Map<String, Object?> j) {
@@ -303,6 +315,7 @@ class AppState extends ChangeNotifier {
     keepScreenOn = j['keepScreenOn'] as bool? ?? true;
     if (j['units'] case final String u when u == 'kg' || u == 'lb') units = u;
     lastBackupOn = j['lastBackupOn'] as String?;
+    builderAnswers = BuilderAnswers.fromJson(j['builderAnswers']);
     // Copied eagerly so a bad value fails here, not later inside exercise().
     overrides
       ..clear()
@@ -381,6 +394,7 @@ class AppState extends ChangeNotifier {
     keepScreenOn = d.keepScreenOn;
     units = d.units;
     lastBackupOn = d.lastBackupOn ?? lastBackupOn;
+    builderAnswers = d.builderAnswers;
     savesBlocked = false; // the user confirmed replacing everything, the unreadable file too
     _changed();
   }
@@ -569,6 +583,82 @@ class AppState extends ChangeNotifier {
     p.routineIds.removeAt(i);
     routines.remove(r.id);
     _changed();
+  }
+
+  /// Adds a routine at the end of [p]; the first routine of an empty plan becomes next.
+  Routine addRoutine(Plan p, String name, [List<RoutineExercise> exercises = const []]) {
+    final r = Routine(id: _id('r'), planId: p.id, name: name.trim().isEmpty ? 'Routine' : name.trim(), exercises: _validExercises(exercises));
+    routines[r.id] = r;
+    p.routineIds.add(r.id);
+    if (!p.routineIds.contains(p.nextRoutineId)) p.nextRoutineId = r.id;
+    _changed();
+    return r;
+  }
+
+  /// A copy of [r] right after it, named "(name) copy".
+  Routine duplicateRoutine(Routine r) {
+    final p = plan(r.planId)!;
+    final c = Routine(id: _id('r'), planId: p.id, name: '${r.name} copy', exercises: [...r.exercises]);
+    routines[c.id] = c;
+    p.routineIds.insert(p.routineIds.indexOf(r.id) + 1, c.id);
+    _changed();
+    return c;
+  }
+
+  /// Moves the routine at [from] to final index [to] (from ReorderableListView's
+  /// onReorder, first do `if (to > from) to--`). Next stays the same routine.
+  void moveRoutine(Plan p, int from, int to) {
+    final ids = p.routineIds;
+    if (from < 0 || from >= ids.length) return;
+    ids.insert(to.clamp(0, ids.length - 1), ids.removeAt(from));
+    _changed();
+  }
+
+  /// Replaces [r]'s exercises (sets/reps edits, reorder, add, remove).
+  /// An active workout keeps its own list; History keeps its snapshots.
+  void setRoutineExercises(Routine r, List<RoutineExercise> exercises) {
+    r.exercises = _validExercises(exercises);
+    _changed();
+  }
+
+  /// Drops unknown exercise ids and keeps sets and reps in range.
+  List<RoutineExercise> _validExercises(List<RoutineExercise> exs) => [
+    for (final e in exs)
+      if (exercises.containsKey(e.exerciseId))
+        RoutineExercise(e.exerciseId,
+            sets: e.sets.clamp(1, 10), repsMin: e.repsMin.clamp(1, 100), repsMax: e.repsMax.clamp(e.repsMin.clamp(1, 100), 100), start: e.start),
+  ];
+
+  /// Saves a whole edited plan in one go: [name] and [edited] routines in order,
+  /// each (id of an existing routine of [p] or null for a new one, name, exercises).
+  /// Routines of [p] left out are deleted; if next was one of them, next moves to
+  /// the following surviving routine. Returns false (and changes nothing) when
+  /// the name is empty or taken, or [edited] is empty.
+  bool savePlan(Plan p, String name, List<(String?, String, List<RoutineExercise>)> edited) {
+    final n = name.trim();
+    if (n.isEmpty || edited.isEmpty || plans.any((x) => x != p && x.name.toLowerCase() == n.toLowerCase())) return false;
+    final old = [...p.routineIds];
+    final ids = <String>[];
+    for (final (id, rName, exs) in edited) {
+      final keep = id != null && old.contains(id) && !ids.contains(id) ? routines[id] : null;
+      final r = keep ?? Routine(id: _id('r'), planId: p.id, name: '', exercises: []);
+      r
+        ..name = rName.trim().isEmpty ? (keep?.name ?? 'Routine') : rName.trim()
+        ..exercises = _validExercises(exs);
+      routines[r.id] = r;
+      ids.add(r.id);
+    }
+    final i = old.indexOf(p.nextRoutineId);
+    final next = i < 0 ? null : [...old.skip(i), ...old.take(i)].where(ids.contains).firstOrNull;
+    for (final id in old.where((id) => !ids.contains(id))) {
+      routines.remove(id);
+    }
+    p
+      ..name = n
+      ..routineIds = ids
+      ..nextRoutineId = next ?? ids.first;
+    _changed();
+    return true;
   }
 
   // ---------- workout ----------

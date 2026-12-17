@@ -292,3 +292,98 @@ const muscleMap = <String, List<String>>{
 };
 
 List<String> musclesOf(String id) => muscleMap[id] ?? const [];
+
+/// Gear the plan builder asks about. Bodyweight floor work needs none.
+enum Gear { barbell, rack, bench, dumbbells, cable, machines, pullupBar }
+
+/// Movement pattern of a library exercise, for the plan builder.
+enum Move { squat, hinge, lunge, horizontalPush, verticalPush, horizontalPull, verticalPull, chestIso, shoulderIso, triceps, biceps, legIso, calves, core, cardio }
+
+/// Plan builder facts about one library exercise.
+class BuilderMeta {
+  final Move move;
+  final Set<Gear> gear;
+
+  /// Stable and simple to learn: preferred for newbies.
+  final bool beginner;
+  const BuilderMeta(this.move, this.gear, {this.beginner = true});
+}
+
+const _bb = Gear.barbell, _rack = Gear.rack, _bench = Gear.bench, _db = Gear.dumbbells;
+const _cable = Gear.cable, _mach = Gear.machines, _bar = Gear.pullupBar;
+
+/// Library exercises the builder may pick; within a pattern, map order is
+/// preference order. Custom exercises are never here. Left out on purpose:
+/// ab-wheel and jump-rope (need gear the builder doesn't ask about).
+const builderMeta = <String, BuilderMeta>{
+  'back-squat': BuilderMeta(Move.squat, {_bb, _rack}),
+  'front-squat': BuilderMeta(Move.squat, {_bb, _rack}, beginner: false),
+  'leg-press': BuilderMeta(Move.squat, {_mach}),
+  'goblet-squat': BuilderMeta(Move.squat, {_db}),
+  'bw-squat': BuilderMeta(Move.squat, {}),
+  'deadlift': BuilderMeta(Move.hinge, {_bb}, beginner: false),
+  'romanian-deadlift': BuilderMeta(Move.hinge, {_bb}),
+  'hip-thrust': BuilderMeta(Move.hinge, {_bb, _bench}),
+  'db-rdl': BuilderMeta(Move.hinge, {_db}),
+  'glute-bridge': BuilderMeta(Move.hinge, {}),
+  'bulgarian-split-squat': BuilderMeta(Move.lunge, {_db, _bench}, beginner: false),
+  'db-lunge': BuilderMeta(Move.lunge, {_db}),
+  'step-up': BuilderMeta(Move.lunge, {_db, _bench}),
+  'reverse-lunge': BuilderMeta(Move.lunge, {}),
+  'bench-press': BuilderMeta(Move.horizontalPush, {_bb, _rack, _bench}),
+  'db-bench-press': BuilderMeta(Move.horizontalPush, {_db, _bench}),
+  'incline-bench': BuilderMeta(Move.horizontalPush, {_bb, _rack, _bench}, beginner: false),
+  'incline-db-press': BuilderMeta(Move.horizontalPush, {_db, _bench}),
+  'machine-chest-press': BuilderMeta(Move.horizontalPush, {_mach}),
+  'push-up': BuilderMeta(Move.horizontalPush, {}),
+  'overhead-press': BuilderMeta(Move.verticalPush, {_bb, _rack}),
+  'db-shoulder-press': BuilderMeta(Move.verticalPush, {_db}),
+  'pike-push-up': BuilderMeta(Move.verticalPush, {}, beginner: false),
+  'barbell-row': BuilderMeta(Move.horizontalPull, {_bb}, beginner: false),
+  'seated-row': BuilderMeta(Move.horizontalPull, {_cable}),
+  'db-row': BuilderMeta(Move.horizontalPull, {_db}),
+  'incline-db-row': BuilderMeta(Move.horizontalPull, {_db, _bench}),
+  'machine-row': BuilderMeta(Move.horizontalPull, {_mach}),
+  'inverted-row': BuilderMeta(Move.horizontalPull, {}),
+  'pull-up': BuilderMeta(Move.verticalPull, {_bar}, beginner: false),
+  'lat-pulldown': BuilderMeta(Move.verticalPull, {_cable}),
+  'chin-up': BuilderMeta(Move.verticalPull, {_bar}, beginner: false),
+  'cable-fly': BuilderMeta(Move.chestIso, {_cable}),
+  'db-fly': BuilderMeta(Move.chestIso, {_db, _bench}),
+  'lateral-raise': BuilderMeta(Move.shoulderIso, {_db}),
+  'face-pull': BuilderMeta(Move.shoulderIso, {_cable}),
+  'cable-lateral-raise': BuilderMeta(Move.shoulderIso, {_cable}),
+  'rear-delt-fly': BuilderMeta(Move.shoulderIso, {_db}),
+  'db-shrug': BuilderMeta(Move.shoulderIso, {_db}),
+  'triceps-pushdown': BuilderMeta(Move.triceps, {_cable}),
+  'overhead-triceps-ext': BuilderMeta(Move.triceps, {_db}),
+  'close-grip-bench': BuilderMeta(Move.triceps, {_bb, _rack, _bench}, beginner: false),
+  'db-skull-crusher': BuilderMeta(Move.triceps, {_db, _bench}),
+  'bench-dip': BuilderMeta(Move.triceps, {}),
+  'db-curl': BuilderMeta(Move.biceps, {_db}),
+  'barbell-curl': BuilderMeta(Move.biceps, {_bb}),
+  'hammer-curl': BuilderMeta(Move.biceps, {_db}),
+  'leg-curl': BuilderMeta(Move.legIso, {_mach}),
+  'leg-extension': BuilderMeta(Move.legIso, {_mach}),
+  'wall-sit': BuilderMeta(Move.legIso, {}),
+  'calf-raise': BuilderMeta(Move.calves, {_mach}),
+  'bw-calf-raise': BuilderMeta(Move.calves, {}),
+  'plank': BuilderMeta(Move.core, {}),
+  'dead-bug': BuilderMeta(Move.core, {}),
+  'cable-crunch': BuilderMeta(Move.core, {_cable}),
+  'hanging-knee-raise': BuilderMeta(Move.core, {_bar}, beginner: false),
+  'pallof-press': BuilderMeta(Move.core, {_cable}),
+  'side-plank': BuilderMeta(Move.core, {}),
+  'bird-dog': BuilderMeta(Move.core, {}),
+  'crunch': BuilderMeta(Move.core, {}),
+  'leg-raise': BuilderMeta(Move.core, {}),
+  'hollow-hold': BuilderMeta(Move.core, {}, beginner: false),
+  'russian-twist': BuilderMeta(Move.core, {}),
+  'mountain-climber': BuilderMeta(Move.core, {}),
+  'treadmill': BuilderMeta(Move.cardio, {_mach}),
+  'rower': BuilderMeta(Move.cardio, {_mach}),
+  'exercise-bike': BuilderMeta(Move.cardio, {_mach}),
+  'elliptical': BuilderMeta(Move.cardio, {_mach}),
+  'stair-climber': BuilderMeta(Move.cardio, {_mach}),
+  'outdoor-run': BuilderMeta(Move.cardio, {}),
+};
