@@ -585,42 +585,6 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  /// Adds a routine at the end of [p]; the first routine of an empty plan becomes next.
-  Routine addRoutine(Plan p, String name, [List<RoutineExercise> exercises = const []]) {
-    final r = Routine(id: _id('r'), planId: p.id, name: name.trim().isEmpty ? 'Routine' : name.trim(), exercises: _validExercises(exercises));
-    routines[r.id] = r;
-    p.routineIds.add(r.id);
-    if (!p.routineIds.contains(p.nextRoutineId)) p.nextRoutineId = r.id;
-    _changed();
-    return r;
-  }
-
-  /// A copy of [r] right after it, named "(name) copy".
-  Routine duplicateRoutine(Routine r) {
-    final p = plan(r.planId)!;
-    final c = Routine(id: _id('r'), planId: p.id, name: '${r.name} copy', exercises: [...r.exercises]);
-    routines[c.id] = c;
-    p.routineIds.insert(p.routineIds.indexOf(r.id) + 1, c.id);
-    _changed();
-    return c;
-  }
-
-  /// Moves the routine at [from] to final index [to] (from ReorderableListView's
-  /// onReorder, first do `if (to > from) to--`). Next stays the same routine.
-  void moveRoutine(Plan p, int from, int to) {
-    final ids = p.routineIds;
-    if (from < 0 || from >= ids.length) return;
-    ids.insert(to.clamp(0, ids.length - 1), ids.removeAt(from));
-    _changed();
-  }
-
-  /// Replaces [r]'s exercises (sets/reps edits, reorder, add, remove).
-  /// An active workout keeps its own list; History keeps its snapshots.
-  void setRoutineExercises(Routine r, List<RoutineExercise> exercises) {
-    r.exercises = _validExercises(exercises);
-    _changed();
-  }
-
   /// Drops unknown exercise ids and keeps sets and reps in range.
   List<RoutineExercise> _validExercises(List<RoutineExercise> exs) => [
     for (final e in exs)
@@ -633,11 +597,14 @@ class AppState extends ChangeNotifier {
   /// each (id of an existing routine of [p] or null for a new one, name, exercises).
   /// Routines of [p] left out are deleted; if next was one of them, next moves to
   /// the following surviving routine. Returns false (and changes nothing) when
-  /// the name is empty or taken, or [edited] is empty.
+  /// the name is empty or taken, [edited] is empty, or it leaves out the
+  /// routine of the workout in progress (like the Plan sheet's Delete).
   bool savePlan(Plan p, String name, List<(String?, String, List<RoutineExercise>)> edited) {
     final n = name.trim();
     if (n.isEmpty || edited.isEmpty || plans.any((x) => x != p && x.name.toLowerCase() == n.toLowerCase())) return false;
     final old = [...p.routineIds];
+    final busy = active?.routineId;
+    if (old.contains(busy) && !edited.any((e) => e.$1 == busy)) return false;
     final ids = <String>[];
     for (final (id, rName, exs) in edited) {
       final keep = id != null && old.contains(id) && !ids.contains(id) ? routines[id] : null;

@@ -134,7 +134,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('SAVE PLAN'));
     await t.pump();
-    expect(find.text('Give your plan a name.'), findsOneWidget);
+    expect(find.text('Give your plan a name.'), findsNWidgets(2)); // on the field and above Save
     await t.enterText(find.byType(TextField), 'Home days');
     await _wait(t);
     await t.tap(find.text('SAVE PLAN'));

@@ -92,6 +92,13 @@ const _splits = <int, (String, List<(String, String, int)>)>{
   6: ('Push / Pull / Legs', [('Push A', 'push', 0), ('Pull A', 'pull', 0), ('Legs A', 'legs', 0), ('Push B', 'push', 1), ('Pull B', 'pull', 1), ('Legs B', 'legs', 1)]),
 };
 
+/// For 5 and 6 days when the gear can't fill a Pull day (it would fall through
+/// to core work): upper and lower days instead, which bodyweight can fill.
+const _thinSplits = <int, (String, List<(String, String, int)>)>{
+  5: ('Upper / Lower + Full body', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Full body', 'fullA', 2)]),
+  6: ('Upper / Lower', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Upper C', 'upperA', 2), ('Lower C', 'lowerB', 2)]),
+};
+
 /// Hold start seconds, like the starters use.
 const _holdStart = {'side-plank': 20.0, 'hollow-hold': 20.0};
 
@@ -106,7 +113,7 @@ int slotCount(BuilderAnswers a) => switch (a.sessionMinutes) {
 /// Builds a draft plan from [a]. Deterministic; add it with AppState.addStarter.
 Starter buildPlan(BuilderAnswers a) {
   final days = a.daysPerWeek.clamp(2, 6);
-  final (planName, routines) = _splits[days]!;
+  var (planName, routines) = _splits[days]!;
   final n = slotCount(a);
   final newbie = a.experience == Experience.newbie;
 
@@ -136,8 +143,7 @@ Starter buildPlan(BuilderAnswers a) {
     return RoutineExercise(id, sets: sets + extra, repsMin: lo, repsMax: hi, start: ex.type == SetType.hold ? _holdStart[id] ?? 30 : null);
   }
 
-  final out = <(String, List<RoutineExercise>)>[];
-  for (final (name, kind, variant) in routines) {
+  List<RoutineExercise> routine(String kind, int variant) {
     final slots = _slots[kind]!;
     final used = <String>{};
     final exs = <RoutineExercise>[];
@@ -153,7 +159,18 @@ Starter buildPlan(BuilderAnswers a) {
       final id = pick(Move.cardio, used, 0)!; // outdoor-run needs nothing
       exs.add(RoutineExercise(id, sets: 1, start: a.sessionMinutes <= 30 ? 600 : 900));
     }
-    out.add((name, exs));
+    return exs;
+  }
+
+  List<(String, List<RoutineExercise>)> build(List<(String, String, int)> routines) => [
+    for (final (name, kind, variant) in routines) (name, routine(kind, variant)),
+  ];
+
+  var out = build(routines);
+  final thin = _thinSplits[days];
+  if (thin != null && out.any((r) => r.$1.startsWith('Pull') && r.$2.any((e) => builderMeta[e.exerciseId]!.move == Move.core))) {
+    planName = thin.$1;
+    out = build(thin.$2);
   }
 
   final g = a.gear;

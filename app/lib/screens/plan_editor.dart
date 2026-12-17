@@ -65,7 +65,7 @@ class _PlanEditorState extends State<PlanEditor> {
   bool _dirty = false;
   String? _nameError;
 
-  /// Why Save did not save, other than the name; shown above Save.
+  /// Why Save did not save; shown above Save (the name field can be scrolled away).
   String? _error;
 
   @override
@@ -104,11 +104,11 @@ class _PlanEditorState extends State<PlanEditor> {
     final name = _name.text.trim();
     final p = widget.plan;
     if (name.isEmpty) {
-      setState(() => _nameError = 'Give your plan a name.');
+      setState(() => _error = _nameError = 'Give your plan a name.');
       return;
     }
     if (st.plans.any((x) => x != p && x.name.toLowerCase() == name.toLowerCase())) {
-      setState(() => _nameError = 'You already have a plan called $name.');
+      setState(() => _error = _nameError = 'You already have a plan called $name.');
       return;
     }
     final empty = _routines.where((r) => r.exs.isEmpty).firstOrNull;
@@ -121,7 +121,10 @@ class _PlanEditorState extends State<PlanEditor> {
     ];
     final nav = Navigator.of(context);
     if (p != null) {
-      st.savePlan(p, name, routines);
+      if (!st.savePlan(p, name, routines)) {
+        setState(() => _error = 'Finish or discard your workout first.');
+        return;
+      }
       nav.pop();
       return;
     }
@@ -287,6 +290,8 @@ class _PlanEditorState extends State<PlanEditor> {
   Widget _routineCard(int i, _Routine r) {
     final g = context.gp;
     final many = _routines.length > 1;
+    // The routine of the workout in progress can't go, as in the Plan sheet.
+    final busy = r.id != null && r.id == AppScope.of(context).active?.routineId;
     // Explicit nodes: the routine name and Add exercises stay apart from each other for screen readers.
     return Semantics(
       explicitChildNodes: true,
@@ -321,6 +326,7 @@ class _PlanEditorState extends State<PlanEditor> {
                     if (many)
                       PopupMenuItem(
                         value: 'delete',
+                        enabled: !busy,
                         child: Text('Delete', style: GpText.body.copyWith(color: g.danger)),
                       ),
                   ],

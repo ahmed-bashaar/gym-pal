@@ -85,6 +85,17 @@ void main() {
     expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper', 'Lower', 'Push', 'Pull', 'Legs']);
   });
 
+  test('without gear for a Pull day, 5 and 6 days are upper and lower days', () {
+    const a = BuilderAnswers(gear: {}, daysPerWeek: 6, sessionMinutes: 45, goal: Goal.muscle, experience: Experience.newbie);
+    final d6 = buildPlan(a);
+    expect(d6.name, 'Upper / Lower · 6 days');
+    expect(d6.routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper C', 'Lower C']);
+    for (final (name, exs) in d6.routines) {
+      expect(exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length, lessThanOrEqualTo(2), reason: name);
+    }
+    expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Full body']);
+  });
+
   test('bodyweight fitness ends with a run', () {
     final d = buildPlan(const BuilderAnswers(gear: {}, daysPerWeek: 3, sessionMinutes: 30, goal: Goal.fitness, experience: Experience.newbie));
     expect(d.kit, Kit.none);
@@ -118,24 +129,12 @@ void main() {
       expect(st.addStarter(d).name, '${d.name} 2');
     });
 
-    test('add, duplicate, move, rename, delete routines keep next valid', () {
-      final p = st.createPlan('Mine');
-      expect(p.nextRoutineId, '');
-      final a = st.addRoutine(p, 'A', [const RoutineExercise('bench-press'), const RoutineExercise('nope')]);
+    test('deleteRoutine moves next to the following one (wraps)', () {
+      final p = st.addStarter(buildPlan(BuilderAnswers.defaults));
+      final [a, _, c] = st.routinesOf(p);
+      p.nextRoutineId = c.id;
+      st.deleteRoutine(c);
       expect(p.nextRoutineId, a.id);
-      expect(a.exercises.map((e) => e.exerciseId), ['bench-press']); // unknown ids dropped
-      final b = st.addRoutine(p, 'B');
-      final c = st.duplicateRoutine(a);
-      expect(p.routineIds, [a.id, c.id, b.id]);
-      expect(c.name, 'A copy');
-      st.moveRoutine(p, 0, 2);
-      expect(p.routineIds, [c.id, b.id, a.id]);
-      expect(p.nextRoutineId, a.id);
-      st.deleteRoutine(a); // next moves to the following one (wraps)
-      expect(p.nextRoutineId, c.id);
-      st.setRoutineExercises(b, [const RoutineExercise('plank', sets: 0, start: 30), const RoutineExercise('push-up', repsMin: 12, repsMax: 5)]);
-      expect(b.exercises.first.sets, 1);
-      expect(b.exercises.last.repsMax, 12);
     });
 
     test('savePlan saves everything at once and keeps workouts working', () async {
@@ -151,13 +150,19 @@ void main() {
       st.createPlan('Taken');
       expect(st.savePlan(p, 'taken', [(c.id, 'C', c.exercises)]), isFalse);
       expect(st.savePlan(p, 'Mine', []), isFalse);
+      // B is in progress: leaving it out is refused, as the Plan sheet does.
+      expect(st.savePlan(p, 'Mine', [(a.id, 'A', a.exercises), (c.id, 'C', c.exercises)]), isFalse);
       expect(p.routineIds, hasLength(3));
+      expect(st.routines.containsKey(b.id), isTrue);
+      st.logSet(w.exercises.first, LoggedSet(weight: 20, reps: 8));
+      expect(st.finishActive(), isNotNull);
+      expect(p.nextRoutineId, c.id);
 
-      // Drop B (next and active), reorder, rename, add a new one.
+      // Drop B now, reorder, rename, add a new one.
       expect(
         st.savePlan(p, ' Mine ', [
           (c.id, 'Third', [const RoutineExercise('plank', start: 30)]),
-          (null, 'New', [const RoutineExercise('push-up')]),
+          (null, 'New', [const RoutineExercise('push-up'), const RoutineExercise('nope')]),
           (a.id, '', a.exercises),
         ]),
         isTrue,
@@ -165,15 +170,12 @@ void main() {
       expect(p.name, 'Mine');
       expect(p.routineIds.first, c.id);
       expect(p.routineIds.last, a.id);
-      expect(p.nextRoutineId, c.id); // the one after B in the old order
+      expect(p.nextRoutineId, c.id);
       expect(st.routines.containsKey(b.id), isFalse);
       expect(c.name, 'Third');
       expect(a.name, 'Full body A'); // blank name keeps the old one
-      // The active workout of the deleted routine still logs and finishes.
-      st.logSet(w.exercises.first, LoggedSet(weight: 20, reps: 8));
-      expect(st.finishActive(), isNotNull);
-      expect(st.workouts.last.routineNameSnapshot, 'Full body B');
-      expect(p.nextRoutineId, c.id);
+      expect(st.routines[p.routineIds[1]]!.exercises.map((e) => e.exerciseId), ['push-up']); // unknown ids dropped
+      expect(st.workouts.last.routineNameSnapshot, 'Full body B'); // History keeps its snapshot
 
       st.setBuilderAnswers(BuilderAnswers.defaults.copyWith(daysPerWeek: 5));
       await st.flush();
