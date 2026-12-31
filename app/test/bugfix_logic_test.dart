@@ -229,6 +229,18 @@ void main() {
     expect(result, isNull);
   });
 
+  test('lb: the weight filled in and the same weight typed are one weight', () {
+    const units = 'lb';
+    for (var pounds = 50.0; pounds <= 500; pounds += 5) {
+      final filledIn = roundToLoadable(fromDisplay(pounds - 5, units) + fromDisplay(5, units), units, 2.5);
+      expect(filledIn, fromDisplay(pounds, units), reason: '$pounds lb');
+    }
+
+    final saved = LoggedSet(weight: fromDisplay(220, units) + fromDisplay(5, units), reps: 5);
+    expect(LoggedSet.fromJson(saved.toJson()).weight, fromDisplay(225, units));
+    expect(LoggedSet.fromJson(LoggedSet(weight: 82.5).toJson()).weight, 82.5);
+  });
+
   test('dates of another year show the year', () {
     final today = DateTime(2026, 12, 18);
     expect(shortDay(DateTime(2025, 12, 4), today), '4 Dec 2025');

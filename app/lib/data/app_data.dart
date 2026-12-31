@@ -82,10 +82,12 @@ abstract class AppData extends ChangeNotifier {
 
   /// Which of the workout's entries of the same exercise this one is: 0 for the first.
   /// A routine can hold an exercise twice (heavy, then lighter sets).
-  int occurrenceOf(WorkoutExercise workoutExercise, Workout workout) => workout.exercises
-      .where((other) => other.exerciseId == workoutExercise.exerciseId)
-      .toList()
-      .indexOf(workoutExercise);
+  int occurrenceOf(WorkoutExercise workoutExercise, Workout workout) =>
+      workoutExercise.occurrence ??
+      workout.exercises
+          .where((other) => other.exerciseId == workoutExercise.exerciseId)
+          .toList()
+          .indexOf(workoutExercise);
 
   /// The routine slot for the given occurrence of an exercise, else its first one. Null when it has none.
   RoutineExercise? slotIn(Routine? routine, String exerciseId, {int occurrence = 0}) {

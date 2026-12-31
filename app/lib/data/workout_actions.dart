@@ -35,6 +35,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
           WorkoutExercise(slot.exerciseId, planned: slot.sets),
       ],
     );
+    _noteOccurrences(workout);
     active = workout;
     changed();
     return workout;
@@ -51,12 +52,23 @@ mixin WorkoutActions on AppData, ExerciseSetup {
     }
 
     workout.finishedAt = now;
+    _noteOccurrences(workout);
     workout.exercises.removeWhere((workoutExercise) => workoutExercise.logged.isEmpty);
     workouts.add(workout);
     final trainedPlan = plan(workout.planId);
     if (trainedPlan != null) advanceRotation(trainedPlan, workout);
     changed();
     return workout;
+  }
+
+  /// Notes which entry of its routine each exercise follows, where the routine has it more than once: a swap
+  /// or an exercise left out would shift the count in [occurrenceOf].
+  void _noteOccurrences(Workout workout) {
+    final slots = routines[workout.routineId]?.exercises ?? const <RoutineExercise>[];
+    for (final workoutExercise in workout.exercises) {
+      final isRepeated = slots.where((slot) => slot.exerciseId == workoutExercise.exerciseId).length > 1;
+      workoutExercise.occurrence = isRepeated ? occurrenceOf(workoutExercise, workout) : null;
+    }
   }
 
   /// "Not this one?" and Discard: drops the workout, changes nothing.

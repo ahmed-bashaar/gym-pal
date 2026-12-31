@@ -1,6 +1,7 @@
 // Plain data classes with JSON. Dates are local calendar days stored as
 // "yyyy-mm-dd" strings and handled as UTC-midnight DateTimes (see day.dart).
 
+import '../logic/units.dart';
 import 'day.dart';
 
 enum SetType { weightReps, repsOnly, hold, timeDistance }
@@ -262,7 +263,7 @@ class LoggedSet {
   };
 
   factory LoggedSet.fromJson(Map<String, Object?> json) => LoggedSet(
-    weight: _amount(json['weight']),
+    weight: _loggedKg(json['weight']),
     reps: _amount(json['reps'])?.toInt(),
     seconds: _amount(json['seconds'])?.toInt(),
     distanceKm: _amount(json['distanceKm']),
@@ -281,14 +282,24 @@ class WorkoutExercise {
   List<LoggedSet> logged;
   bool skipped;
 
-  WorkoutExercise(this.exerciseId, {this.planned = _defaultPlanned, List<LoggedSet>? logged, this.skipped = false})
-    : logged = logged ?? [];
+  /// Which entry of [exerciseId] in its routine this follows, 0 for the first; null unless the routine has it
+  /// more than once.
+  int? occurrence;
+
+  WorkoutExercise(
+    this.exerciseId, {
+    this.planned = _defaultPlanned,
+    List<LoggedSet>? logged,
+    this.skipped = false,
+    this.occurrence,
+  }) : logged = logged ?? [];
 
   Map<String, Object?> toJson() => {
     'exerciseId': exerciseId,
     'planned': planned,
     'logged': [for (final loggedSet in logged) loggedSet.toJson()],
     'skipped': skipped,
+    'occurrence': ?occurrence,
   };
 
   factory WorkoutExercise.fromJson(Map<String, Object?> json) => WorkoutExercise(
@@ -299,6 +310,7 @@ class WorkoutExercise {
         LoggedSet.fromJson((loggedSet as Map).cast<String, Object?>()),
     ],
     skipped: json['skipped'] as bool? ?? false,
+    occurrence: json['occurrence'] == null ? null : _whole(json['occurrence'], or: 0, min: 0),
   );
 }
 
@@ -399,6 +411,11 @@ int _whole(Object? json, {required int or, required int min, int max = 1 << 31})
 double? _amount(Object? json) {
   final number = (json as num?)?.toDouble();
   return number == null || !number.isFinite || number < 0 ? null : number;
+}
+
+double? _loggedKg(Object? json) {
+  final kg = _amount(json);
+  return kg == null ? null : withoutPoundError(kg);
 }
 
 String? _day(Object? json) => isDayKey(json) ? json as String : null;

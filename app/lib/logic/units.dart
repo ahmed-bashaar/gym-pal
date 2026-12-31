@@ -21,6 +21,13 @@ double toDisplay(double kg, String units) => units == 'lb' ? (kg / kgPerLb * 100
 
 double fromDisplay(double displayWeight, String units) => units == 'lb' ? displayWeight * kgPerLb : displayWeight;
 
+/// [kg] as [fromDisplay] gives it when it is a pound weight but for floating point error
+/// (220 lb + 5 lb in kg is not quite 225 lb), so that stored weights compare equal. Others stay as they are.
+double withoutPoundError(double kg) {
+  final pounds = fromDisplay(toDisplay(kg, 'lb'), 'lb');
+  return (pounds - kg).abs() < 1e-9 ? pounds : kg;
+}
+
 /// The number only: "82.5", "135", "181.9" (lb shows at most one decimal).
 String formatWeight(double kg, String units) {
   if (units != 'lb') return formatKg(kg);
@@ -53,7 +60,8 @@ double _nextOnGrid(double current, int direction, double increment) {
 double roundToLoadable(double kg, String units, double incrementKg, {bool down = false}) {
   final step = units == 'lb' ? math.min(toDisplay(incrementKg, units), _lbStep) : 0.25;
   final isLoadable = units == 'lb' && _isMultiple(toDisplay(kg, units), _smallestLbStep);
-  if (step <= 0 || isLoadable) return kg;
+  if (isLoadable) return withoutPoundError(kg);
+  if (step <= 0) return kg;
 
   final stepCount = toDisplay(kg, units) / step;
   final wholeSteps = down ? (stepCount + _tolerance).floorToDouble() : stepCount.roundToDouble();
