@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day.dart';
 import '../logic/schedule.dart';
 import '../ui/app_scope.dart';
+import '../ui/large_text.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'add_plan.dart';
@@ -120,28 +121,30 @@ class _Footer extends StatelessWidget {
   const _Footer();
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: GpButton(
-          'One-time workout',
-          kind: BtnKind.secondary,
-          block: true,
-          onPressed: () => _startFreeWorkout(context),
-        ),
-      ),
-      const SizedBox(width: space3),
-      Expanded(
-        child: GpButton(
-          'Add a routine',
-          kind: BtnKind.ghost,
-          icon: Icons.add,
-          block: true,
-          onPressed: () => openAddPlan(context),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final oneTimeWorkout = GpButton(
+      'One-time workout',
+      kind: BtnKind.secondary,
+      block: true,
+      onPressed: () => _startFreeWorkout(context),
+    );
+    final addRoutine = GpButton(
+      'Add a routine',
+      kind: BtnKind.ghost,
+      icon: Icons.add,
+      block: true,
+      onPressed: () => openAddPlan(context),
+    );
+
+    if (usesLargeText(context)) return Column(spacing: space2, children: [oneTimeWorkout, addRoutine]);
+    return Row(
+      spacing: space3,
+      children: [
+        Expanded(child: oneTimeWorkout),
+        Expanded(child: addRoutine),
+      ],
+    );
+  }
 }
 
 void _startFreeWorkout(BuildContext context) {

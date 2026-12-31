@@ -71,6 +71,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final appState = AppScope.of(context);
     final colors = context.gp;
+    final isTyping = MediaQuery.viewInsetsOf(context).bottom > 0;
     final pages = [const TrainScreen(), const ExercisesScreen(), const HistoryScreen()];
 
     // System Back on Exercises or History goes to Train first instead of leaving the app.
@@ -89,7 +90,7 @@ class _ShellState extends State<Shell> {
               const _NotSavedBanner('Can’t read your saved data. Changes aren’t being saved.')
             else if (appState.saveFailed)
               const _NotSavedBanner('Changes aren’t being saved. Your phone may be full.'),
-            if (appState.active != null && _tab != _trainTab) const ResumeBar(),
+            if (appState.active != null && _tab != _trainTab && !isTyping) const ResumeBar(),
           ],
         ),
         bottomNavigationBar: NavigationBar(

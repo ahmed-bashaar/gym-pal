@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'buttons.dart';
-import 'large_text.dart';
 import 'theme.dart';
+
+/// A screen narrower than this, at normal text size, breaks a word like "Discard" in one of two buttons side by side.
+const _minWidthForTwoButtons = 280.0;
 
 typedef DialogActionsBuilder = List<Widget> Function(BuildContext dialogContext);
 
@@ -77,7 +79,7 @@ class GpDialogFrame extends StatelessWidget {
   }
 }
 
-/// Buttons side by side, or one above the other when large text would split their words.
+/// Buttons side by side, or one above the other when that would split their words.
 class _DialogActions extends StatelessWidget {
   final List<Widget> buttons;
 
@@ -85,7 +87,9 @@ class _DialogActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (usesLargeText(context)) return Column(spacing: space2, children: buttons);
+    final widthAtNormalText = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1);
+    if (widthAtNormalText < _minWidthForTwoButtons) return Column(spacing: space2, children: buttons);
+
     return Row(
       spacing: space2,
       children: [for (final button in buttons) Expanded(child: button)],
