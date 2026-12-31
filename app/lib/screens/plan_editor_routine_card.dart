@@ -82,7 +82,13 @@ class RoutineCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: space2),
-              child: GpButton('Add exercises', kind: BtnKind.ghost, icon: Icons.add, onPressed: onAddExercises),
+              child: GpButton(
+                'Add exercises',
+                semantic: 'Add exercises to ${routine.name}',
+                kind: BtnKind.ghost,
+                icon: Icons.add,
+                onPressed: onAddExercises,
+              ),
             ),
           ],
         ),

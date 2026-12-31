@@ -54,7 +54,7 @@ final _modals = <String, _OpenModal>{
   'create exercise': (context, _) => showCreateExercise(context, 'Sled push'),
   'swap': (context, appState) => showSwapSheet(context, appState.active!.exercises.first),
   'finish': (context, _) => showFinishSheet(context),
-  'add to plan': (context, appState) => saveAsRoutineFlow(context, appState, () => appState.active!),
+  'save to a routine': (context, appState) => saveAsRoutineFlow(context, appState, () => appState.active!),
   'plan sheet': (context, appState) => openPlanSheet(context, appState.plans.first),
   'routine picker': (context, appState) => showRoutinePicker(context, appState.plans.first),
   'sets and reps': (context, appState) =>
@@ -62,11 +62,11 @@ final _modals = <String, _OpenModal>{
   'confirm': (context, _) => showGpConfirm(
     context,
     title: 'Discard your changes?',
-    text: 'Your plan stays as it was.',
+    text: 'Your routine stays as it was.',
     action: 'Discard',
     cancel: 'Keep editing',
   ),
-  'name': (context, _) => showNameDialog(context, title: 'Rename routine', initial: 'Push', save: (_) => null),
+  'name': (context, _) => showNameDialog(context, title: 'Rename workout', initial: 'Push', save: (_) => null),
 };
 
 /// What must stay in the safe area: buttons and scrolling parts that are not themselves inside a scrolling part.

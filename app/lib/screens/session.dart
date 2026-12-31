@@ -45,7 +45,7 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _saveAsRoutine(AppState appState) async {
     final saved = await saveAsRoutineFlow(context, appState, () => widget.workout);
-    if (saved && mounted) showGpSnack(context, 'Saved as a routine');
+    if (saved && mounted) showGpSnack(context, 'Saved to a routine');
   }
 
   void _delete(AppState appState) {
@@ -84,7 +84,7 @@ class _SessionScreenState extends State<SessionScreen> {
                       _MenuAction.deleteWorkout => _delete(appState),
                     },
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: _MenuAction.saveAsRoutine, child: Text('Save as routine')),
+                      PopupMenuItem(value: _MenuAction.saveAsRoutine, child: Text('Save to a routine')),
                       PopupMenuItem(value: _MenuAction.deleteWorkout, child: Text('Delete workout')),
                     ],
                   ),

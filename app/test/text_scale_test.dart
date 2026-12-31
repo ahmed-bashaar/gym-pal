@@ -36,9 +36,9 @@ void main() {
     await t.pumpWidget(_app(st, const Shell()));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    await t.scrollUntilVisible(find.text('Build a plan'), 200);
+    await t.scrollUntilVisible(find.text('Build a routine'), 200);
     await t.pumpAndSettle();
-    await t.tap(find.text('Build a plan'));
+    await t.tap(find.text('Build a routine'));
     await t.pumpAndSettle();
     await t.tap(find.text('CONTINUE'));
     await t.pumpAndSettle();
@@ -49,11 +49,11 @@ void main() {
       await t.tap(find.text(a));
       await t.pumpAndSettle();
     }
-    expect(find.text('SAVE PLAN'), findsOneWidget);
+    expect(find.text('SAVE ROUTINE'), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.tap(find.text('Adjust it'));
     await t.pumpAndSettle();
-    expect(find.text('NEW PLAN'), findsOneWidget);
+    expect(find.text('NEW ROUTINE'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

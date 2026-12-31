@@ -30,9 +30,9 @@ const _holdGraceSeconds = 30;
 /// The one confirm for throwing away the workout in progress (Train and Workout).
 Future<bool> confirmDeleteWorkout(BuildContext context) => showGpConfirm(
   context,
-  title: 'Delete this workout?',
-  text: 'This can’t be undone.',
-  action: 'Delete',
+  title: 'Discard this workout?',
+  text: 'The sets you logged will be lost.',
+  action: 'Discard',
   danger: true,
 );
 

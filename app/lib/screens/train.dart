@@ -98,18 +98,18 @@ class _NoPlans extends StatelessWidget {
           ),
           const SizedBox(height: space4),
           Text(
-            'No plan yet',
+            'No routine yet',
             style: GpText.title.copyWith(color: colors.ink),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: space4),
-          GpButton('Build a plan', block: true, onPressed: () => openBuildPlan(context)),
+          GpButton('Build a routine', block: true, onPressed: () => openBuildPlan(context)),
           const SizedBox(height: space3),
           GpButton('Make my own', kind: BtnKind.secondary, block: true, onPressed: () => openPlanEditor(context)),
           const SizedBox(height: space3),
-          GpButton('Starter plans', kind: BtnKind.ghost, block: true, onPressed: () => openAddPlan(context)),
+          GpButton('Starter routines', kind: BtnKind.ghost, block: true, onPressed: () => openAddPlan(context)),
           if (!hasActiveWorkout)
-            GpButton('Free workout', kind: BtnKind.ghost, block: true, onPressed: () => _startFreeWorkout(context)),
+            GpButton('One-time workout', kind: BtnKind.ghost, block: true, onPressed: () => _startFreeWorkout(context)),
         ],
       ),
     );
@@ -124,7 +124,7 @@ class _Footer extends StatelessWidget {
     children: [
       Expanded(
         child: GpButton(
-          'Free workout',
+          'One-time workout',
           kind: BtnKind.secondary,
           block: true,
           onPressed: () => _startFreeWorkout(context),
@@ -133,7 +133,7 @@ class _Footer extends StatelessWidget {
       const SizedBox(width: space3),
       Expanded(
         child: GpButton(
-          'Add a plan',
+          'Add a routine',
           kind: BtnKind.ghost,
           icon: Icons.add,
           block: true,

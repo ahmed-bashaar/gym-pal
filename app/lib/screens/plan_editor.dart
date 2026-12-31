@@ -55,7 +55,7 @@ class _PlanEditorState extends State<PlanEditor> {
     final plan = widget.plan;
     if (plan != null) return plan.name;
 
-    // A draft gets the name Save plan would give it, so Save doesn't refuse a taken name.
+    // A draft gets the name Save routine would give it, so Save doesn't refuse a taken name.
     final draft = widget.draft;
     return draft == null ? '' : appState.uniquePlanName(draft.name);
   }
@@ -72,7 +72,7 @@ class _PlanEditorState extends State<PlanEditor> {
     if (draft != null) {
       return [for (final (name, slots) in draft.routines) EditableRoutine(name: name, slots: slots)];
     }
-    return [EditableRoutine(name: 'Routine A')];
+    return [EditableRoutine(name: 'Workout A')];
   }
 
   @override
@@ -92,12 +92,12 @@ class _PlanEditorState extends State<PlanEditor> {
 
   void _addRoutine() => _edit(() => _routines.add(EditableRoutine(name: _nextRoutineName())));
 
-  /// "Routine B" for the second routine, and so on; skips names in use.
+  /// "Workout B" for the second routine, and so on; skips names in use.
   String _nextRoutineName() {
     final takenNames = {for (final routine in _routines) routine.name};
     for (var i = _routines.length; ; i++) {
       final suffix = i < 26 ? String.fromCharCode('A'.codeUnitAt(0) + i) : '${i + 1}';
-      final name = 'Routine $suffix';
+      final name = 'Workout $suffix';
       if (!takenNames.contains(name)) return name;
     }
   }
@@ -119,7 +119,7 @@ class _PlanEditorState extends State<PlanEditor> {
   void _renameRoutine(EditableRoutine routine) {
     showNameDialog(
       context,
-      title: 'Rename routine',
+      title: 'Rename workout',
       initial: routine.name,
       save: (name) {
         _edit(() => routine.name = name.trim());
@@ -170,18 +170,18 @@ class _PlanEditorState extends State<PlanEditor> {
   }
 
   String? _nameProblem(String name) {
-    if (name.isEmpty) return 'Give your plan a name.';
+    if (name.isEmpty) return 'Give your routine a name.';
 
     final otherPlans = AppScope.read(context).plans.where((plan) => plan != widget.plan);
     final isTaken = otherPlans.any((plan) => plan.name.toLowerCase() == name.toLowerCase());
-    return isTaken ? 'You already have a plan called $name.' : null;
+    return isTaken ? 'You already have a routine called $name.' : null;
   }
 
   void _saveChanges(Plan plan, String name) {
     final saved = AppScope.read(context)
         .savePlan(plan, name, [for (final routine in _routines) (routine.id, routine.name, routine.slots)]);
     if (!saved) {
-      setState(() => _saveError = 'Finish or discard your workout first.');
+      setState(() => _saveError = 'Finish or discard the workout in progress first.');
       return;
     }
     Navigator.of(context).pop();
@@ -208,8 +208,8 @@ class _PlanEditorState extends State<PlanEditor> {
     final navigator = Navigator.of(context);
     final confirmed = await showGpConfirm(
       context,
-      title: _isNewPlan ? 'Discard this plan?' : 'Discard your changes?',
-      text: _isNewPlan ? 'It won’t be saved.' : 'Your plan stays as it was.',
+      title: _isNewPlan ? 'Discard this routine?' : 'Discard your changes?',
+      text: _isNewPlan ? 'It won’t be saved.' : 'Your routine stays as it was.',
       action: 'Discard',
       danger: true,
       cancel: 'Keep editing',
@@ -236,7 +236,7 @@ class _PlanEditorState extends State<PlanEditor> {
       body: SafeArea(
         child: Column(
           children: [
-            _Header(title: _isNewPlan ? 'NEW PLAN' : 'EDIT PLAN'),
+            _Header(title: _isNewPlan ? 'NEW ROUTINE' : 'EDIT ROUTINE'),
             Expanded(
               child: ReorderableListView(
                 buildDefaultDragHandles: false,
@@ -248,7 +248,7 @@ class _PlanEditorState extends State<PlanEditor> {
                 ),
                 footer: Align(
                   alignment: Alignment.centerLeft,
-                  child: GpButton('Add routine', kind: BtnKind.secondary, icon: Icons.add, onPressed: _addRoutine),
+                  child: GpButton('Add workout', kind: BtnKind.secondary, icon: Icons.add, onPressed: _addRoutine),
                 ),
                 onReorderItem: _moveRoutine,
                 children: [
@@ -315,10 +315,10 @@ class _NameAndRoutinesTitle extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           style: GpText.body.copyWith(color: context.gp.ink),
           onChanged: (_) => onNameChanged(),
-          decoration: InputDecoration(labelText: 'Plan name', errorText: nameError, errorMaxLines: 3),
+          decoration: InputDecoration(labelText: 'Routine name', errorText: nameError, errorMaxLines: 3),
         ),
         const SizedBox(height: space6),
-        const Overline('Routines'),
+        const Overline('Workouts'),
       ],
     ),
   );
@@ -344,7 +344,7 @@ class _SaveBar extends StatelessWidget {
             ),
             const SizedBox(height: space2),
           ],
-          GpButton('Save plan', xl: true, onPressed: onSave),
+          GpButton('Save routine', xl: true, onPressed: onSave),
         ],
       ),
     );

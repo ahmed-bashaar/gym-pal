@@ -24,7 +24,7 @@ class Target {
 }
 
 /// What to aim for today, from the last session in the same plan, falling back to
-/// the global last session. Free workouts ([planId] null) use the global one.
+/// the global last session. One-time workouts ([planId] null) use the global one.
 /// [occurrence] as in [lastSets]. Weights stay kg, rounded to what loads in [units].
 Target target(
   Exercise exercise,

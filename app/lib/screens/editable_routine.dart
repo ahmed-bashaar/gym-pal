@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/models.dart';
 
-/// The plan editor's working copy of a routine; the saved one stays as it is until Save plan.
+/// The plan editor's working copy of a routine; the saved one stays as it is until Save routine.
 class EditableRoutine {
   /// Identifies the card while it is dragged: a new routine has no [id] yet.
   final key = UniqueKey();

@@ -11,12 +11,12 @@ const _daysInWeek = 7;
 const _maxDaysBetween = 7;
 const _whenLabels = {When.inOrder: 'In order', When.setDays: 'On set days', When.everyN: 'Every few days'};
 
-/// Save as routine (Finish and Session detail): picks a plan on the "Add to"
-/// sheet (skipped with no plans: "My routines") and saves the workout from
+/// Save to a routine (Finish and Session detail): picks a plan on the "Add to"
+/// sheet (skipped with no plans: "My routine") and saves the workout from
 /// [getWorkout] there. A past workout that has a plan keeps counting in it.
 /// Returns false when the sheet was closed.
 Future<bool> saveAsRoutineFlow(BuildContext context, AppState appState, Workout? Function() getWorkout) async {
-  var choice = const _PlanChoice.newPlan('My routines');
+  var choice = const _PlanChoice.newPlan('My routine');
   if (appState.plans.isNotEmpty) {
     final picked = await showGpSheet<_PlanChoice>(context, builder: (_) => const _AddToSheet());
     if (picked == null || !context.mounted) return false;
@@ -55,7 +55,7 @@ class _PlanChoice {
     : existingPlan = null;
 }
 
-/// "Add to plan": pops a picked plan, or a new plan's name and When.
+/// "Save to a routine": pops a picked plan, or a new plan's name and When.
 class _AddToSheet extends StatefulWidget {
   const _AddToSheet();
 
@@ -111,7 +111,7 @@ class _AddToSheetState extends State<_AddToSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetTitleRow('Add to plan'),
+          const SheetTitleRow('Save to a routine'),
           const SizedBox(height: space3),
           Container(
             clipBehavior: Clip.antiAlias,
@@ -128,7 +128,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                   ),
                   Divider(height: 1, color: colors.line),
                 ],
-                _PlanOption(isSelected: _isNewPlan, icon: Icons.add, title: 'New plan…', onTap: _pickNewPlan),
+                _PlanOption(isSelected: _isNewPlan, icon: Icons.add, title: 'New routine…', onTap: _pickNewPlan),
                 if (_isNewPlan) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
@@ -136,7 +136,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                       controller: _nameController,
                       autofocus: true,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Plan name'),
+                      decoration: const InputDecoration(labelText: 'Routine name'),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -149,7 +149,7 @@ class _AddToSheetState extends State<_AddToSheet> {
             ),
           ),
           const SizedBox(height: space4),
-          GpButton('Save routine', xl: true, onPressed: choice == null ? null : () => Navigator.pop(context, choice)),
+          GpButton('Save', xl: true, onPressed: choice == null ? null : () => Navigator.pop(context, choice)),
         ],
       ),
     );

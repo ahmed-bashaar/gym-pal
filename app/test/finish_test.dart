@@ -46,7 +46,7 @@ void main() {
     expect(st.active, isNull);
   });
 
-  testWidgets('Save as routine with no plans creates My routines', (tester) async {
+  testWidgets('Save to a routine with no plans creates My routine', (tester) async {
     final st = AppState(MemoryStorage());
     final w = st.startWorkout();
     st.addExercises([st.exercises.keys.first]);
@@ -62,12 +62,12 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save as routine'));
+    await tester.tap(find.text('Save to a routine'));
     await tester.pumpAndSettle();
 
     expect(st.active, isNull);
-    expect(st.plans.single.name, 'My routines');
-    expect(st.nextRoutine(st.plans.single).name, 'My routines routine 1');
+    expect(st.plans.single.name, 'My routine');
+    expect(st.nextRoutine(st.plans.single).name, 'My routine workout 1');
     expect(st.workouts.single.planId, st.plans.single.id);
   });
 
@@ -143,21 +143,21 @@ void main() {
     st.addExercises([st.exercises.keys.first]);
     st.logSet(w.exercises.first, LoggedSet(weight: 20, reps: 10));
     await openSheet(tester, st);
-    await tester.tap(find.text('Save as routine'));
+    await tester.tap(find.text('Save to a routine'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New plan…'));
+    await tester.tap(find.text('New routine…'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Travel');
     await tester.ensureVisible(find.text('On set days'));
     await tester.tap(find.text('On set days'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE ROUTINE'), warnIfMissed: false);
+    await tester.tap(find.text('SAVE'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(st.plans, hasLength(1)); // no day picked yet: Save routine stays off
     await tester.ensureVisible(find.text('Tue'));
     await tester.tap(find.text('Tue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE ROUTINE'));
+    await tester.tap(find.text('SAVE'));
     await tester.pumpAndSettle();
     final p = st.plans.last;
     expect(p.name, 'Travel');

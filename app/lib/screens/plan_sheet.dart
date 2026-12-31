@@ -21,13 +21,13 @@ const _maxEveryN = 7;
 Future<void> openPlanSheet(BuildContext context, Plan plan, {bool focusWhen = false}) =>
     showGpSheet<void>(context, full: true, builder: (_) => _PlanSheet(plan: plan));
 
-/// "Remove X and its N routines?" confirm; true when the user chose Remove.
+/// "Remove X and its N workouts?" confirm; true when the user chose Remove.
 Future<bool> confirmRemovePlan(BuildContext context, Plan plan) {
   final count = plan.routineIds.length;
   return showGpConfirm(
     context,
-    title: 'Remove ${plan.name} and its $count routine${count == 1 ? '' : 's'}?',
-    text: 'Your workouts stay in History.',
+    title: 'Remove ${plan.name} and its $count workout${count == 1 ? '' : 's'}?',
+    text: 'What you’ve done stays in History.',
     action: 'Remove',
     danger: true,
   );
@@ -156,7 +156,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                 const SizedBox(height: space3),
                 HintLine(icon: Icons.track_changes, target: true, text: Text(_nextHint())),
                 const SizedBox(height: space4),
-                const Overline('Routines'),
+                const Overline('Workouts'),
                 const SizedBox(height: space2),
                 _RoutineList(plan: plan),
                 const SizedBox(height: space3),
@@ -165,15 +165,18 @@ class _PlanSheetState extends State<_PlanSheet> {
                   runSpacing: space2,
                   children: [
                     GpButton(
-                      'Edit plan',
+                      'Edit routine',
                       kind: BtnKind.secondary,
                       onPressed: () => openPlanEditor(context, plan: plan),
                     ),
-                    GpButton('Remove plan', kind: BtnKind.dangerGhost, onPressed: isRunning ? null : _removePlan),
+                    GpButton('Remove routine', kind: BtnKind.dangerGhost, onPressed: isRunning ? null : _removePlan),
                   ],
                 ),
                 if (isRunning)
-                  Text('Finish or discard your workout first', style: GpText.caption.copyWith(color: context.gp.ink)),
+                  Text(
+                    'Finish or discard the workout in progress first',
+                    style: GpText.caption.copyWith(color: context.gp.ink),
+                  ),
               ],
             ),
           ),
@@ -220,7 +223,7 @@ Future<bool?> _confirmKeepChange(BuildContext context) => showGpDialog<bool>(
   ],
 );
 
-/// Plan name with Rename, and Close.
+/// Routine name with Rename, and Close.
 class _Header extends StatelessWidget {
   final Plan plan;
   final VoidCallback onClose;
@@ -230,9 +233,9 @@ class _Header extends StatelessWidget {
     final appState = AppScope.read(context);
     showNameDialog(
       context,
-      title: 'Rename plan',
+      title: 'Rename routine',
       initial: plan.name,
-      save: (name) => appState.renamePlan(plan, name) ? null : 'You already have a plan called ${name.trim()}.',
+      save: (name) => appState.renamePlan(plan, name) ? null : 'You already have a routine called ${name.trim()}.',
     );
   }
 
@@ -247,7 +250,7 @@ class _Header extends StatelessWidget {
               Flexible(
                 child: Text(plan.name, style: GpText.title.copyWith(color: context.gp.ink)),
               ),
-              GpIconButton(Icons.edit_outlined, label: 'Rename plan', onPressed: () => _renamePlan(context)),
+              GpIconButton(Icons.edit_outlined, label: 'Rename routine', onPressed: () => _renamePlan(context)),
             ],
           ),
         ),
@@ -305,7 +308,7 @@ class _RoutineRow extends StatelessWidget {
     final appState = AppScope.read(context);
     showNameDialog(
       context,
-      title: 'Rename routine',
+      title: 'Rename workout',
       initial: routine.name,
       save: (name) {
         appState.renameRoutine(routine, name);
@@ -319,7 +322,7 @@ class _RoutineRow extends StatelessWidget {
     final confirmed = await showGpConfirm(
       context,
       title: 'Delete ${routine.name}?',
-      text: 'Your workouts stay in History.',
+      text: 'What you’ve done stays in History.',
       action: 'Delete',
       danger: true,
     );

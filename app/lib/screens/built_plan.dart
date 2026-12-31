@@ -10,7 +10,7 @@ import '../ui/widgets.dart';
 
 /// The plan the builder made, as children of the build screen's ListView.
 List<Widget> builtPlanSections(BuildContext context, Starter draft) => [
-  const Overline('Your plan'),
+  const Overline('Your routine'),
   const SizedBox(height: space2),
   Text(draft.name.toUpperCase(), style: GpText.titleLg.copyWith(color: context.gp.ink)),
   const SizedBox(height: space4),

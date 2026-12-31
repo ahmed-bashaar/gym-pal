@@ -119,7 +119,7 @@ void main() {
     expect(find.text('88.2 lb × 12'), findsOneWidget); // best set, converted
   });
 
-  testWidgets('Session detail: name opens Exercise detail; Save as routine keeps the plan', (t) async {
+  testWidgets('Session detail: name opens Exercise detail; Save to a routine keeps the plan', (t) async {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     final w = _done(st, 'bench-press', [(40, 10)]);
@@ -140,15 +140,15 @@ void main() {
 
     await t.tap(find.byTooltip('More'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Save as routine'));
+    await t.tap(find.text('Save to a routine'));
     await t.pumpAndSettle();
     await t.tap(find.text(p.name));
     await t.pump();
-    await t.tap(find.text('SAVE ROUTINE'));
+    await t.tap(find.text('SAVE'));
     await t.pumpAndSettle();
     final r = st.routines[p.routineIds.last]!;
     expect(r.exercises.single.exerciseId, 'bench-press');
     expect(w.planId, p.id); // a free workout joins the plan
-    expect(find.text('Saved as a routine'), findsOneWidget);
+    expect(find.text('Saved to a routine'), findsOneWidget);
   });
 }

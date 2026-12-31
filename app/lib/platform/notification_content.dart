@@ -4,7 +4,7 @@ const reminderDetails = NotificationDetails(
   android: AndroidNotificationDetails(
     'reminders',
     'Workout reminders',
-    channelDescription: 'Opt-in reminders on a plan’s due days',
+    channelDescription: 'Opt-in reminders on a routine’s due days',
   ),
   iOS: DarwinNotificationDetails(),
 );

@@ -1,5 +1,7 @@
 # Gym Pal: parallel plans, each with its own When (final design)
 
+> **Words:** the app now calls a plan a *routine*, a routine a *workout*, and a free workout a *one-time workout*. This document, the code and the saved file keep the earlier names.
+
 ## Concept & vocabulary
 - **Plan**: a named list of routines done in order (Gym: Push day → Pull day → Legs day), plus one **When** setting:
   - **In order, whenever I'm ready**: the v1 behaviour and the default. It can have an optional aim per week.

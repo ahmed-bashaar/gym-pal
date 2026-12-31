@@ -169,7 +169,37 @@ void main() {
     return w;
   }
 
-  test('Save as routine from a workout with a removed exercise is the same after a restart', () async {
+  test('a free workout saved before the new name is a one-time workout; a name the user gave stays', () {
+    final st = fresh();
+    final plan = st.addStarter(starters.first);
+    final json = jsonDecode(st.backupJson()) as Map<String, dynamic>
+      ..['workouts'] = [
+        for (final planId in [null, plan.id])
+          {
+            'id': 'w-$planId',
+            'planId': planId,
+            'routineNameSnapshot': 'Free workout',
+            'localDate': '2026-12-01',
+            'startedAt': '2026-12-01T10:00:00.000Z',
+            'finishedAt': '2026-12-01T11:00:00.000Z',
+            'exercises': [
+              {
+                'exerciseId': 'bench-press',
+                'planned': 1,
+                'logged': [
+                  {'weight': 60, 'reps': 8},
+                ],
+              },
+            ],
+          },
+      ];
+
+    final loaded = AppState.parseBackup(jsonEncode(json)).data.workouts;
+
+    expect(loaded.map((workout) => workout.routineNameSnapshot), ['One-time workout', 'Free workout']);
+  });
+
+  test('Save to a routine from a workout with a removed exercise is the same after a restart', () async {
     final mem = MemoryStorage();
     final st = fresh(mem);
     final p = st.createPlan('Mine');
@@ -235,7 +265,7 @@ void main() {
     expect(p.nextRoutineId, ids[3]);
   });
 
-  test('names given by Save as routine stay unique after a delete', () {
+  test('names given by Save to a routine stay unique after a delete', () {
     final st = fresh();
     final p = st.createPlan('Mine');
     Workout w() => Workout(

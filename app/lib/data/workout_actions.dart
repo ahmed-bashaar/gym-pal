@@ -26,7 +26,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
       planId: plan?.id,
       routineId: routine?.id,
       planNameSnapshot: plan?.name,
-      routineNameSnapshot: routine?.name ?? 'Free workout',
+      routineNameSnapshot: routine?.name ?? Workout.oneTimeName,
       localDate: dayKey(today),
       startedAt: now,
       repeat: repeat,

@@ -115,13 +115,13 @@ void main() {
   testWidgets('TRAIN-6: Enter on an empty plan name does nothing', (t) async {
     final st = AppState(MemoryStorage());
     final plan = await openSheet(t, st);
-    await t.tap(find.byTooltip('Rename plan'));
+    await t.tap(find.byTooltip('Rename routine'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), '');
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
-    expect(find.textContaining('You already have a plan called'), findsNothing);
-    expect(find.text('Rename plan'), findsOneWidget, reason: 'dialog stays open');
+    expect(find.textContaining('You already have a routine called'), findsNothing);
+    expect(find.text('Rename routine'), findsOneWidget, reason: 'dialog stays open');
     expect(plan.name, 'Full Body');
     await st.flush();
   });

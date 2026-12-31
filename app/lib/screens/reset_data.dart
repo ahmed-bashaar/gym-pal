@@ -49,7 +49,7 @@ Future<void> resetAllData(BuildContext context) async {
 String _warning(BuildContext context) {
   final appState = AppScope.read(context);
   return [
-    'This deletes your plans, workouts and custom exercises on this phone. Theme and settings stay.',
+    'This deletes your routines, workout history and custom exercises on this phone. Theme and settings stay.',
     if (appState.active != null) ' Your workout in progress is discarded too.',
     if (appState.savesBlocked) replacesUnreadableText,
   ].join();

@@ -9,7 +9,7 @@ String? _pickedForWorkoutId;
 Kit? _pickedKit;
 
 /// The kit [workout]'s alternatives are filtered by: the chip's pick for this
-/// workout, else the plan's kit. Free workouts use the latest plan workout's kit, else Full gym.
+/// workout, else the plan's kit. One-time workouts use the latest plan workout's kit, else Full gym.
 Kit swapKit(AppState appState, Workout workout) {
   final pickedKit = _pickedKit;
   if (_pickedForWorkoutId == workout.id && pickedKit != null) return pickedKit;

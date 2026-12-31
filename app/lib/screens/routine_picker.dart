@@ -42,7 +42,7 @@ class _RoutinePicker extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SheetTitleRow('Pick a routine', overline: plan.name),
+          SheetTitleRow('Pick a workout', overline: plan.name),
           const SizedBox(height: space3),
           Text('Just for today', style: GpText.body.copyWith(color: colors.ink)),
           const SizedBox(height: space3),

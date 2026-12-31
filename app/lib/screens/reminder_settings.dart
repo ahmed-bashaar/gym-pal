@@ -37,7 +37,7 @@ class ReminderSettings extends StatelessWidget {
     final plans = AppScope.of(context).plans;
     return RowGroup(
       rows: [
-        if (plans.isEmpty) const SettingsRow(label: 'No plans yet', muted: true),
+        if (plans.isEmpty) const SettingsRow(label: 'No routines yet', muted: true),
         for (final plan in plans) _PlanReminder(plan),
       ],
     );

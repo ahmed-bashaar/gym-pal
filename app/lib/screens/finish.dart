@@ -320,7 +320,7 @@ class _SaveButtons extends StatelessWidget {
         if (workout.planId == null) ...[
           const SizedBox(height: space2),
           GpButton(
-            'Save as routine',
+            'Save to a routine',
             kind: BtnKind.secondary,
             block: true,
             onPressed: workout.counts ? () => _saveAsRoutine(context, appState) : null,

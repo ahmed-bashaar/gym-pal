@@ -185,11 +185,11 @@ void main() {
     final p = st.addStarter(starters.first);
     st.startWorkout(plan: p, routine: st.nextRoutine(p));
     await t.pumpWidget(_app(st, const Scaffold(body: TrainScreen())));
-    expect(find.text('Add a plan'), findsNothing);
+    expect(find.text('Add a routine'), findsNothing);
     await t.tap(find.text('Discard workout'));
     await t.pumpAndSettle();
-    expect(find.text('Delete this workout?'), findsOneWidget);
-    await t.tap(find.text('Delete'));
+    expect(find.text('Discard this workout?'), findsOneWidget);
+    await t.tap(find.text('Discard'));
     await t.pumpAndSettle();
     expect(st.active, isNull);
     await st.flush();

@@ -149,7 +149,7 @@ void main() {
 
   testWidgets('plan sheet: a plan without an aim closes without asking', (t) async {
     final st = AppState(MemoryStorage());
-    final p = st.createPlan('My routines');
+    final p = st.createPlan('My routine');
     st.saveAsRoutine(
       Workout(
         id: 'w',

@@ -76,7 +76,7 @@ class _PlanLine extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '${plan.name}, $rule. Edit plan',
+      label: '${plan.name}, $rule. Edit routine',
       excludeSemantics: true,
       onTap: () => openPlanSheet(context, plan),
       child: InkWell(
@@ -199,7 +199,7 @@ class _NextRoutine extends StatelessWidget {
             if (canStart && plan.routineIds.length > 1)
               GpIconButton(
                 Icons.swap_horiz,
-                label: 'Pick another routine from ${plan.name}',
+                label: 'Pick another workout from ${plan.name}',
                 onPressed: () => _pickAnotherRoutine(context),
               ),
           ],

@@ -166,7 +166,7 @@ class _BuiltPlanActions extends StatelessWidget {
           ],
         ),
         const SizedBox(height: space2),
-        GpButton('Save plan', xl: true, onPressed: onSave),
+        GpButton('Save routine', xl: true, onPressed: onSave),
       ],
     ),
   );

@@ -36,7 +36,7 @@ mixin PlanActions on AppData {
     return plan;
   }
 
-  /// An empty In order plan for "Save as routine"; give it a routine right away
+  /// An empty In order plan for "Save to a routine"; give it a routine right away
   /// (load drops plans without routines).
   Plan createPlan(String name) {
     final plan = Plan(
@@ -114,7 +114,7 @@ mixin PlanActions on AppData {
     for (final (id, routineName, exercises) in edited) {
       final isExisting = id != null && oldIds.contains(id) && !newIds.contains(id);
       final existing = isExisting ? routines[id] : null;
-      final routine = existing ?? Routine(id: newId('r'), planId: plan.id, name: 'Routine', exercises: []);
+      final routine = existing ?? Routine(id: newId('r'), planId: plan.id, name: 'Workout', exercises: []);
       if (routineName.trim().isNotEmpty) routine.name = routineName.trim();
       routine.exercises = _validExercises(exercises);
       routines[routine.id] = routine;
@@ -133,14 +133,14 @@ mixin PlanActions on AppData {
 
   // ---------- routines ----------
 
-  /// "Gym routine 3", counting on past names the plan already uses.
+  /// "Gym workout 3", counting on past names the plan already uses.
   String newRoutineName(Plan plan) {
     final takenNames = {for (final routine in routinesOf(plan)) routine.name.toLowerCase()};
     var number = plan.routineIds.length + 1;
-    while (takenNames.contains('${plan.name} routine $number'.toLowerCase())) {
+    while (takenNames.contains('${plan.name} workout $number'.toLowerCase())) {
       number++;
     }
-    return '${plan.name} routine $number';
+    return '${plan.name} workout $number';
   }
 
   void renameRoutine(Routine routine, String name) {
@@ -162,7 +162,7 @@ mixin PlanActions on AppData {
     changed();
   }
 
-  /// "Save as routine" from Finish or History: the workout joins [plan] and counts
+  /// "Save to a routine" from Finish or History: the workout joins [plan] and counts
   /// in it, unless [claim] is false (a past workout that already has a plan).
   Routine saveAsRoutine(Workout workout, Plan plan, String name, {bool claim = true}) {
     final routine = Routine(

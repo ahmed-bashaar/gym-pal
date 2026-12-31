@@ -133,6 +133,8 @@ class RoutineExercise {
   }
 }
 
+/// One workout of a [Plan], such as "Push day". The app calls it a workout, and a plan a routine;
+/// the code and the saved file keep the names from before.
 class Routine {
   final String id;
   final String planId;
@@ -329,6 +331,12 @@ class Workout {
     this.repeat = false,
   });
 
+  /// Name of a workout that follows no plan.
+  static const oneTimeName = 'One-time workout';
+
+  /// What [oneTimeName] was before; still in older files and backups.
+  static const _oldOneTimeName = 'Free workout';
+
   int get loggedSets => exercises.fold(0, (count, exercise) => count + exercise.logged.length);
 
   /// A workout with 0 logged sets never counts.
@@ -358,12 +366,14 @@ class Workout {
   factory Workout.fromJson(Map<String, Object?> json) {
     final startedAt = DateTime.parse(json['startedAt'] as String).toLocal();
     final finishedAt = json['finishedAt'] as String?;
+    final planId = json['planId'] as String?;
+    final savedName = json['routineNameSnapshot'] as String? ?? 'Workout';
     return Workout(
       id: json['id'] as String,
-      planId: json['planId'] as String?,
+      planId: planId,
       routineId: json['routineId'] as String?,
       planNameSnapshot: json['planNameSnapshot'] as String?,
-      routineNameSnapshot: json['routineNameSnapshot'] as String? ?? 'Workout',
+      routineNameSnapshot: planId == null && savedName == _oldOneTimeName ? oneTimeName : savedName,
       localDate: _day(json['localDate']) ?? dayKey(startedAt),
       startedAt: startedAt,
       finishedAt: finishedAt == null ? null : DateTime.parse(finishedAt).toLocal(),

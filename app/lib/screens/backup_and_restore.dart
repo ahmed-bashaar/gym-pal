@@ -107,7 +107,7 @@ Future<bool> _confirmRestore(BuildContext context, String fileName, Backup backu
   return confirmed ?? false;
 }
 
-/// "gympal.json has 214 workouts and 2 plans (Gym, Core at home), from 2 Dec. It replaces …"
+/// "gympal.json has 214 finished workouts and 2 routines (Gym, Core at home), from 2 Dec. It replaces …"
 /// [dropsActive]: a workout is in progress, which the restore discards.
 @visibleForTesting
 List<InlineSpan> restoreSummary(
@@ -119,12 +119,12 @@ List<InlineSpan> restoreSummary(
 }) {
   final plans = backup.data.plans;
   final planNames = plans.map((plan) => plan.name).join(', ');
-  final plansText = plans.isEmpty ? 'no plans' : '${_count(plans.length, 'plan')} ($planNames)';
+  final plansText = plans.isEmpty ? 'no routines' : '${_count(plans.length, 'routine')} ($planNames)';
   final exportedAt = backup.exportedAt;
   final dateText = exportedAt == null ? '' : ', from ${shortDay(exportedAt, today)}';
   return [
     TextSpan(text: '$fileName has '),
-    TextSpan(text: _count(backup.data.workouts.length, 'workout'), style: boldStyle),
+    TextSpan(text: _count(backup.data.workouts.length, 'finished workout'), style: boldStyle),
     TextSpan(text: ' and $plansText$dateText. It replaces everything on this phone now.'),
     if (dropsActive) const TextSpan(text: ' Your workout in progress is discarded too.'),
   ];

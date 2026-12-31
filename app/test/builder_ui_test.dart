@@ -52,18 +52,18 @@ void main() {
     await t.pumpWidget(_app(st));
     await t.pump();
     expect(find.text('TRAIN'), findsOneWidget);
-    expect(find.text('No plan yet'), findsOneWidget);
-    expect(find.text('Build a plan'), findsOneWidget);
+    expect(find.text('No routine yet'), findsOneWidget);
+    expect(find.text('Build a routine'), findsOneWidget);
     expect(find.text('Make my own'), findsOneWidget);
-    expect(find.text('Starter plans'), findsOneWidget);
-    expect(find.text('Free workout'), findsOneWidget);
+    expect(find.text('Starter routines'), findsOneWidget);
+    expect(find.text('One-time workout'), findsOneWidget);
   });
 
   testWidgets('build a plan: five questions, back, save, answers kept', (t) async {
     _tall(t);
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st));
-    await t.tap(find.text('Build a plan'));
+    await t.tap(find.text('Build a routine'));
     await t.pumpAndSettle();
     expect(find.text('WHAT CAN YOU USE?'), findsOneWidget);
     await t.tap(find.text('Nothing, bodyweight only'));
@@ -93,7 +93,7 @@ void main() {
     expect(st.builderAnswers.sessionMinutes, 60);
     expect(st.builderAnswers.gear, {Gear.dumbbells});
     expect(st.builderAnswers.experience, Experience.experienced);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pumpAndSettle();
     final p = st.plans.single;
     expect((p.name, p.weeklyAim, p.when, p.routineIds.length), ('Upper / Lower · 4 days', 4, When.inOrder, 4));
@@ -106,7 +106,7 @@ void main() {
     _tall(t);
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st));
-    await t.tap(find.text('Build a plan'));
+    await t.tap(find.text('Build a routine'));
     await t.pumpAndSettle();
     await t.tap(find.text('CONTINUE'));
     await t.pump();
@@ -124,21 +124,21 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Adjust it'));
     await t.pumpAndSettle();
-    expect(find.text('NEW PLAN'), findsOneWidget);
-    await t.enterText(find.byType(TextField), 'My plan');
+    expect(find.text('NEW ROUTINE'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'My routine');
     await t.pump();
     // Leaving with changes asks first.
     await t.tap(find.byTooltip('Back'));
     await t.pumpAndSettle();
-    expect(find.text('Discard this plan?'), findsOneWidget);
+    expect(find.text('Discard this routine?'), findsOneWidget);
     await t.tap(find.text('Keep editing'));
     await t.pumpAndSettle();
     await _wait(t);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pumpAndSettle();
     final p = st.plans.single;
-    expect((p.name, p.weeklyAim, p.routineIds.length), ('My plan', 2, 2));
-    expect(find.text('My plan added'), findsOneWidget);
+    expect((p.name, p.weeklyAim, p.routineIds.length), ('My routine', 2, 2));
+    expect(find.text('My routine added'), findsOneWidget);
     await st.flush();
   });
 
@@ -147,7 +147,7 @@ void main() {
     final sem = t.ensureSemantics();
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st));
-    await t.tap(find.text('Build a plan'));
+    await t.tap(find.text('Build a routine'));
     await t.pumpAndSettle();
     await t.tap(find.text('CONTINUE'));
     await t.pump();
@@ -165,7 +165,7 @@ void main() {
     sem.dispose();
   });
 
-  testWidgets('adjust it keeps a taken name working, as Save plan does', (t) async {
+  testWidgets('adjust it keeps a taken name working, as Save routine does', (t) async {
     _tall(t);
     final st = AppState(MemoryStorage());
     st.addStarter(buildPlan(BuilderAnswers.defaults));
@@ -178,7 +178,7 @@ void main() {
     await t.tap(find.text('Adjust it'));
     await t.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Full body · 3 days 2'), findsOneWidget);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pumpAndSettle();
     expect(st.plans.map((p) => p.name), ['Full body · 3 days', 'Full body · 3 days 2']);
     await st.flush();
@@ -188,24 +188,24 @@ void main() {
     _tall(t);
     final st = AppState(MemoryStorage());
     await t.pumpWidget(_app(st, const PlanEditor()));
-    await t.tap(find.text('Add routine'));
+    await t.tap(find.text('Add workout'));
     await t.pump();
     await _wait(t);
-    await t.tap(find.text('Add routine'));
+    await t.tap(find.text('Add workout'));
     await t.pump();
     await _wait(t);
-    await t.tap(find.byTooltip('More for Routine B'));
+    await t.tap(find.byTooltip('More for Workout B'));
     await t.pumpAndSettle();
     await t.tap(find.text('Delete').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Add routine'));
+    await t.tap(find.text('Add workout'));
     await t.pump();
-    expect(find.text('Routine B'), findsNothing);
-    expect(find.text('Routine C'), findsOneWidget);
-    expect(find.text('Routine D'), findsOneWidget);
+    expect(find.text('Workout B'), findsNothing);
+    expect(find.text('Workout C'), findsOneWidget);
+    expect(find.text('Workout D'), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.text('Discard this plan?'), findsOneWidget);
+    expect(find.text('Discard this routine?'), findsOneWidget);
     expect(find.text('It won’t be saved.'), findsOneWidget);
   });
 
@@ -215,14 +215,14 @@ void main() {
     await t.pumpWidget(_app(st));
     await t.tap(find.text('Make my own'));
     await t.pumpAndSettle();
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pump();
-    expect(find.text('Give your plan a name.'), findsNWidgets(2)); // on the field and above Save
+    expect(find.text('Give your routine a name.'), findsNWidgets(2)); // on the field and above Save
     await t.enterText(find.byType(TextField), 'Home days');
     await _wait(t);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pump();
-    expect(find.text('Routine A has no exercises. Add some or delete it.'), findsOneWidget);
+    expect(find.text('Workout A has no exercises. Add some or delete it.'), findsOneWidget);
     await t.tap(find.text('Add exercises'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, 'plank');
@@ -233,7 +233,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('3 × 30 s'), findsOneWidget);
     await _wait(t);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pumpAndSettle();
     final p = st.plans.single;
     expect(p.name, 'Home days');
@@ -262,9 +262,9 @@ void main() {
     );
     openPlanSheet(ctx, p);
     await t.pumpAndSettle();
-    await t.tap(find.text('Edit plan'));
+    await t.tap(find.text('Edit routine'));
     await t.pumpAndSettle();
-    expect(find.text('EDIT PLAN'), findsOneWidget);
+    expect(find.text('EDIT ROUTINE'), findsOneWidget);
     // Sets and reps of the first exercise.
     await t.tap(find.text('3 × 8–12').first);
     await t.pumpAndSettle();
@@ -277,7 +277,7 @@ void main() {
     await t.tap(find.byTooltip('Remove Plank'));
     await t.pump();
     await _wait(t);
-    await t.tap(find.text('SAVE PLAN'));
+    await t.tap(find.text('SAVE ROUTINE'));
     await t.pumpAndSettle();
     final a = st.routinesOf(p).first.exercises;
     expect((a.first.exerciseId, a.first.sets, a.first.repsMin), (first.exerciseId, 4, 9));

@@ -9,7 +9,7 @@ import 'build_plan.dart';
 import 'plan_editor.dart';
 import 'plan_sheet.dart';
 
-/// Pushes the "Add a plan" starter list.
+/// Pushes the "Add a routine" starter list.
 Future<void> openAddPlan(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _AddPlan()));
 
@@ -73,7 +73,7 @@ class _AddPlanState extends State<_AddPlan> {
               children: [
                 GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
                 const SizedBox(width: space2),
-                Expanded(child: ScreenTitle('ADD A PLAN')),
+                Expanded(child: ScreenTitle('ADD A ROUTINE')),
               ],
             ),
           ),
@@ -85,7 +85,7 @@ class _AddPlanState extends State<_AddPlan> {
                 const SizedBox(height: space3),
                 _BigChoice(icon: Icons.edit_note, title: 'Make my own', onTap: () => openPlanEditor(context)),
                 const SizedBox(height: space6),
-                const Overline('Starter plans'),
+                const Overline('Starter routines'),
                 const SizedBox(height: space3),
                 for (final starter in starters) ...[
                   _StarterCard(
@@ -145,7 +145,7 @@ class _BigChoice extends StatelessWidget {
   }
 }
 
-/// A starter plan; open, it lists the routines and offers Add plan.
+/// A starter plan; open, it lists the routines and offers Add routine.
 class _StarterCard extends StatelessWidget {
   final Starter starter;
   final bool isOpen;
@@ -171,7 +171,7 @@ class _StarterCard extends StatelessWidget {
           const SizedBox(height: space2),
           _StarterRoutines(starter: starter),
           const SizedBox(height: space3),
-          GpButton('Add plan', block: true, onPressed: onAdd),
+          GpButton('Add routine', semantic: 'Add routine ${starter.name}', block: true, onPressed: onAdd),
           const SizedBox(height: space2),
         ],
       ],

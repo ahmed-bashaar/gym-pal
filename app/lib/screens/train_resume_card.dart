@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/models.dart';
 import '../platform/notifications.dart';
 import '../ui/app_scope.dart';
 import '../ui/theme.dart';
@@ -57,7 +58,7 @@ class _ResumeCardState extends State<ResumeCard> {
         children: [
           Row(
             children: [
-              Expanded(child: Overline(workout.planNameSnapshot ?? 'Free workout')),
+              Expanded(child: Overline(workout.planNameSnapshot ?? Workout.oneTimeName)),
               const GpBadge('Live', pr: true),
             ],
           ),

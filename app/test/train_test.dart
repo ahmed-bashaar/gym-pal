@@ -19,13 +19,13 @@ void main() {
         ),
       ),
     );
-    expect(find.text('No plan yet'), findsOneWidget);
-    expect(find.text('Free workout'), findsOneWidget);
+    expect(find.text('No routine yet'), findsOneWidget);
+    expect(find.text('One-time workout'), findsOneWidget);
 
     st.addStarter(starters.first);
     await t.pump();
     expect(find.bySemanticsLabel('Start Full Body A'), findsOneWidget);
-    expect(find.byTooltip('Pick another routine from Full Body'), findsOneWidget);
+    expect(find.byTooltip('Pick another workout from Full Body'), findsOneWidget);
     await st.flush();
   });
 
@@ -52,14 +52,14 @@ void main() {
     await t.pumpAndSettle();
     expect(plan.days, 1 << 1);
 
-    await t.tap(find.text('Add a plan'));
+    await t.tap(find.text('Add a routine'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('Core at home'), 200);
     await t.tap(find.text('Core at home'));
     await t.pump();
-    await t.ensureVisible(find.text('Add plan'));
+    await t.ensureVisible(find.text('Add routine'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Add plan'));
+    await t.tap(find.text('Add routine'));
     await t.pumpAndSettle();
     expect(st.plans.map((p) => p.name), contains('Core at home'));
     expect(find.text('Core at home added'), findsOneWidget);

@@ -1,5 +1,7 @@
 # Gym companion app: final feature plan (v1, revised)
 
+> **Words:** the app now calls a plan a *routine*, a routine a *workout*, and a free workout a *one-time workout*. This document, the code and the saved file keep the earlier names.
+
 > **Update:** parallel plans, each with its own schedule (in order, set weekdays, or every few days), are specified in [parallel-plans.md](parallel-plans.md). Where the two differ (Train, Starter plans, Up next, weekly count, Excluded list), parallel-plans.md wins.
 
 ## Principles

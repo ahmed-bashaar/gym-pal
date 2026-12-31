@@ -29,7 +29,7 @@ void main() {
   for (final milliseconds in [100, 200, 300]) {
     final gap = Duration(milliseconds: milliseconds);
 
-    testWidgets('Save plan keeps the plan sheet as it is ($milliseconds ms)', (tester) async {
+    testWidgets('Save routine keeps the plan sheet as it is ($milliseconds ms)', (tester) async {
       setPhone(tester);
       final plan = appState.addStarter(starters.first);
       await openApp(tester, appState);
@@ -37,13 +37,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Every few days'));
       await tester.pump();
-      await tester.tap(find.text('Edit plan'));
+      await tester.tap(find.text('Edit routine'));
       await tester.pumpAndSettle();
 
-      await doubleTap(tester, find.text('SAVE PLAN'), gap);
+      await doubleTap(tester, find.text('SAVE ROUTINE'), gap);
 
       expect(plan.when, When.inOrder);
-      expect(find.text('Remove plan'), findsOneWidget);
+      expect(find.text('Remove routine'), findsOneWidget);
       await closeApp(tester);
     });
 
@@ -54,7 +54,7 @@ void main() {
 
       await doubleTap(tester, find.text('Full Body'), gap);
 
-      expect(find.text('Remove plan'), findsOneWidget);
+      expect(find.text('Remove routine'), findsOneWidget);
       await closeApp(tester);
     });
 

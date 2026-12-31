@@ -116,7 +116,10 @@ void main() {
     unawaited(restoreFlow(ctx, 'gympal-2026-12-18.json', other.backupJson()));
     await t.pumpAndSettle();
     expect(
-      find.textContaining('has 0 workouts and 1 plan (${starters.last.name}), from 18 Dec.', findRichText: true),
+      find.textContaining(
+        'has 0 finished workouts and 1 routine (${starters.last.name}), from 18 Dec.',
+        findRichText: true,
+      ),
       findsOneWidget,
     );
     await t.tap(find.text('Restore'));
