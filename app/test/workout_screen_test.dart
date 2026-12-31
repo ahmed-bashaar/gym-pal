@@ -117,6 +117,21 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('a 12 lb dumbbell comes back as 12 lb', (tester) async {
+    appState.setUnits('lb');
+    const curl = RoutineExercise('db-curl', repsMin: 8, repsMax: 12);
+    final first = startWorkoutWith(appState, const [curl]);
+    for (var set = 0; set < 3; set++) {
+      appState.logSet(first.exercises.single, LoggedSet(weight: fromDisplay(12, 'lb'), reps: 9));
+    }
+    appState.finishActive();
+
+    final plan = appState.plans.single;
+    final next = appState.startWorkout(plan: plan, routine: appState.nextRoutine(plan));
+
+    expect(toDisplay(nextDraft(appState, next.exercises.single).weight!, 'lb'), 12);
+  });
+
   for (final leave in ['Swap', 'Finish', 'Discard']) {
     testWidgets('$leave ends a running hold, so nothing is logged behind it', (tester) async {
       setPhone(tester);
@@ -153,6 +168,58 @@ void main() {
 
     expect(find.text('20 kg × 12'), findsWidgets);
     expect(sessionFor(workout).draftFor(appState, workout.exercises.single).weight, 20);
+    await closeApp(tester);
+  });
+
+  testWidgets('changing units leaves the hold time as it was set', (tester) async {
+    setPhone(tester);
+    final workout = startWorkoutWith(appState, const [RoutineExercise('plank', start: 45)]);
+    await openWorkout(tester);
+    await tester.tap(find.byTooltip('More hold time'));
+    await tester.pump();
+
+    appState.setUnits(appState.units == 'kg' ? 'lb' : 'kg');
+    await tester.pump();
+
+    expect(sessionFor(workout).draftFor(appState, workout.exercises.single).seconds, 50);
+    await closeApp(tester);
+  });
+
+  testWidgets('Discard still asks when the phone is turned with the menu open', (tester) async {
+    setPhone(tester);
+    startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    await openWorkout(tester);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard workout'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this workout?'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  for (final size in [const Size(360, 380), const Size(390, 420), const Size(400, 360)]) {
+    testWidgets('in split screen at $size the rest can be skipped', (tester) async {
+      setPhone(tester, size: size);
+      final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+      startResting(workout);
+      await openWorkout(tester);
+
+      expect(find.byTooltip('Skip rest').hitTestable(), findsOneWidget);
+      await closeApp(tester);
+    });
+  }
+
+  testWidgets('on the smallest phone at 200% text a rest leaves room for the exercise', (tester) async {
+    setPhone(tester, size: const Size(320, 568), bottomInset: 24, textScale: 2);
+    final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    startResting(workout);
+    await openWorkout(tester);
+
+    expect(tester.getSize(find.byType(ListView).first).height, greaterThan(100));
     await closeApp(tester);
   });
 

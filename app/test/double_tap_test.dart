@@ -26,6 +26,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final fromLeft in [.2, .3, .75]) {
+    testWidgets('Log set, held sideways and tapped at $fromLeft of the width, logs one set', (tester) async {
+      setPhone(tester, size: const Size(844, 390));
+      final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+      await openApp(tester, appState);
+
+      final position = Offset(844 * fromLeft, tester.getCenter(find.text('LOG SET 1 OF 3')).dy);
+      await tester.tapAt(position);
+      await tester.pump(const Duration(milliseconds: 120));
+      final setsAfterOneTap = workout.loggedSets;
+      final restAfterOneTap = sessionFor(workout).restEnd;
+      await tester.tapAt(position);
+      await tester.pump(const Duration(milliseconds: 120));
+
+      expect(workout.loggedSets, setsAfterOneTap);
+      expect(sessionFor(workout).restEnd, restAfterOneTap);
+      await closeApp(tester);
+    });
+  }
+
+  testWidgets('Skip rest does not press the Undo that takes its place', (tester) async {
+    setPhone(tester, size: const Size(360, 640));
+    final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    await openApp(tester, appState);
+    await tester.tap(find.text('LOG SET 1 OF 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+
+    await doubleTap(tester, find.byTooltip('Skip rest'), const Duration(milliseconds: 120));
+
+    expect(sessionFor(workout).restEnd, isNull);
+    expect(workout.loggedSets, 1);
+    await closeApp(tester);
+  });
+
   for (final milliseconds in [100, 200, 300]) {
     final gap = Duration(milliseconds: milliseconds);
 

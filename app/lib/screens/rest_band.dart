@@ -6,6 +6,7 @@ import '../logic/set_text.dart';
 import '../logic/workout_clock.dart';
 import '../logic/workout_progress.dart';
 import '../ui/app_scope.dart';
+import '../ui/double_tap_guard.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'workout_alerts.dart';
@@ -70,7 +71,7 @@ class RestBand extends StatelessWidget {
                   const SizedBox(width: space2),
                   _RestButton(
                     tooltip: 'Skip rest',
-                    onTap: _skipRest,
+                    onTap: () => _skipRest(context),
                     child: Icon(Icons.skip_next, color: colors.ink),
                   ),
                 ],
@@ -100,7 +101,9 @@ class RestBand extends StatelessWidget {
     onChanged();
   }
 
-  void _skipRest() {
+  void _skipRest(BuildContext context) {
+    // The snackbar's Undo drops to where this button was.
+    DoubleTapGuard.ignoreSecondTap(context);
     clearRest(workout);
     onChanged();
   }

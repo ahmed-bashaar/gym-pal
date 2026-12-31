@@ -29,7 +29,10 @@ const _holdGraceSeconds = 30;
 
 const _shortScreenHeight = 480.0;
 
-/// True on a phone held sideways, where the header and the rest band have to give way to the exercise.
+/// The rest band's buttons need half of this.
+const _minWidthForSideBySide = 480.0;
+
+/// True on a phone held sideways and in split screen.
 bool _isShortScreen(BuildContext context) => MediaQuery.sizeOf(context).height < _shortScreenHeight;
 
 /// The one confirm for throwing away the workout in progress (Train and Workout).
@@ -102,7 +105,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final isEditingThisExercise = workoutExercise.logged.contains(_editingSet);
     syncOngoingNotification(appState, workout);
 
-    final isShortScreen = _isShortScreen(context);
+    // A header that stays on top would leave too little room for the exercise.
+    final headerScrolls = _isShortScreen(context) || usesLargeText(context);
     final header = _WorkoutHeader(
       workout: workout,
       exerciseIndex: exerciseIndex,
@@ -116,43 +120,51 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         bottom: false,
         child: Column(
           children: [
-            if (!isShortScreen) header,
+            if (!headerScrolls) header,
             Expanded(
               child: ListView(
                 controller: _scrollController,
-                padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
+                padding: const EdgeInsets.only(bottom: space6),
                 children: [
-                  if (isShortScreen) header,
-                  if (workout.loggedSets == 0) ...[
-                    GpButton(
-                      'Not this one?',
-                      semantic: 'Not this one? Back to Train',
-                      kind: BtnKind.ghost,
-                      onPressed: () => _dropWorkout(appState),
+                  if (headerScrolls) header,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: space4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (workout.loggedSets == 0) ...[
+                          GpButton(
+                            'Not this one?',
+                            semantic: 'Not this one? Back to Train',
+                            kind: BtnKind.ghost,
+                            onPressed: () => _dropWorkout(appState),
+                          ),
+                          const SizedBox(height: space2),
+                        ],
+                        WorkoutExerciseCard(
+                          workout: workout,
+                          workoutExercise: workoutExercise,
+                          draft: draft,
+                          editing: isEditingThisExercise ? _editingSet : null,
+                          onSwap: () => _swap(appState, workout, workoutExercise),
+                          onValuesChanged: () => setState(() {}),
+                          onTapLoggedSet: (loggedSet) => _toggleEditing(workout, loggedSet),
+                          onStopEditing: () => setState(() => _editingSet = null),
+                        ),
+                        const SizedBox(height: space4),
+                        for (final (i, other) in workout.exercises.indexed)
+                          if (i != exerciseIndex) ...[
+                            _CollapsedExercise(other, onTap: () => _showExercise(workout, i)),
+                            const SizedBox(height: space2),
+                          ],
+                        GpButton(
+                          'Add exercise',
+                          kind: BtnKind.ghost,
+                          icon: Icons.add,
+                          onPressed: () => _addExercises(appState),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: space2),
-                  ],
-                  WorkoutExerciseCard(
-                    workout: workout,
-                    workoutExercise: workoutExercise,
-                    draft: draft,
-                    editing: isEditingThisExercise ? _editingSet : null,
-                    onSwap: () => _swap(appState, workout, workoutExercise),
-                    onValuesChanged: () => setState(() {}),
-                    onTapLoggedSet: (loggedSet) => _toggleEditing(workout, loggedSet),
-                    onStopEditing: () => setState(() => _editingSet = null),
-                  ),
-                  const SizedBox(height: space4),
-                  for (final (i, other) in workout.exercises.indexed)
-                    if (i != exerciseIndex) ...[
-                      _CollapsedExercise(other, onTap: () => _showExercise(workout, i)),
-                      const SizedBox(height: space2),
-                    ],
-                  GpButton(
-                    'Add exercise',
-                    kind: BtnKind.ghost,
-                    icon: Icons.add,
-                    onPressed: () => _addExercises(appState),
                   ),
                 ],
               ),
@@ -517,8 +529,8 @@ class _WorkoutHeader extends StatelessWidget {
       PopupMenuButton<int>(
         tooltip: 'More',
         icon: Icon(Icons.more_vert, color: colors.ink),
-        onSelected: (_) => onDiscard(),
-        itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Discard workout'))],
+        // Not onSelected: turning the phone moves this button, and its answer would be lost.
+        itemBuilder: (_) => [PopupMenuItem(onTap: onDiscard, child: const Text('Discard workout'))],
       ),
     ];
 
@@ -609,6 +621,7 @@ class _PinnedPanel extends StatelessWidget {
         : SingleChildScrollView(
             child: RestBand(workout: workout, restEnd: restEnd, onChanged: onRestChanged),
           );
+    final isSideBySide = _isShortScreen(context) && MediaQuery.sizeOf(context).width >= _minWidthForSideBySide;
     final button = GpButton(mainAction.label, xl: true, icon: mainAction.icon, onPressed: mainAction.onPressed);
 
     return Material(
@@ -621,15 +634,14 @@ class _PinnedPanel extends StatelessWidget {
           // At large text the rest band scrolls inside a capped panel so the set card keeps room.
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .45),
-            child: restBand != null && _isShortScreen(context)
+            child: isSideBySide
                 ? Row(
                     children: [
-                      Expanded(child: restBand),
+                      // Stays without a rest too, so the button is not moved from under a double tap.
+                      Expanded(child: restBand ?? const SizedBox()),
                       const SizedBox(width: space3),
-                      // The column keeps the button at its own height, not the panel's.
-                      Expanded(
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [button]),
-                      ),
+                      // The scroll view keeps the button at its own height, not the panel's.
+                      Expanded(child: SingleChildScrollView(child: button)),
                     ],
                   )
                 : Column(

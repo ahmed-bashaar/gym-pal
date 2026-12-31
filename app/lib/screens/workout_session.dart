@@ -32,7 +32,7 @@ class WorkoutSession {
   WorkoutExercise? _draftOwner;
   LoggedSet? _draft;
 
-  /// The units [_draft] was made in: another unit has other weights that load.
+  /// The units the weight of [_draft] is for: another unit has other weights that load.
   String? _draftUnits;
 
   bool get isResting => restEnd != null && restEnd!.isAfter(DateTime.now());
@@ -57,8 +57,16 @@ class WorkoutSession {
   }
 
   /// The draft already begun for [workoutExercise], if any.
-  LoggedSet? currentDraft(AppState appState, WorkoutExercise workoutExercise) =>
-      identical(_draftOwner, workoutExercise) && _draftUnits == appState.units ? _draft : null;
+  LoggedSet? currentDraft(AppState appState, WorkoutExercise workoutExercise) {
+    final draft = _draft;
+    if (draft == null || !identical(_draftOwner, workoutExercise)) return null;
+
+    if (_draftUnits != appState.units) {
+      if (draft.weight != null) draft.weight = nextDraft(appState, workoutExercise).weight;
+      _draftUnits = appState.units;
+    }
+    return draft;
+  }
 
   Map<String, Object?> toJson(Workout workout) => {
     'workoutId': workoutId,

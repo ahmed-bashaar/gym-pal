@@ -20,11 +20,15 @@ class ScreenChanges extends NavigatorObserver {
 
 /// Ignores the second half of a double tap when the first half opened or closed a screen: it would land on whatever
 /// is there now, such as the scrim that closes a sheet just opened, or the tab bar under a closed editor.
+/// A button that moves others when tapped calls [ignoreSecondTap] itself.
 class DoubleTapGuard extends StatefulWidget {
   final ScreenChanges screenChanges;
   final Widget child;
 
   const DoubleTapGuard({super.key, required this.screenChanges, required this.child});
+
+  static void ignoreSecondTap(BuildContext context) =>
+      context.findAncestorStateOfType<_DoubleTapGuardState>()?._ignoreLastSpot();
 
   @override
   State<DoubleTapGuard> createState() => _DoubleTapGuardState();

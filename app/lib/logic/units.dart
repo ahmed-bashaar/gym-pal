@@ -25,8 +25,11 @@ double fromDisplay(double displayWeight, String units) => units == 'lb' ? displa
 /// (220 lb + 5 lb in kg is not quite 225 lb), so that stored weights compare equal. Others stay as they are.
 double withoutPoundError(double kg) {
   final pounds = fromDisplay(toDisplay(kg, 'lb'), 'lb');
-  return (pounds - kg).abs() < 1e-9 ? pounds : kg;
+  return _isInPounds(kg) ? pounds : kg;
 }
+
+/// Whether [kg] is a weight entered in lb, such as 12 lb, and not one that only shows as 26.46 lb.
+bool _isInPounds(double kg) => (fromDisplay(toDisplay(kg, 'lb'), 'lb') - kg).abs() < 1e-9;
 
 /// The number only: "82.5", "135", "181.9" (lb shows at most one decimal).
 String formatWeight(double kg, String units) {
@@ -56,11 +59,13 @@ double _nextOnGrid(double current, int direction, double increment) {
 }
 
 /// A target rounded to a weight you can load: lb to the increment (5 lb at most, or a multiple of
-/// 2.5 lb left as it is), kg to 0.25 so kg increments like 1.25 stay exact. [down] never rounds up.
+/// 2.5 lb left as it is), kg to 0.25 so kg increments like 1.25 stay exact. [down] never rounds up,
+/// and leaves a weight entered in lb as it is: that dumbbell exists.
 double roundToLoadable(double kg, String units, double incrementKg, {bool down = false}) {
   final step = units == 'lb' ? math.min(toDisplay(incrementKg, units), _lbStep) : 0.25;
   final isLoadable = units == 'lb' && _isMultiple(toDisplay(kg, units), _smallestLbStep);
-  if (isLoadable) return withoutPoundError(kg);
+  final wasUsedBefore = down && units == 'lb' && _isInPounds(kg);
+  if (isLoadable || wasUsedBefore) return withoutPoundError(kg);
   if (step <= 0) return kg;
 
   final stepCount = toDisplay(kg, units) / step;

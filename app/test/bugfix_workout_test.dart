@@ -125,6 +125,7 @@ void main() {
 
     // The exercise being viewed comes back too.
     await t.scrollUntilVisible(find.text('Bench press'), 200, scrollable: find.byType(Scrollable).first);
+    await t.pump();
     await t.tap(find.text('Bench press'));
     await t.pump();
     await t.pumpWidget(const SizedBox());
