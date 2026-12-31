@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import 'form_art.dart';
+import 'muscle_thumb.dart';
 import 'theme.dart';
 
 /// Leading widget of an exercise row (editor and built plan): its focus areas.

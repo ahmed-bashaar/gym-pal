@@ -6,7 +6,7 @@ import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/units.dart';
 import 'package:gym_pal/main.dart';
-import 'package:gym_pal/screens/exercises.dart';
+import 'package:gym_pal/screens/exercise_detail.dart';
 import 'package:gym_pal/screens/finish.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:gym_pal/ui/widgets.dart';

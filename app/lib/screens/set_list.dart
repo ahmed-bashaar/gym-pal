@@ -3,10 +3,10 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../logic/set_text.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show formatSet;
 
 /// One row per set of an exercise: the logged ones, the current one and those still to come.
 class SetList extends StatelessWidget {

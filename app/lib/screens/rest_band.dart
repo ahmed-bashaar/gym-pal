@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/set_text.dart';
 import '../logic/workout_clock.dart';
 import '../logic/workout_progress.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show formatSet;
 import 'workout_alerts.dart';
 import 'workout_session.dart';
 

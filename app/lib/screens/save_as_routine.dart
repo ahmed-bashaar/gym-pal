@@ -118,14 +118,7 @@ class _AddToSheetState extends State<_AddToSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Add to plan', style: GpText.title.copyWith(color: colors.ink)),
-                ),
-                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-              ],
-            ),
+            const SheetTitleRow('Add to plan'),
             const SizedBox(height: space3),
             Container(
               clipBehavior: Clip.antiAlias,

@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/set_text.dart';
 import '../logic/workout_progress.dart';
 import '../platform/notifications.dart';
-import 'exercise_picker.dart' show formatSet;
 import 'workout_session.dart';
 
 /// Rest that ended longer ago than this ended while the app was in the background.

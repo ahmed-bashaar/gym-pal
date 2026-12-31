@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens from the Gym Pal design system (tokens.css), both themes.
+/// Colour tokens from the Gym Pal design system (tokens.css). Two palettes: [chalk] is light, [rubber] is dark.
 @immutable
 class Gp extends ThemeExtension<Gp> {
   final Color bg, surface, surface2, line, lineStrong, ink, inkMuted;
@@ -83,6 +83,7 @@ class Gp extends ThemeExtension<Gp> {
     scrim: Color(0x800A0A09),
   );
 
+  // ThemeExtension asks for these two. A palette is used whole, so there is nothing to copy or blend.
   @override
   Gp copyWith() => this;
 
@@ -90,119 +91,127 @@ class Gp extends ThemeExtension<Gp> {
   Gp lerp(Gp? other, double t) => t < .5 ? this : (other ?? this);
 }
 
-// Spacing, radii and tap sizes.
+extension GpContext on BuildContext {
+  Gp get gp => Theme.of(this).extension<Gp>()!;
+}
+
+// Spacing, radii and tap sizes, in dp.
 const space1 = 4.0, space2 = 8.0, space3 = 12.0, space4 = 16.0, space6 = 24.0, space8 = 32.0, space12 = 48.0;
 const radiusSm = 6.0, radiusMd = 12.0, radiusLg = 20.0;
+
+/// Smallest tap target ([tapMin]), the usual one in the gym ([tapGym]) and the pinned main button ([tapXl]).
 const tapMin = 48.0, tapGym = 56.0, tapXl = 64.0;
 
-const _display = 'BarlowCondensed';
-const _sans = 'Barlow';
-const _tab = [FontFeature.tabularFigures()];
+const _displayFont = 'BarlowCondensed';
+const _textFont = 'Barlow';
+const _tabularFigures = [FontFeature.tabularFigures()];
 
 /// Type scale. Colours come from the theme (DefaultTextStyle / explicit).
 class GpText {
   static const numXl = TextStyle(
-    fontFamily: _display,
+    fontFamily: _displayFont,
     fontSize: 72,
     height: 1,
     fontWeight: FontWeight.w800,
-    fontFeatures: _tab,
+    fontFeatures: _tabularFigures,
   );
   static const numLg = TextStyle(
-    fontFamily: _display,
+    fontFamily: _displayFont,
     fontSize: 48,
     height: 1,
     fontWeight: FontWeight.w700,
-    fontFeatures: _tab,
+    fontFeatures: _tabularFigures,
   );
   static const numMd = TextStyle(
-    fontFamily: _display,
+    fontFamily: _displayFont,
     fontSize: 24,
     height: 28 / 24,
     fontWeight: FontWeight.w700,
-    fontFeatures: _tab,
+    fontFeatures: _tabularFigures,
   );
   static const titleLg = TextStyle(
-    fontFamily: _display,
+    fontFamily: _displayFont,
     fontSize: 34,
     height: 36 / 34,
     fontWeight: FontWeight.w800,
     letterSpacing: .34,
   );
-  static const title = TextStyle(fontFamily: _display, fontSize: 24, height: 28 / 24, fontWeight: FontWeight.w700);
-  static const titleSm = TextStyle(fontFamily: _display, fontSize: 20, height: 24 / 20, fontWeight: FontWeight.w700);
+  static const title = TextStyle(fontFamily: _displayFont, fontSize: 24, height: 28 / 24, fontWeight: FontWeight.w700);
+  static const titleSm = TextStyle(
+    fontFamily: _displayFont,
+    fontSize: 20,
+    height: 24 / 20,
+    fontWeight: FontWeight.w700,
+  );
   static const overline = TextStyle(
-    fontFamily: _display,
+    fontFamily: _displayFont,
     fontSize: 14,
     height: 16 / 14,
     fontWeight: FontWeight.w700,
     letterSpacing: 1.4,
   );
-  static const body = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.5, fontWeight: FontWeight.w400);
-  static const bodyStrong = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600);
-  static const label = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.25, fontWeight: FontWeight.w700);
-  static const caption = TextStyle(fontFamily: _sans, fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w500);
+  static const body = TextStyle(fontFamily: _textFont, fontSize: 16, height: 1.5, fontWeight: FontWeight.w400);
+  static const bodyStrong = TextStyle(fontFamily: _textFont, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600);
+  static const label = TextStyle(fontFamily: _textFont, fontSize: 16, height: 1.25, fontWeight: FontWeight.w700);
+  static const caption = TextStyle(fontFamily: _textFont, fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w500);
 }
 
-ThemeData gpTheme(Brightness b) {
-  final g = b == Brightness.light ? Gp.chalk : Gp.rubber;
+/// The Material theme built from the tokens above, light or dark.
+ThemeData gpTheme(Brightness brightness) {
+  final colors = brightness == Brightness.light ? Gp.chalk : Gp.rubber;
   final scheme = ColorScheme(
-    brightness: b,
-    primary: g.accent,
-    onPrimary: g.onAccent,
-    secondary: g.ink,
-    onSecondary: g.bg,
-    error: g.danger,
-    onError: g.onDanger,
-    surface: g.surface,
-    onSurface: g.ink,
+    brightness: brightness,
+    primary: colors.accent,
+    onPrimary: colors.onAccent,
+    secondary: colors.ink,
+    onSecondary: colors.bg,
+    error: colors.danger,
+    onError: colors.onDanger,
+    surface: colors.surface,
+    onSurface: colors.ink,
   );
   return ThemeData(
     // Phone tap targets (48dp) on web and desktop too.
     visualDensity: VisualDensity.standard,
-    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size.square(48))),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size.square(tapMin))),
     useMaterial3: true,
-    brightness: b,
+    brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: g.bg,
-    fontFamily: _sans,
-    extensions: [g],
+    scaffoldBackgroundColor: colors.bg,
+    fontFamily: _textFont,
+    extensions: [colors],
     splashFactory: NoSplash.splashFactory,
     textTheme: TextTheme(
-      bodyMedium: GpText.body.copyWith(color: g.ink),
-      bodyLarge: GpText.body.copyWith(color: g.ink),
-      labelLarge: GpText.label.copyWith(color: g.ink),
+      bodyMedium: GpText.body.copyWith(color: colors.ink),
+      bodyLarge: GpText.body.copyWith(color: colors.ink),
+      labelLarge: GpText.label.copyWith(color: colors.ink),
     ),
-    iconTheme: IconThemeData(color: g.ink, size: 24),
-    dividerColor: g.line,
+    iconTheme: IconThemeData(color: colors.ink, size: 24),
+    dividerColor: colors.line,
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: g.surface,
-      modalBackgroundColor: g.surface,
+      backgroundColor: colors.surface,
+      modalBackgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLg))),
       showDragHandle: true,
-      dragHandleColor: g.lineStrong,
+      dragHandleColor: colors.lineStrong,
     ),
     // Stock dialogs (time picker) would otherwise draw yellow text on white.
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: g.accentInk, minimumSize: const Size(48, 48)),
+      style: TextButton.styleFrom(foregroundColor: colors.accentInk, minimumSize: const Size.square(tapMin)),
     ),
     // Text fields: the accent (yellow) is unreadable on light surfaces, so focus uses ink.
     inputDecorationTheme: InputDecorationTheme(
-      floatingLabelStyle: TextStyle(color: g.ink),
-      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: g.ink, width: 2)),
+      floatingLabelStyle: TextStyle(color: colors.ink),
+      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.ink, width: 2)),
     ),
-    textSelectionTheme: TextSelectionThemeData(cursorColor: g.ink, selectionHandleColor: g.ink),
-    timePickerTheme: TimePickerThemeData(backgroundColor: g.surface, dialBackgroundColor: g.surface2),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: colors.ink, selectionHandleColor: colors.ink),
+    timePickerTheme: TimePickerThemeData(backgroundColor: colors.surface, dialBackgroundColor: colors.surface2),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: g.ink,
-      contentTextStyle: GpText.body.copyWith(color: g.bg),
-      actionTextColor: g.bg,
+      backgroundColor: colors.ink,
+      contentTextStyle: GpText.body.copyWith(color: colors.bg),
+      actionTextColor: colors.bg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
     ),
   );
-}
-
-extension GpContext on BuildContext {
-  Gp get gp => Theme.of(this).extension<Gp>()!;
 }

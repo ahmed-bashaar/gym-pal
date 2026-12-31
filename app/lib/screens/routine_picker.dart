@@ -42,20 +42,7 @@ class _RoutinePicker extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Overline(plan.name),
-                    Text('Pick a routine', style: GpText.title.copyWith(color: colors.ink)),
-                  ],
-                ),
-              ),
-              GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-            ],
-          ),
+          SheetTitleRow('Pick a routine', overline: plan.name),
           const SizedBox(height: space3),
           Text('Just for today', style: GpText.body.copyWith(color: colors.ink)),
           const SizedBox(height: space3),

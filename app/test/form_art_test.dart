@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/ui/form_art.dart';
+import 'package:gym_pal/ui/form_preview.dart';
+import 'package:gym_pal/ui/muscle_thumb.dart';
+import 'package:gym_pal/ui/svg_path.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 

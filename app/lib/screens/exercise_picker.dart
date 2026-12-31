@@ -1,271 +1,260 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/store.dart';
+import '../logic/exercise_labels.dart';
+import '../logic/set_text.dart';
 import '../logic/targets.dart';
-import '../logic/units.dart';
 import '../main.dart';
-import '../ui/form_art.dart';
+import '../ui/muscle_thumb.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'create_exercise.dart';
 
 /// Multi-select exercise picker. Returns exercise ids, or null when closed.
 Future<List<String>?> showExercisePicker(BuildContext context) =>
-    showGpSheet<List<String>>(context, full: true, builder: (_) => const _Picker());
+    showGpSheet<List<String>>(context, full: true, builder: (_) => const _ExercisePicker());
 
-const areaLabel = {Area.legs: 'Legs', Area.push: 'Push', Area.pull: 'Pull', Area.core: 'Core', Area.cardio: 'Cardio'};
-const typeLabel = {
-  SetType.weightReps: 'Weight × reps',
-  SetType.repsOnly: 'Reps only',
-  SetType.timeDistance: 'Time + distance',
-  SetType.hold: 'Hold',
-};
+class _ExercisePicker extends StatefulWidget {
+  const _ExercisePicker();
 
-/// "60 kg × 8", "135 lb × 8", "12 reps", "12 reps + 10 kg", "0:45", "20:00 · 3.2 km".
-String formatSet(Exercise ex, LoggedSet s, String units) => switch (ex.type) {
-  SetType.weightReps => '${formatWeightWithUnit(s.weight ?? 0, units)} × ${s.reps ?? 0}',
-  SetType.repsOnly => '${s.reps ?? 0} reps${(s.weight ?? 0) > 0 ? ' + ${formatWeightWithUnit(s.weight!, units)}' : ''}',
-  SetType.hold => formatSeconds(s.seconds ?? 0),
-  SetType.timeDistance => [
-    formatSeconds(s.seconds ?? 0),
-    if ((s.distanceKm ?? 0) > 0) '${formatKg(s.distanceKm!)} km',
-  ].join(' · '),
-};
-
-/// Area for a new exercise when no area chip is selected.
-Area _areaFor(SetType t, Area? chosen) =>
-    chosen ??
-    switch (t) {
-      SetType.timeDistance => Area.cardio,
-      SetType.hold => Area.core,
-      _ => Area.push,
-    };
-
-/// Set type chips for a new exercise ("How do you log it?").
-Widget _typeChips(ValueChanged<SetType> onPick) => Wrap(
-  spacing: space2,
-  runSpacing: space2,
-  children: [
-    for (final t in SetType.values)
-      ActionChip(
-        label: Text(typeLabel[t]!),
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-        onPressed: () => onPick(t),
-      ),
-  ],
-);
-
-/// "How do you log it?" sheet that adds [name] as the user's own exercise.
-/// Returns it, or null when closed.
-Future<Exercise?> showCreateExercise(BuildContext context, String name, {Area? area}) => showGpSheet<Exercise>(
-  context,
-  builder: (c) {
-    final g = c.gp;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Create “$name”', style: GpText.title.copyWith(color: g.ink)),
-                ),
-                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
-              ],
-            ),
-            const SizedBox(height: space2),
-            Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
-            const SizedBox(height: space2),
-            _typeChips((t) => Navigator.pop(c, AppScope.read(c).addCustomExercise(name, t, _areaFor(t, area)))),
-          ],
-        ),
-      ),
-    );
-  },
-);
-
-class _Picker extends StatefulWidget {
-  const _Picker();
   @override
-  State<_Picker> createState() => _PickerState();
+  State<_ExercisePicker> createState() => _ExercisePickerState();
 }
 
-class _PickerState extends State<_Picker> {
-  String _q = '';
+class _ExercisePickerState extends State<_ExercisePicker> {
+  String _searchText = '';
   Area? _area;
-  bool _creating = false;
-  final _picked = <String>[];
+  bool _isAskingSetType = false;
+  final _pickedIds = <String>[];
 
-  void _create(SetType t) {
-    final e = AppScope.read(context).addCustomExercise(_q, t, _areaFor(t, _area));
-    Navigator.pop(context, [..._picked, e.id]);
+  void _search(String text) => setState(() {
+    _searchText = text;
+    _isAskingSetType = false;
+  });
+
+  void _toggle(String exerciseId) => setState(() {
+    final wasPicked = _pickedIds.remove(exerciseId);
+    if (!wasPicked) _pickedIds.add(exerciseId);
+  });
+
+  void _createAndClose(SetType type) {
+    final exercise = AppScope.read(context).addCustomExercise(_searchText, type, areaForNewExercise(type, _area));
+    Navigator.pop(context, [..._pickedIds, exercise.id]);
+  }
+
+  /// Exercises in the selected area whose name holds the search text, by name.
+  List<Exercise> _matches(AppState appState) {
+    final query = _searchText.trim().toLowerCase();
+    final allByName = appState.exercises.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+    return [
+      for (final exercise in allByName)
+        if ((_area == null || exercise.area == _area) && exercise.name.toLowerCase().contains(query)) exercise,
+    ];
   }
 
   @override
-  Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
-    final all = st.exercises.values.toList()..sort((a, b) => a.name.compareTo(b.name));
-    final q = _q.trim().toLowerCase();
-    final shown = all.where((e) => (_area == null || e.area == _area) && e.name.toLowerCase().contains(q)).toList();
-    // Recent: exercises from finished workouts, newest first, at most 8.
-    final recent = <String>[];
-    for (final w in st.workouts.toList()..sort((a, b) => b.startedAt.compareTo(a.startedAt))) {
-      for (final e in w.exercises) {
-        if (recent.length < 8 && !recent.contains(e.exerciseId) && st.exercises.containsKey(e.exerciseId))
-          recent.add(e.exerciseId);
-      }
-    }
-    final browsing = q.isEmpty && _area == null && recent.isNotEmpty;
-
-    Widget row(Exercise e) {
-      final last = history(e.id, st.workouts).firstOrNull;
-      final on = _picked.contains(e.id);
-      return InkWell(
-        onTap: () => setState(() => on ? _picked.remove(e.id) : _picked.add(e.id)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: tapGym),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-            child: Row(
-              children: [
-                ExcludeSemantics(child: FocusThumb.exercise(e.id, size: 44)),
-                const SizedBox(width: space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (last != null)
-                        Text(
-                          formatSet(e, last.$2.logged.first, st.units),
-                          style: GpText.caption.copyWith(color: g.inkMuted),
-                        ),
-                    ],
-                  ),
-                ),
-                Checkbox(value: on, onChanged: (_) => setState(() => on ? _picked.remove(e.id) : _picked.add(e.id))),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      const Padding(padding: EdgeInsets.fromLTRB(space4, 0, space2, space2), child: SheetTitleRow('Add exercises')),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: space4),
+        child: _SearchField(onChanged: _search),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(space4, space3, space4, 0),
+        child: _AreaChips(selected: _area, onChanged: (area) => setState(() => _area = area)),
+      ),
+      Expanded(child: ListView(children: _listItems(AppScope.of(context)))),
+      Padding(
+        padding: const EdgeInsets.all(space4),
+        child: GpButton(
+          _pickedIds.isEmpty ? 'Add' : 'Add (${_pickedIds.length})',
+          xl: true,
+          onPressed: _pickedIds.isEmpty ? null : () => Navigator.pop(context, [..._pickedIds]),
         ),
-      );
+      ),
+    ],
+  );
+
+  List<Widget> _listItems(AppState appState) {
+    final matches = _matches(appState);
+    final newName = _searchText.trim();
+    final recentIds = _recentExerciseIds(appState);
+
+    _ExerciseRow row(Exercise exercise) =>
+        _ExerciseRow(exercise, isPicked: _pickedIds.contains(exercise.id), onToggle: () => _toggle(exercise.id));
+
+    final isBrowsing = newName.isEmpty && _area == null;
+    if (isBrowsing && recentIds.isNotEmpty) {
+      return [
+        const _ListHeading('Recent'),
+        for (final id in recentIds) row(appState.exercise(id)),
+        const _ListHeading('All exercises'),
+        for (final exercise in matches)
+          if (!recentIds.contains(exercise.id)) row(exercise),
+      ];
     }
+    return [
+      for (final exercise in matches) row(exercise),
+      if (matches.isEmpty && newName.isNotEmpty) ...[
+        _CreateRow(name: newName, onTap: () => setState(() => _isAskingSetType = true)),
+        if (_isAskingSetType)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: space4),
+            child: SetTypeQuestion(onPicked: _createAndClose),
+          ),
+      ],
+    ];
+  }
+}
 
-    Widget head(String t) =>
-        Padding(padding: const EdgeInsets.fromLTRB(space4, space4, space4, space2), child: Overline(t));
+const _maxRecent = 8;
 
-    return Column(
+/// Exercises from finished workouts, newest first.
+List<String> _recentExerciseIds(AppState appState) {
+  final newestFirst = [...appState.workouts]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+  final recentIds = <String>{
+    for (final workout in newestFirst)
+      for (final workoutExercise in workout.exercises)
+        if (appState.exercises.containsKey(workoutExercise.exerciseId)) workoutExercise.exerciseId,
+  };
+  return recentIds.take(_maxRecent).toList();
+}
+
+class _SearchField extends StatelessWidget {
+  final ValueChanged<String> onChanged;
+
+  const _SearchField({required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gp;
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none);
+    return TextField(
+      autofocus: true,
+      onChanged: onChanged,
+      style: GpText.body.copyWith(color: colors.ink),
+      decoration: InputDecoration(
+        hintText: 'Search exercises',
+        prefixIcon: const Icon(Icons.search),
+        filled: true,
+        fillColor: colors.surface2,
+        border: border,
+        focusedBorder: border,
+      ),
+    );
+  }
+}
+
+/// One chip per body area; tapping the selected one clears it.
+class _AreaChips extends StatelessWidget {
+  final Area? selected;
+  final ValueChanged<Area?> onChanged;
+
+  const _AreaChips({required this.selected, required this.onChanged});
+
+  @override
+  // The sheet's Column centres a narrow Wrap; keep the chips flush left like the search field.
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Wrap(
+      spacing: space2,
+      runSpacing: space2,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(space4, 0, space2, space2),
+        for (final area in Area.values)
+          ChoiceChip(
+            label: Text(areaLabel[area]!),
+            selected: area == selected,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (isSelected) => onChanged(isSelected ? area : null),
+          ),
+      ],
+    ),
+  );
+}
+
+class _ListHeading extends StatelessWidget {
+  final String text;
+
+  const _ListHeading(this.text);
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.fromLTRB(space4, space4, space4, space2), child: Overline(text));
+}
+
+/// Muscle picture, name, the first set of last time and a check box. The whole row toggles.
+class _ExerciseRow extends StatelessWidget {
+  final Exercise exercise;
+  final bool isPicked;
+  final VoidCallback onToggle;
+
+  const _ExerciseRow(this.exercise, {required this.isPicked, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+    final lastSession = history(exercise.id, appState.workouts).firstOrNull?.$2;
+    return InkWell(
+      onTap: onToggle,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: tapGym),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
           child: Row(
             children: [
+              ExcludeSemantics(child: FocusThumb.exercise(exercise.id, size: 44)),
+              const SizedBox(width: space3),
               Expanded(
-                child: Text('Add exercises', style: GpText.title.copyWith(color: g.ink)),
-              ),
-              GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: space4),
-          child: TextField(
-            autofocus: true,
-            onChanged: (v) => setState(() {
-              _q = v;
-              _creating = false;
-            }),
-            style: GpText.body.copyWith(color: g.ink),
-            decoration: InputDecoration(
-              hintText: 'Search exercises',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: g.surface2,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(radiusMd),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(space4, space3, space4, 0),
-          // The sheet's Column centres a narrow Wrap; keep the chips flush left like the search field.
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Wrap(
-              spacing: space2,
-              runSpacing: space2,
-              children: [
-                for (final a in Area.values)
-                  ChoiceChip(
-                    label: Text(areaLabel[a]!),
-                    selected: _area == a,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    onSelected: (on) => setState(() => _area = on ? a : null),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            children: [
-              if (browsing) ...[
-                head('Recent'),
-                for (final id in recent) row(st.exercise(id)),
-                head('All exercises'),
-                for (final e in shown.where((e) => !recent.contains(e.id))) row(e),
-              ] else
-                for (final e in shown) row(e),
-              if (shown.isEmpty && q.isNotEmpty) ...[
-                InkWell(
-                  onTap: () => setState(() => _creating = true),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: tapGym),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-                      child: Row(
-                        children: [
-                          Icon(Icons.add, color: g.accentInk),
-                          const SizedBox(width: space2),
-                          Expanded(
-                            child: Text('Create "${_q.trim()}"', style: GpText.label.copyWith(color: g.accentInk)),
-                          ),
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(exercise.name, style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                    if (lastSession != null)
+                      Text(
+                        formatSet(exercise, lastSession.logged.first, appState.units),
+                        style: GpText.caption.copyWith(color: colors.inkMuted),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-                if (_creating)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: space4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
-                        const SizedBox(height: space2),
-                        _typeChips(_create),
-                      ],
-                    ),
-                  ),
-              ],
+              ),
+              Checkbox(value: isPicked, onChanged: (_) => onToggle()),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(space4),
-          child: GpButton(
-            _picked.isEmpty ? 'Add' : 'Add (${_picked.length})',
-            xl: true,
-            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, [..._picked]),
+      ),
+    );
+  }
+}
+
+class _CreateRow extends StatelessWidget {
+  final String name;
+  final VoidCallback onTap;
+
+  const _CreateRow({required this.name, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.gp.accentInk;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: tapGym),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
+          child: Row(
+            children: [
+              Icon(Icons.add, color: color),
+              const SizedBox(width: space2),
+              Expanded(
+                child: Text('Create "$name"', style: GpText.label.copyWith(color: color)),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

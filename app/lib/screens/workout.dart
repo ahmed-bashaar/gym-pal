@@ -6,6 +6,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/set_text.dart';
 import '../logic/targets.dart' show formatSeconds;
 import '../logic/workout_clock.dart';
 import '../logic/workout_progress.dart';

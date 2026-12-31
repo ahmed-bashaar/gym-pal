@@ -71,14 +71,7 @@ class _SlotSheetState extends State<_SlotSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(widget.exercise.name, style: GpText.title.copyWith(color: context.gp.ink)),
-            ),
-            GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-          ],
-        ),
+        SheetTitleRow(widget.exercise.name),
         const _StepperLabel('Sets'),
         GpStepper(
           value: '$_sets',

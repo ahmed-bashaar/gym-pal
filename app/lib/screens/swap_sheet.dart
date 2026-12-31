@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../logic/exercise_labels.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercises.dart' show equipmentLabel;
 import 'swap_alternatives.dart';
 
 const kitLabel = {Kit.gym: 'Full gym', Kit.dumbbells: 'Dumbbells', Kit.none: 'No equipment'};
@@ -60,20 +60,7 @@ class _SwapSheetState extends State<_SwapSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Overline(exercise.name),
-                      Text('Swap', style: GpText.title.copyWith(color: colors.ink)),
-                    ],
-                  ),
-                ),
-                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-              ],
-            ),
+            SheetTitleRow('Swap', overline: exercise.name),
             if (alternatives.isEmpty) ...[
               const SizedBox(height: space2),
               Text(

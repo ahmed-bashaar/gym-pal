@@ -8,13 +8,13 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/compare_to_last.dart';
 import '../logic/schedule.dart';
+import '../logic/set_text.dart';
 import '../logic/targets.dart';
 import '../logic/units.dart';
 import '../logic/workout_clock.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show formatSet;
 import 'save_as_routine.dart';
 
 /// Shows the Finish summary sheet over the workout. Returns true when the

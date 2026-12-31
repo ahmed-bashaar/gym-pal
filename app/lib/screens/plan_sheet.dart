@@ -210,43 +210,14 @@ class _PlanSheetState extends State<_PlanSheet> {
 }
 
 /// Keep / Discard, or null when the dialog is dismissed without a choice.
-// shortcut: mirrors showGpConfirm, which maps a dismissal to false; drop when it can return null.
-Future<bool?> _confirmKeepChange(BuildContext context) {
-  final colors = context.gp;
-  return showDialog<bool>(
-    context: context,
-    barrierColor: colors.scrim,
-    builder: (dialogContext) => Dialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-      child: Padding(
-        padding: const EdgeInsets.all(space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Keep this change?', style: GpText.title.copyWith(color: colors.ink)),
-            const SizedBox(height: space6),
-            Row(
-              children: [
-                Expanded(
-                  child: GpButton(
-                    'Discard',
-                    kind: BtnKind.secondary,
-                    block: true,
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                  ),
-                ),
-                const SizedBox(width: space2),
-                Expanded(child: GpButton('Keep', block: true, onPressed: () => Navigator.pop(dialogContext, true))),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+Future<bool?> _confirmKeepChange(BuildContext context) => showGpDialog<bool>(
+  context,
+  title: 'Keep this change?',
+  actions: (dialogContext) => [
+    GpButton('Discard', kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(dialogContext, false)),
+    GpButton('Keep', block: true, onPressed: () => Navigator.pop(dialogContext, true)),
+  ],
+);
 
 /// Plan name with Rename, and Close.
 class _Header extends StatelessWidget {
