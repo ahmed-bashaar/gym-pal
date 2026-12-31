@@ -6,14 +6,14 @@ import '../data/store.dart';
 import '../logic/targets.dart';
 import '../logic/units.dart';
 import '../main.dart';
+import '../ui/keypad.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart' show formatSet;
 import 'exercises.dart' show showExerciseDetail;
-import 'finish.dart' show saveAsRoutineFlow;
+import 'save_as_routine.dart';
 import 'settings.dart';
 import 'shell.dart' show openWorkout;
-import 'workout.dart' show showKeypad;
 
 /// "Gym · " only when 2+ plans exist (Session detail always shows the plan).
 String? _planName(AppState st, Workout w) => st.plan(w.planId)?.name ?? w.planNameSnapshot;

@@ -7,6 +7,7 @@ import 'package:gym_pal/main.dart';
 import 'package:gym_pal/platform/notifications.dart';
 import 'package:gym_pal/platform/session_file.dart';
 import 'package:gym_pal/screens/workout.dart';
+import 'package:gym_pal/screens/workout_session.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;

@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_pal/screens/history.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/main.dart';
+import 'package:gym_pal/screens/history.dart';
 import 'package:gym_pal/screens/train.dart';
 import 'package:gym_pal/screens/workout.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('core loop: start, log, finish, save lands back on Train', (tester) async {

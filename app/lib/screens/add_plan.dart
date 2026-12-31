@@ -13,165 +13,99 @@ import 'plan_sheet.dart';
 Future<void> openAddPlan(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _AddPlan()));
 
-String _kitLabel(Kit k) => switch (k) {
-  Kit.gym => 'Full gym',
-  Kit.dumbbells => 'Dumbbells',
-  Kit.none => 'No equipment',
-};
-
-/// An existing plan made from a starter of the same family as [s], or null.
+/// An existing plan made from a starter of the same family as [starter], or null.
 // shortcut: matches by the starter's name (or "Name 2"), so a renamed plan is not found; store the starter id on Plan to fix.
-Plan? sameKindPlan(List<Plan> plans, Starter s, {Plan? except}) {
-  Starter? starterOf(Plan p) {
-    final base = p.name.replaceFirst(RegExp(r' \d+$'), '');
-    return starters.where((x) => x.name == p.name).firstOrNull ?? starters.where((x) => x.name == base).firstOrNull;
-  }
+Plan? sameKindPlan(List<Plan> plans, Starter starter, {Plan? except}) =>
+    plans.where((plan) => plan != except && _starterOf(plan)?.family == starter.family).firstOrNull;
 
-  return plans.where((p) => p != except && starterOf(p)?.family == s.family).firstOrNull;
-}
+Starter? _starterOf(Plan plan) => _starterNamed(plan.name) ?? _starterNamed(_withoutNumber(plan.name));
+
+Starter? _starterNamed(String name) => starters.where((starter) => starter.name == name).firstOrNull;
+
+/// "Full Body 2" is a second copy of "Full Body".
+String _withoutNumber(String planName) => planName.replaceFirst(RegExp(r' \d+$'), '');
 
 class _AddPlan extends StatefulWidget {
   const _AddPlan();
+
   @override
   State<_AddPlan> createState() => _AddPlanState();
 }
 
 class _AddPlanState extends State<_AddPlan> {
-  Starter? _open;
+  Starter? _openStarter;
 
-  void _add(Starter s) {
-    final st = AppScope.read(context);
-    final nav = Navigator.of(context);
-    final p = st.addStarter(s);
-    final old = sameKindPlan(st.plans, s, except: p);
-    nav.pop();
+  void _toggle(Starter starter) => setState(() => _openStarter = _openStarter == starter ? null : starter);
+
+  void _add(Starter starter) {
+    final appState = AppScope.read(context);
+    final navigator = Navigator.of(context);
+    final added = appState.addStarter(starter);
+    final oldPlan = sameKindPlan(appState.plans, starter, except: added);
+    navigator.pop();
+
     // This screen is gone after pop; the navigator's context sits above Train.
-    if (old != null && st.active?.planId != old.id) {
-      showGpSnack(
-        nav.context,
-        '${p.name} added',
-        action: 'Remove ${old.name}',
-        onAction: () async {
-          if (await confirmRemovePlan(nav.context, old) && st.plans.contains(old)) st.removePlan(old);
-        },
-      );
+    final trainContext = navigator.context;
+    if (oldPlan != null && appState.active?.planId != oldPlan.id) {
+      Future<void> removeOldPlan() async {
+        final confirmed = await confirmRemovePlan(trainContext, oldPlan);
+        if (confirmed && appState.plans.contains(oldPlan)) appState.removePlan(oldPlan);
+      }
+
+      showGpSnack(trainContext, '${added.name} added', action: 'Remove ${oldPlan.name}', onAction: removeOldPlan);
     } else {
       showGpSnack(
-        nav.context,
-        '${p.name} added',
+        trainContext,
+        '${added.name} added',
         action: 'Set days',
-        onAction: () => openPlanSheet(nav.context, p, focusWhen: true),
+        onAction: () => openPlanSheet(trainContext, added, focusWhen: true),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(space2, space2, space4, 0),
-              child: Row(
-                children: [
-                  GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
-                  const SizedBox(width: space2),
-                  Expanded(
-                    child: Text('ADD A PLAN', style: GpText.titleLg.copyWith(color: g.ink)),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(space2, space2, space4, 0),
+            child: Row(
+              children: [
+                GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
+                const SizedBox(width: space2),
+                Expanded(
+                  child: Text('ADD A PLAN', style: GpText.titleLg.copyWith(color: context.gp.ink)),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(space4),
+              children: [
+                _BigChoice(icon: Icons.checklist, title: 'Build one for me', onTap: () => openBuildPlan(context)),
+                const SizedBox(height: space3),
+                _BigChoice(icon: Icons.edit_note, title: 'Make my own', onTap: () => openPlanEditor(context)),
+                const SizedBox(height: space6),
+                const Overline('Starter plans'),
+                const SizedBox(height: space3),
+                for (final starter in starters) ...[
+                  _StarterCard(
+                    starter: starter,
+                    isOpen: starter == _openStarter,
+                    onToggle: () => _toggle(starter),
+                    onAdd: () => _add(starter),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(space4),
-                children: [
-                  _BigChoice(icon: Icons.checklist, title: 'Build one for me', onTap: () => openBuildPlan(context)),
                   const SizedBox(height: space3),
-                  _BigChoice(icon: Icons.edit_note, title: 'Make my own', onTap: () => openPlanEditor(context)),
-                  const SizedBox(height: space6),
-                  const Overline('Starter plans'),
-                  const SizedBox(height: space3),
-                  for (final s in starters) ...[
-                    GpCard(
-                      padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            button: true,
-                            expanded: _open == s,
-                            child: InkWell(
-                              onTap: () => setState(() => _open = _open == s ? null : s),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: tapGym),
-                                child: Row(
-                                  children: [
-                                    Icon(kitIcon(s.kit), color: g.ink, semanticLabel: _kitLabel(s.kit)),
-                                    const SizedBox(width: space3),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(s.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                          Text(s.who, style: GpText.caption.copyWith(color: g.ink)),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(_open == s ? Icons.expand_less : Icons.expand_more, color: g.ink),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (_open == s) ...[
-                            const SizedBox(height: space2),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: g.surface2,
-                                borderRadius: BorderRadius.circular(radiusMd),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  for (final (name, exs) in s.routines)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: space1),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                          Text(
-                                            exs.map((e) => st.exercise(e.exerciseId).name).join(' · '),
-                                            style: GpText.caption.copyWith(color: g.ink),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: space3),
-                            GpButton('Add plan', block: true, onPressed: () => _add(s)),
-                            const SizedBox(height: space2),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: space3),
-                  ],
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Top-of-screen card: icon, title, chevron.
@@ -183,11 +117,11 @@ class _BigChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final g = context.gp;
+    final colors = context.gp;
     return Semantics(
       button: true,
       child: Material(
-        color: g.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(radiusLg),
         child: InkWell(
           onTap: onTap,
@@ -198,17 +132,122 @@ class _BigChoice extends StatelessWidget {
               padding: const EdgeInsets.all(space4),
               child: Row(
                 children: [
-                  Icon(icon, color: g.ink, size: 28),
+                  Icon(icon, color: colors.ink, size: 28),
                   const SizedBox(width: space3),
                   Expanded(
-                    child: Text(title, style: GpText.titleSm.copyWith(color: g.ink)),
+                    child: Text(title, style: GpText.titleSm.copyWith(color: colors.ink)),
                   ),
-                  Icon(Icons.chevron_right, color: g.ink),
+                  Icon(Icons.chevron_right, color: colors.ink),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A starter plan; open, it lists the routines and offers Add plan.
+class _StarterCard extends StatelessWidget {
+  final Starter starter;
+  final bool isOpen;
+  final VoidCallback onToggle;
+  final VoidCallback onAdd;
+  const _StarterCard({required this.starter, required this.isOpen, required this.onToggle, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) => GpCard(
+    padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          expanded: isOpen,
+          child: InkWell(
+            onTap: onToggle,
+            child: _StarterTitle(starter: starter, isOpen: isOpen),
+          ),
+        ),
+        if (isOpen) ...[
+          const SizedBox(height: space2),
+          _StarterRoutines(starter: starter),
+          const SizedBox(height: space3),
+          GpButton('Add plan', block: true, onPressed: onAdd),
+          const SizedBox(height: space2),
+        ],
+      ],
+    ),
+  );
+}
+
+class _StarterTitle extends StatelessWidget {
+  final Starter starter;
+  final bool isOpen;
+  const _StarterTitle({required this.starter, required this.isOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gp;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: tapGym),
+      child: Row(
+        children: [
+          Icon(kitIcon(starter.kit), color: colors.ink, semanticLabel: _kitLabel(starter.kit)),
+          const SizedBox(width: space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(starter.name, style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                Text(starter.who, style: GpText.caption.copyWith(color: colors.ink)),
+              ],
+            ),
+          ),
+          Icon(isOpen ? Icons.expand_less : Icons.expand_more, color: colors.ink),
+        ],
+      ),
+    );
+  }
+}
+
+String _kitLabel(Kit kit) => switch (kit) {
+  Kit.gym => 'Full gym',
+  Kit.dumbbells => 'Dumbbells',
+  Kit.none => 'No equipment',
+};
+
+/// Each routine's name with its exercises on one line.
+class _StarterRoutines extends StatelessWidget {
+  final Starter starter;
+  const _StarterRoutines({required this.starter});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+    return Container(
+      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+      padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (name, slots) in starter.routines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: space1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                  Text(
+                    slots.map((slot) => appState.exercise(slot.exerciseId).name).join(' · '),
+                    style: GpText.caption.copyWith(color: colors.ink),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

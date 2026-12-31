@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/store.dart';
 import '../logic/schedule.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercises.dart';
 import 'history.dart';
+import 'resume_bar.dart';
 import 'train.dart';
 import 'workout.dart';
+
+const _trainTab = 0;
+const _loadErrorDuration = Duration(seconds: 10);
 
 /// Three tabs: Train · Exercises · History. The active workout is a full-screen
 /// route on top; minimizing it shows the resume bar on Exercises and History.
@@ -19,49 +24,60 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int _tab = 0;
-  bool _resumedOnLaunch = false;
+  int _tab = _trainTab;
+  bool _launchHandled = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final st = AppScope.of(context);
-    st.onReset = () {
-      if (!mounted) return;
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      setState(() => _tab = 0);
-    };
+    final appState = AppScope.of(context);
+    appState.onReset = _returnToTrain;
     // Device locale's week start; the app's own localizations stay English, left to right.
-    st.weekFirstDay = localeWeekFirstDay('${View.of(context).platformDispatcher.locales.firstOrNull}');
-    // A cold open with an active workout lands on the current set.
+    final deviceLocale = View.of(context).platformDispatcher.locales.firstOrNull;
+    appState.weekFirstDay = localeWeekFirstDay('$deviceLocale');
+
     // Checked once only: this runs on every state change, and a workout started
     // later is opened by its own Start button.
-    if (!_resumedOnLaunch) {
-      _resumedOnLaunch = true;
-      if (st.active != null) WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
-      // Blocked saves get the banner in build instead, for as long as they last.
-      if (st.loadError != null && !st.savesBlocked) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => showGpSnack(
-            context,
-            'Your saved data could not be read. A copy was kept and Gym Pal started fresh.',
-            duration: const Duration(seconds: 10),
-          ),
-        );
-      }
+    if (!_launchHandled) {
+      _launchHandled = true;
+      _handleLaunch(appState);
     }
   }
 
+  void _returnToTrain() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _tab = _trainTab);
+  }
+
+  void _handleLaunch(AppState appState) {
+    // A cold open with an active workout lands on the current set.
+    if (appState.active != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => openWorkout(context));
+    }
+    // Blocked saves get the banner in build instead, for as long as they last.
+    if (appState.loadError != null && !appState.savesBlocked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showLoadError());
+    }
+  }
+
+  void _showLoadError() => showGpSnack(
+    context,
+    'Your saved data could not be read. A copy was kept and Gym Pal started fresh.',
+    duration: _loadErrorDuration,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
+    final appState = AppScope.of(context);
+    final colors = context.gp;
     final pages = [const TrainScreen(), const ExercisesScreen(), const HistoryScreen()];
+
     // System Back on Exercises or History goes to Train first instead of leaving the app.
     return PopScope(
-      canPop: _tab == 0,
+      canPop: _tab == _trainTab,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) setState(() => _tab = 0);
+        if (!popped) setState(() => _tab = _trainTab);
       },
       child: Scaffold(
         body: Column(
@@ -69,24 +85,15 @@ class _ShellState extends State<Shell> {
             Expanded(
               child: IndexedStack(index: _tab, children: pages),
             ),
-            if (st.savesBlocked)
-              Container(
-                width: double.infinity,
-                color: g.dangerFill,
-                padding: const EdgeInsets.all(space3),
-                child: Text(
-                  'Can’t read your saved data. Changes aren’t being saved.',
-                  style: GpText.caption.copyWith(color: g.onDanger),
-                ),
-              ),
-            if (st.active != null && _tab != 0) const ResumeBar(),
+            if (appState.savesBlocked) const _SavesBlockedBanner(),
+            if (appState.active != null && _tab != _trainTab) const ResumeBar(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          backgroundColor: g.surface,
-          indicatorColor: g.accent,
+          onDestinationSelected: (tab) => setState(() => _tab = tab),
+          backgroundColor: colors.surface,
+          indicatorColor: colors.accent,
           height: 80,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Train'),
@@ -104,4 +111,22 @@ Future<void> openWorkout(BuildContext context) {
   // A Train snackbar (e.g. "X added") would otherwise sit over the Log set button.
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   return Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WorkoutScreen()));
+}
+
+class _SavesBlockedBanner extends StatelessWidget {
+  const _SavesBlockedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gp;
+    return Container(
+      width: double.infinity,
+      color: colors.dangerFill,
+      padding: const EdgeInsets.all(space3),
+      child: Text(
+        'Can’t read your saved data. Changes aren’t being saved.',
+        style: GpText.caption.copyWith(color: colors.onDanger),
+      ),
+    );
+  }
 }

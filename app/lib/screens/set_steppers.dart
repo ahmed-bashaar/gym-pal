@@ -1,0 +1,158 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/models.dart';
+import '../logic/targets.dart' show formatKg, formatSeconds;
+import '../logic/units.dart';
+import '../ui/keypad.dart';
+import '../ui/theme.dart';
+import '../ui/widgets.dart';
+
+const _maxWeightKg = 999.0;
+const _maxReps = 999;
+const _minHoldSeconds = 5;
+const _maxHoldSeconds = 3600;
+const _timeStepSeconds = 60;
+const _maxTimeSeconds = 24 * 3600;
+const _distanceStepKm = .5;
+const _maxDistanceKm = 999.0;
+
+/// Sets one or more values of a set.
+typedef SetChange = void Function(LoggedSet loggedSet);
+
+/// The steppers for one set, by how [exercise] is logged. Tapping a value opens the keypad.
+class SetSteppers extends StatelessWidget {
+  final Exercise exercise;
+  final LoggedSet values;
+  final String units;
+
+  /// Must apply the change to [values].
+  final ValueChanged<SetChange> onChange;
+
+  const SetSteppers({
+    super.key,
+    required this.exercise,
+    required this.values,
+    required this.units,
+    required this.onChange,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: switch (exercise.type) {
+      SetType.weightReps => [_weight(context), const SizedBox(height: space2), _reps(context)],
+      SetType.repsOnly => [_reps(context), const SizedBox(height: space2), _addedWeight(context)],
+      SetType.hold => [_holdTime(context)],
+      SetType.timeDistance => [_time(context), const SizedBox(height: space2), _distance(context)],
+    },
+  );
+
+  Widget _weight(BuildContext context) {
+    final isBarbell = exercise.equipment == Equipment.barbell;
+    final isDumbbell = exercise.equipment == Equipment.dumbbell;
+    final minKg = isBarbell ? (exercise.barKg ?? 0.0) : 0.0;
+    final weightKg = values.weight ?? 0;
+
+    return GpStepper(
+      value: formatWeight(weightKg, units),
+      unit: isDumbbell ? '$units per hand' : units,
+      semantic: 'weight',
+      onMinus: () => _stepWeight(-1, exercise.increment, minKg: minKg),
+      onPlus: () => _stepWeight(1, exercise.increment),
+      onTapValue: () async {
+        final typed = await showKeypad(context, 'Weight', toDisplay(weightKg, units), units, decimal: true);
+        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(minKg, _maxWeightKg));
+      },
+    );
+  }
+
+  /// Optional added weight (vest, belt); 0 = bodyweight only.
+  Widget _addedWeight(BuildContext context) {
+    final stepKg = fromDisplay(units == 'lb' ? 5 : 2.5, units);
+    final weightKg = values.weight ?? 0;
+
+    return GpStepper(
+      value: formatWeight(weightKg, units),
+      unit: '+ $units (optional)',
+      semantic: 'added weight',
+      onMinus: () => _stepWeight(-1, stepKg),
+      onPlus: () => _stepWeight(1, stepKg),
+      onTapValue: () async {
+        final typed = await showKeypad(context, 'Added weight', toDisplay(weightKg, units), units, decimal: true);
+        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(0.0, _maxWeightKg));
+      },
+    );
+  }
+
+  void _stepWeight(int direction, double stepKg, {double minKg = 0}) =>
+      onChange((set) => set.weight = stepWeight(set.weight ?? 0, direction, stepKg, units, minKg: minKg));
+
+  Widget _reps(BuildContext context) {
+    final reps = values.reps ?? 0;
+
+    return GpStepper(
+      value: '$reps',
+      unit: 'reps',
+      semantic: 'reps',
+      onMinus: () => onChange((set) => set.reps = ((set.reps ?? 0) - 1).clamp(1, _maxReps)),
+      onPlus: () => onChange((set) => set.reps = (set.reps ?? 0) + 1),
+      onTapValue: () async {
+        final typed = await showKeypad(context, 'Reps', reps.toDouble(), 'reps');
+        if (typed != null) onChange((set) => set.reps = typed.round().clamp(1, _maxReps));
+      },
+    );
+  }
+
+  Widget _holdTime(BuildContext context) {
+    final seconds = values.seconds ?? 0;
+    final stepSeconds = exercise.increment.round();
+
+    return GpStepper(
+      value: formatSeconds(seconds),
+      unit: 'hold',
+      semantic: 'hold time',
+      onMinus: () =>
+          onChange((set) => set.seconds = ((set.seconds ?? 0) - stepSeconds).clamp(_minHoldSeconds, _maxHoldSeconds)),
+      onPlus: () => onChange((set) => set.seconds = (set.seconds ?? 0) + stepSeconds),
+      onTapValue: () async {
+        final typed = await showKeypad(context, 'Hold seconds', seconds.toDouble(), 's');
+        if (typed != null) onChange((set) => set.seconds = typed.round().clamp(_minHoldSeconds, _maxHoldSeconds));
+      },
+    );
+  }
+
+  Widget _time(BuildContext context) {
+    final seconds = values.seconds ?? 0;
+
+    return GpStepper(
+      value: formatSeconds(seconds),
+      unit: 'time',
+      semantic: 'time',
+      onMinus: () => onChange(
+        (set) => set.seconds = ((set.seconds ?? 0) - _timeStepSeconds).clamp(_timeStepSeconds, _maxTimeSeconds),
+      ),
+      onPlus: () => onChange((set) => set.seconds = (set.seconds ?? 0) + _timeStepSeconds),
+      onTapValue: () async {
+        // Decimal minutes, so 20.5 logs 20:30.
+        final minutes = await showKeypad(context, 'Minutes', seconds / 60, 'min', decimal: true);
+        if (minutes != null) onChange((set) => set.seconds = (minutes * 60).round().clamp(1, _maxTimeSeconds));
+      },
+    );
+  }
+
+  Widget _distance(BuildContext context) {
+    final distanceKm = values.distanceKm ?? 0;
+
+    return GpStepper(
+      value: formatKg(distanceKm),
+      unit: 'km (optional)',
+      semantic: 'distance',
+      onMinus: () =>
+          onChange((set) => set.distanceKm = ((set.distanceKm ?? 0) - _distanceStepKm).clamp(0.0, _maxDistanceKm)),
+      onPlus: () => onChange((set) => set.distanceKm = (set.distanceKm ?? 0) + _distanceStepKm),
+      onTapValue: () async {
+        final typed = await showKeypad(context, 'Distance', distanceKm, 'km', decimal: true);
+        if (typed != null) onChange((set) => set.distanceKm = typed);
+      },
+    );
+  }
+}

@@ -5,67 +5,77 @@ import '../logic/plan_builder.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'build_plan_questions.dart';
+import 'built_plan.dart';
 import 'plan_editor.dart';
 
 /// Pushes the plan generator: five questions, then a plan to save or adjust.
 Future<void> openBuildPlan(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BuildPlanScreen()));
 
-const _gearLabels = {
-  Gear.barbell: 'Barbell',
-  Gear.rack: 'Squat rack',
-  Gear.bench: 'Bench',
-  Gear.dumbbells: 'Dumbbells',
-  Gear.kettlebells: 'Kettlebells',
-  Gear.cable: 'Cable machine',
-  Gear.machines: 'Other machines',
-  Gear.pullupBar: 'Pull-up or dip bars', // usually one station; dips are experienced-only picks
-};
+enum _Step { gear, daysPerWeek, sessionMinutes, goal, experience, builtPlan }
+
+/// Every step but the last is a question.
+final _questionCount = _Step.builtPlan.index;
+
+const _doubleTapWindow = Duration(seconds: 1);
 
 class BuildPlanScreen extends StatefulWidget {
   const BuildPlanScreen({super.key});
+
   @override
   State<BuildPlanScreen> createState() => _BuildPlanScreenState();
 }
 
 class _BuildPlanScreenState extends State<BuildPlanScreen> {
-  static const _questions = 5;
-  int _step = 0;
-  late BuilderAnswers _a = AppScope.read(context).builderAnswers;
-
+  _Step _step = _Step.values.first;
+  late BuilderAnswers _answers = AppScope.read(context).builderAnswers;
   DateTime? _answeredAt;
 
-  void _answer(BuilderAnswers a) {
+  /// Keeps [answers] and goes on to the next step.
+  void _answer(BuilderAnswers answers) {
     // The next question's options land under the finger: a double tap's second tap is ignored for 1 s, like GpButton.
     final now = DateTime.now();
-    if (_answeredAt != null && now.difference(_answeredAt!) < const Duration(seconds: 1)) return;
+    final lastAnsweredAt = _answeredAt;
+    if (lastAnsweredAt != null && now.difference(lastAnsweredAt) < _doubleTapWindow) return;
     _answeredAt = now;
+
     setState(() {
-      _a = a;
-      _step++;
-      if (_step == _questions) AppScope.read(context).setBuilderAnswers(a);
+      _answers = answers;
+      _step = _Step.values[_step.index + 1];
     });
+    if (_step == _Step.builtPlan) AppScope.read(context).setBuilderAnswers(answers);
   }
 
-  void _save(Starter s) {
-    final st = AppScope.read(context);
-    final nav = Navigator.of(context);
-    final p = st.addStarter(s);
-    nav.popUntil((r) => r.isFirst);
-    showGpSnack(nav.context, '${p.name} added');
+  /// Ticking gear stays on the question; Continue answers it.
+  void _toggleGear(Gear gear) {
+    final current = _answers.gear;
+    _setGear(current.contains(gear) ? current.difference({gear}) : {...current, gear});
+  }
+
+  void _setGear(Set<Gear> gear) => setState(() => _answers = _answers.copyWith(gear: gear));
+
+  void _goBack() => setState(() => _step = _Step.values[_step.index - 1]);
+
+  void _startOver() => setState(() => _step = _Step.values.first);
+
+  void _save(Starter draft) {
+    final navigator = Navigator.of(context);
+    final plan = AppScope.read(context).addStarter(draft);
+    navigator.popUntil((route) => route.isFirst);
+    showGpSnack(navigator.context, '${plan.name} added');
   }
 
   @override
   Widget build(BuildContext context) {
-    final g = context.gp;
-    final draft = _step == _questions ? buildPlan(_a) : null;
+    final draft = _step == _Step.builtPlan ? buildPlan(_answers) : null;
     return PopScope(
-      canPop: _step == 0,
+      canPop: _step == _Step.values.first,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) setState(() => _step--);
+        if (!popped) _goBack();
       },
       child: Scaffold(
-        backgroundColor: g.bg,
+        backgroundColor: context.gp.bg,
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,59 +85,29 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                 child: Row(
                   children: [
                     GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.maybePop(context)),
-                    if (draft == null) ...[const SizedBox(width: space2), Expanded(child: GpSteps(_step, _questions))],
+                    if (draft == null) ...[
+                      const SizedBox(width: space2),
+                      Expanded(child: GpSteps(_step.index, _questionCount)),
+                    ],
                   ],
                 ),
               ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(space4, space4, space4, space6),
-                  children: switch (_step) {
-                    0 => _gear(g),
-                    1 => _days(g),
-                    2 => _minutes(g),
-                    3 => _goal(g),
-                    4 => _experience(g),
-                    _ => _result(g, draft!),
-                  },
+                  children: draft == null ? _question() : builtPlanSections(context, draft),
                 ),
               ),
-              if (_step == 0)
+              if (_step == _Step.gear)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
-                  child: GpButton('Continue', xl: true, onPressed: () => _answer(_a)),
+                  child: GpButton('Continue', xl: true, onPressed: () => _answer(_answers)),
                 ),
               if (draft != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: GpButton(
-                              'Adjust it',
-                              kind: BtnKind.secondary,
-                              block: true,
-                              onPressed: () => openPlanEditor(context, draft: draft),
-                            ),
-                          ),
-                          const SizedBox(width: space3),
-                          Expanded(
-                            child: GpButton(
-                              'Start over',
-                              kind: BtnKind.ghost,
-                              block: true,
-                              onPressed: () => setState(() => _step = 0),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: space2),
-                      GpButton('Save plan', xl: true, onPressed: () => _save(draft)),
-                    ],
-                  ),
+                _BuiltPlanActions(
+                  onAdjust: () => openPlanEditor(context, draft: draft),
+                  onStartOver: _startOver,
+                  onSave: () => _save(draft),
                 ),
             ],
           ),
@@ -136,139 +116,58 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
     );
   }
 
-  List<Widget> _head(Gp g, String title, {String? sub}) => [
-    Text(title.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-    if (sub != null) ...[const SizedBox(height: space2), Text(sub, style: GpText.body.copyWith(color: g.inkMuted))],
-    const SizedBox(height: space4),
-  ];
-
-  List<Widget> _gear(Gp g) => [
-    ..._head(g, 'What can you use?', sub: 'Tick all that apply'),
-    for (final gear in Gear.values)
-      GpOption(
-        _gearLabels[gear]!,
-        check: true,
-        selected: _a.gear.contains(gear),
-        onTap: () => setState(
-          () => _a = _a.copyWith(gear: _a.gear.contains(gear) ? ({..._a.gear}..remove(gear)) : {..._a.gear, gear}),
-        ),
-      ),
-    GpOption(
-      'Nothing, bodyweight only',
-      check: true,
-      selected: _a.gear.isEmpty,
-      onTap: () => setState(() => _a = _a.copyWith(gear: {})),
+  List<Widget> _question() => switch (_step) {
+    _Step.gear => gearQuestion(context, selected: _answers.gear, onToggle: _toggleGear, onClear: () => _setGear({})),
+    _Step.daysPerWeek => daysQuestion(
+      context,
+      selected: _answers.daysPerWeek,
+      onPicked: (days) => _answer(_answers.copyWith(daysPerWeek: days)),
     ),
-  ];
+    _Step.sessionMinutes => minutesQuestion(
+      context,
+      selected: _answers.sessionMinutes,
+      onPicked: (minutes) => _answer(_answers.copyWith(sessionMinutes: minutes)),
+    ),
+    _Step.goal => goalQuestion(
+      context,
+      selected: _answers.goal,
+      onPicked: (goal) => _answer(_answers.copyWith(goal: goal)),
+    ),
+    _Step.experience => experienceQuestion(
+      context,
+      selected: _answers.experience,
+      onPicked: (experience) => _answer(_answers.copyWith(experience: experience)),
+    ),
+    _Step.builtPlan => const [],
+  };
+}
 
-  List<Widget> _days(Gp g) => [
-    ..._head(g, 'How many days a week?'),
-    for (final d in [2, 3, 4, 5, 6])
-      GpOption(
-        '$d days',
-        sub: switch (d) {
-          2 || 3 => 'Full body',
-          4 => 'Upper / Lower',
-          5 => 'Upper / Lower, Push / Pull / Legs',
-          _ => 'Push / Pull / Legs, twice',
-        },
-        selected: _a.daysPerWeek == d,
-        onTap: () => _answer(_a.copyWith(daysPerWeek: d)),
-      ),
-  ];
+class _BuiltPlanActions extends StatelessWidget {
+  final VoidCallback onAdjust;
+  final VoidCallback onStartOver;
+  final VoidCallback onSave;
+  const _BuiltPlanActions({required this.onAdjust, required this.onStartOver, required this.onSave});
 
-  List<Widget> _minutes(Gp g) => [
-    ..._head(g, 'How long is each workout?'),
-    for (final m in BuilderAnswers.minutesChoices)
-      GpOption(
-        m == 75 ? '75 min or more' : '$m min',
-        selected: _a.sessionMinutes == m,
-        onTap: () => _answer(_a.copyWith(sessionMinutes: m)),
-      ),
-  ];
-
-  List<Widget> _goal(Gp g) => [
-    ..._head(g, 'What do you want most?'),
-    for (final (goal, title, sub) in [
-      (Goal.strength, 'Build strength', 'Heavy, few reps'),
-      (Goal.muscle, 'Build muscle', 'Medium weight, more reps'),
-      (Goal.fitness, 'Get fitter', 'Light, with cardio'),
-    ])
-      GpOption(
-        title,
-        sub: sub,
-        selected: _a.goal == goal,
-        onTap: () => _answer(_a.copyWith(goal: goal)),
-      ),
-  ];
-
-  List<Widget> _experience(Gp g) => [
-    ..._head(g, 'Have you lifted before?'),
-    for (final (e, title, sub) in [
-      (Experience.newbie, 'New to lifting', 'Or out of practice'),
-      (Experience.experienced, 'Lifted before', null),
-    ])
-      GpOption(
-        title,
-        sub: sub,
-        selected: _a.experience == e,
-        onTap: () => _answer(_a.copyWith(experience: e)),
-      ),
-  ];
-
-  List<Widget> _result(Gp g, Starter s) {
-    final st = AppScope.of(context);
-    return [
-      const Overline('Your plan'),
-      const SizedBox(height: space2),
-      Text(s.name.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-      const SizedBox(height: space4),
-      for (final (i, (name, exs)) in s.routines.indexed) ...[
-        GpCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(name, style: GpText.title.copyWith(color: g.ink)),
-                  ),
-                  if (i == 0) const GpBadge('Next'),
-                ],
-              ),
-              const SizedBox(height: space2),
-              for (final e in exs)
-                Builder(
-                  builder: (context) {
-                    final ex = st.exercise(e.exerciseId);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: space1),
-                      child: Row(
-                        children: [
-                          exerciseThumb(context, ex),
-                          // Wrap: at large text the sets drop below the name instead of squeezing it.
-                          Expanded(
-                            child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: space2,
-                              children: [
-                                Text(ex.name, style: GpText.body.copyWith(color: g.ink)),
-                                Text(slotLabel(ex, e), style: GpText.label.copyWith(color: g.inkMuted)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: GpButton('Adjust it', kind: BtnKind.secondary, block: true, onPressed: onAdjust),
+            ),
+            const SizedBox(width: space3),
+            Expanded(
+              child: GpButton('Start over', kind: BtnKind.ghost, block: true, onPressed: onStartOver),
+            ),
+          ],
         ),
-        const SizedBox(height: space3),
+        const SizedBox(height: space2),
+        GpButton('Save plan', xl: true, onPressed: onSave),
       ],
-    ];
-  }
+    ),
+  );
 }

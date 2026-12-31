@@ -1,128 +1,67 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/compare_to_last.dart';
 import '../logic/schedule.dart';
 import '../logic/targets.dart';
 import '../logic/units.dart';
+import '../logic/workout_clock.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_picker.dart' show formatSet;
+import 'save_as_routine.dart';
 
 /// Shows the Finish summary sheet over the workout. Returns true when the
 /// workout was saved (the caller then pops the workout route), false on Keep going / back.
-Future<bool> showFinishSheet(BuildContext context) async =>
-    await showGpSheet<bool>(context, builder: (_) => const _FinishSheet()) ?? false;
+Future<bool> showFinishSheet(BuildContext context) async {
+  final isSaved = await showGpSheet<bool>(context, builder: (_) => const _FinishSheet());
+  return isSaved ?? false;
+}
 
 /// "3 × 8 @ 82.5 kg", "3 × 10", "3 × 10 + 10 kg", "3 × 0:45", "20:00".
-String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) {
-  int minOf(int Function(LoggedSet) f) => sets.map(f).reduce((a, b) => a < b ? a : b);
-  return switch (ex.type) {
-    SetType.weightReps =>
-      '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${formatWeightWithUnit(topWeight(sets), units)}',
-    SetType.repsOnly =>
-      '${sets.length} × ${minOf((s) => s.reps ?? 0)}${(sets.first.weight ?? 0) > 0 ? ' + ${formatWeightWithUnit(sets.first.weight!, units)}' : ''}',
-    SetType.hold => '${sets.length} × ${formatSeconds(minOf((s) => s.seconds ?? 0))}',
-    SetType.timeDistance => formatSet(ex, sets.first, units),
-  };
-}
-
-/// How today's sets compare with the last session of the same exercise.
-enum VsLast { first, better, same, other }
-
-VsLast compareToLast(Exercise ex, List<LoggedSet> now, List<LoggedSet>? last) {
-  if (last == null || last.isEmpty) return VsLast.first;
-  num top(List<LoggedSet> s, num Function(LoggedSet) f) => s.map(f).reduce((a, b) => a > b ? a : b);
-  int total(List<LoggedSet> s) => s.fold(0, (n, x) => n + (x.reps ?? 0));
-  VsLast verdict(num now, num before) => now > before
-      ? VsLast.better
-      : now == before
-      ? VsLast.same
-      : VsLast.other;
-
-  switch (ex.type) {
+String finishSetsLine(Exercise exercise, List<LoggedSet> sets, [String units = 'kg']) {
+  switch (exercise.type) {
     case SetType.weightReps:
-      final byWeight = verdict(top(now, (s) => s.weight ?? 0), top(last, (s) => s.weight ?? 0));
-      return byWeight == VsLast.same ? verdict(total(now), total(last)) : byWeight;
+      return '${sets.length} × ${_fewestReps(sets)} @ ${formatWeightWithUnit(topWeight(sets), units)}';
     case SetType.repsOnly:
-      return verdict(total(now), total(last));
+      final addedKg = sets.first.weight ?? 0;
+      final addedWeight = addedKg > 0 ? ' + ${formatWeightWithUnit(addedKg, units)}' : '';
+      return '${sets.length} × ${_fewestReps(sets)}$addedWeight';
     case SetType.hold:
-      return verdict(top(now, (s) => s.seconds ?? 0), top(last, (s) => s.seconds ?? 0));
+      final shortestSeconds = sets.map((loggedSet) => loggedSet.seconds ?? 0).reduce(min);
+      return '${sets.length} × ${formatSeconds(shortestSeconds)}';
     case SetType.timeDistance:
-      return VsLast.other;
+      return formatSet(exercise, sets.first, units);
   }
 }
+
+int _fewestReps(List<LoggedSet> sets) => sets.map((loggedSet) => loggedSet.reps ?? 0).reduce(min);
 
 class _FinishSheet extends StatelessWidget {
   const _FinishSheet();
 
-  /// The active workout as it will be once saved (for week count and next line).
-  Workout _asSaved(AppState st, Workout w) => Workout(
-    id: w.id,
-    planId: w.planId,
-    routineId: w.routineId,
-    routineNameSnapshot: w.routineNameSnapshot,
-    localDate: w.localDate,
-    startedAt: w.startedAt,
-    finishedAt: st.now,
-    exercises: w.exercises,
-    repeat: w.repeat,
-  );
-
   @override
   Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
-    final w = st.active;
-    if (w == null) return const SizedBox();
-    final done = [
-      for (final e in w.exercises)
-        if (e.logged.isNotEmpty) e,
-    ];
-    final open = [
-      for (final e in w.exercises)
-        if (!e.skipped && e.planned > e.logged.length) e,
-    ];
-    final unlogged = open.fold(0, (n, e) => n + e.planned - e.logged.length);
-    final plan = st.plan(w.planId);
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+    final workout = appState.active;
+    if (workout == null) return const SizedBox();
 
-    final saved = _asSaved(st, w);
-    final all = [...st.workouts, saved];
-    // A workout belongs to the day it started, even if Finish is after midnight.
-    final day = parseDay(w.localDate);
-    String? weekLine, next;
-    if (plan != null) {
-      weekLine = '${plan.name} · ${weekCountLabel(plan, all, day, weekFirstDay: st.weekFirstDay)}';
-      final after = Plan.fromJson(plan.toJson());
-      advanceRotation(after, saved);
-      final s = planStatus(after, all, day, weekFirstDay: st.weekFirstDay);
-      // Counted from the start day, but "Today"/"Tomorrow" is said from the real today.
-      next = nextLine(after, s, st.today, st.routines[after.nextRoutineId]!.name);
-    }
-
-    final rows = [
-      for (final e in done) (e, compareToLast(st.exercise(e.exerciseId), e.logged, _last(st, e.exerciseId, w.planId))),
+    final plan = appState.plan(workout.planId);
+    final loggedExercises = [
+      for (final workoutExercise in workout.exercises)
+        if (workoutExercise.logged.isNotEmpty) workoutExercise,
     ];
-    final routine = st.routines[w.routineId];
-    final kept = AppState.keptExercises(w);
-    final changed =
-        routine != null &&
-        !listEquals([for (final e in kept) e.exerciseId], [for (final e in routine.exercises) e.exerciseId]);
-    final secs = st.now.difference(w.startedAt).inSeconds.clamp(0, 1 << 31);
-
-    Widget stat(String v, String l) => Padding(
-      padding: const EdgeInsets.only(right: space8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(v, style: GpText.numMd.copyWith(color: g.ink)),
-          Text(l, style: GpText.caption.copyWith(color: g.inkMuted)),
-        ],
-      ),
-    );
+    final openExercises = [
+      for (final workoutExercise in workout.exercises)
+        if (!workoutExercise.skipped && workoutExercise.planned > workoutExercise.logged.length) workoutExercise,
+    ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -134,185 +73,217 @@ class _FinishSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (unlogged > 0) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(space3),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-                    // Wrap: at large text "Keep going" drops below the line instead of overflowing.
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: space2,
-                      runSpacing: space2,
-                      children: [
-                        Text(
-                          '$unlogged ${unlogged == 1 ? 'set' : 'sets'} not logged'
-                          '${open.length == 1 ? ' on ${st.exercise(open.first.exerciseId).name}' : ''}',
-                          style: GpText.bodyStrong.copyWith(color: g.ink),
-                        ),
-                        GpButton('Keep going', kind: BtnKind.secondary, onPressed: () => Navigator.pop(context, false)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: space4),
-                ],
-                Text('${w.routineNameSnapshot} done', style: GpText.title.copyWith(color: g.ink)),
+                if (openExercises.isNotEmpty) ...[_UnloggedNotice(openExercises), const SizedBox(height: space4)],
+                Text('${workout.routineNameSnapshot} done', style: GpText.title.copyWith(color: colors.ink)),
                 const SizedBox(height: space3),
-                Wrap(
-                  runSpacing: space2,
-                  children: [
-                    stat(formatSeconds(secs), 'time'),
-                    stat('${done.length}', done.length == 1 ? 'exercise' : 'exercises'),
-                    stat('${w.loggedSets}', w.loggedSets == 1 ? 'set' : 'sets'),
-                  ],
-                ),
-                if (plan != null) ...[
-                  const SizedBox(height: space4),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(space3),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(kitIcon(plan.kit), size: 20, color: g.ink),
-                        const SizedBox(width: space2),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(weekLine!, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                              Text(next!, style: GpText.body.copyWith(color: g.ink)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                _Totals(workout: workout, exerciseCount: loggedExercises.length),
+                if (plan != null) ...[const SizedBox(height: space4), _PlanProgress(plan: plan, workout: workout)],
                 const SizedBox(height: space4),
-                if (rows.isNotEmpty)
-                  Container(
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-                    child: Column(
-                      children: [
-                        for (final (i, (e, vsLast)) in rows.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: g.line),
-                          _ExerciseRow(
-                            name: st.exercise(e.exerciseId).name,
-                            sub: [
-                              finishSetsLine(st.exercise(e.exerciseId), e.logged, st.units),
-                              if (vsLast == VsLast.first) 'First time',
-                            ].join(' · '),
-                            vsLast: vsLast,
-                            isBest: e.logged.any((s) => s.pr),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                if (loggedExercises.isNotEmpty) _ExerciseResults(loggedExercises, planId: workout.planId),
               ],
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GpButton(
-                'Save workout',
-                xl: true,
-                onPressed: () {
-                  st.finishActive();
-                  Navigator.pop(context, true);
-                },
-              ),
-              if (changed) ...[
-                const SizedBox(height: space2),
-                GpButton(
-                  'Update routine',
-                  kind: BtnKind.secondary,
-                  block: true,
-                  onPressed: w.counts
-                      ? () {
-                          if (st.finishActive() != null) st.updateRoutine(routine, kept);
-                          Navigator.pop(context, true);
-                        }
-                      : null,
-                ),
-              ],
-              if (w.planId == null) ...[
-                const SizedBox(height: space2),
-                GpButton(
-                  'Save as routine',
-                  kind: BtnKind.secondary,
-                  block: true,
-                  onPressed: w.counts
-                      ? () async {
-                          if (await saveAsRoutineFlow(context, st, st.finishActive) && context.mounted)
-                            Navigator.pop(context, true);
-                        }
-                      : null,
-                ),
-              ],
-            ],
-          ),
-        ),
+        Padding(padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4), child: _SaveButtons(workout)),
       ],
+    );
+  }
+}
+
+/// "2 sets not logged on Squat", with the way back to the workout.
+class _UnloggedNotice extends StatelessWidget {
+  final List<WorkoutExercise> openExercises;
+
+  const _UnloggedNotice(this.openExercises);
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+
+    var setCount = 0;
+    for (final workoutExercise in openExercises) {
+      setCount += workoutExercise.planned - workoutExercise.logged.length;
+    }
+    final setWord = setCount == 1 ? 'set' : 'sets';
+    final onExercise = openExercises.length == 1 ? ' on ${appState.exercise(openExercises.first.exerciseId).name}' : '';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(space3),
+      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+      // Wrap: at large text "Keep going" drops below the line instead of overflowing.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: space2,
+        runSpacing: space2,
+        children: [
+          Text('$setCount $setWord not logged$onExercise', style: GpText.bodyStrong.copyWith(color: colors.ink)),
+          GpButton('Keep going', kind: BtnKind.secondary, onPressed: () => Navigator.pop(context, false)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Time, exercises and sets.
+class _Totals extends StatelessWidget {
+  final Workout workout;
+  final int exerciseCount;
+
+  const _Totals({required this.workout, required this.exerciseCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = AppScope.of(context).now.difference(workout.startedAt);
+
+    return Wrap(
+      runSpacing: space2,
+      children: [
+        _Total(formatClock(duration), 'time'),
+        _Total('$exerciseCount', exerciseCount == 1 ? 'exercise' : 'exercises'),
+        _Total('${workout.loggedSets}', workout.loggedSets == 1 ? 'set' : 'sets'),
+      ],
+    );
+  }
+}
+
+class _Total extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _Total(this.value, this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gp;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: GpText.numMd.copyWith(color: colors.ink)),
+          Text(label, style: GpText.caption.copyWith(color: colors.inkMuted)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The plan's week count and what comes next, as they will be once [workout] is saved.
+class _PlanProgress extends StatelessWidget {
+  final Plan plan;
+  final Workout workout;
+
+  const _PlanProgress({required this.plan, required this.workout});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+
+    final savedWorkout = _asSaved(workout, appState.now);
+    final allWorkouts = [...appState.workouts, savedWorkout];
+    // A workout belongs to the day it started, even if Finish is after midnight.
+    final startDay = parseDay(workout.localDate);
+    final weekCount = weekCountLabel(plan, allWorkouts, startDay, weekFirstDay: appState.weekFirstDay);
+
+    // A copy: the real plan only moves on when the workout is saved.
+    final planAfter = Plan.fromJson(plan.toJson());
+    advanceRotation(planAfter, savedWorkout);
+    final statusAfter = planStatus(planAfter, allWorkouts, startDay, weekFirstDay: appState.weekFirstDay);
+    final nextRoutineName = appState.routines[planAfter.nextRoutineId]!.name;
+    // Counted from the start day, but "Today"/"Tomorrow" is said from the real today.
+    final next = nextLine(planAfter, statusAfter, appState.today, nextRoutineName);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(space3),
+      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(kitIcon(plan.kit), size: 20, color: colors.ink),
+          const SizedBox(width: space2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${plan.name} · $weekCount', style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                Text(next, style: GpText.body.copyWith(color: colors.ink)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Workout _asSaved(Workout workout, DateTime finishedAt) => Workout(
+    id: workout.id,
+    planId: workout.planId,
+    routineId: workout.routineId,
+    routineNameSnapshot: workout.routineNameSnapshot,
+    localDate: workout.localDate,
+    startedAt: workout.startedAt,
+    finishedAt: finishedAt,
+    exercises: workout.exercises,
+    repeat: workout.repeat,
+  );
+}
+
+/// One row per logged exercise: its sets and how they compare with last time.
+class _ExerciseResults extends StatelessWidget {
+  final List<WorkoutExercise> loggedExercises;
+  final String? planId;
+
+  const _ExerciseResults(this.loggedExercises, {required this.planId});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+
+    return Container(
+      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+      child: Column(
+        children: [
+          for (final (i, workoutExercise) in loggedExercises.indexed) ...[
+            if (i > 0) Divider(height: 1, color: colors.line),
+            _ExerciseRow(workoutExercise, lastSets: _lastSets(appState, workoutExercise.exerciseId)),
+          ],
+        ],
+      ),
     );
   }
 
   /// The last session's sets the target is based on (same plan, else global).
-  List<LoggedSet>? _last(AppState st, String exerciseId, String? planId) {
-    final h = history(exerciseId, st.workouts);
-    return (h.where((x) => planId != null && x.$1.planId == planId).firstOrNull ?? h.firstOrNull)?.$2.logged;
+  List<LoggedSet>? _lastSets(AppState appState, String exerciseId) {
+    final sessions = history(exerciseId, appState.workouts);
+    for (final (workout, workoutExercise) in sessions) {
+      if (planId != null && workout.planId == planId) return workoutExercise.logged;
+    }
+    return sessions.firstOrNull?.$2.logged;
   }
-}
-
-/// Save as routine (Finish and Session detail): picks a plan on the "Add to"
-/// sheet (skipped with no plans: "My routines") and saves the workout from
-/// [workout] there. A past workout that has a plan keeps counting in it.
-/// Returns false when the sheet was closed.
-Future<bool> saveAsRoutineFlow(BuildContext context, AppState st, Workout? Function() workout) async {
-  Plan? plan;
-  String? newName;
-  var when = When.inOrder;
-  var days = 0, everyN = 2;
-  if (st.plans.isEmpty) {
-    newName = 'My routines';
-  } else {
-    final pick = await showGpSheet<_AddTo>(context, builder: (_) => const _AddToSheet());
-    if (pick == null || !context.mounted) return false;
-    (plan, newName) = (pick.plan, pick.name);
-    when = pick.when;
-    days = pick.days;
-    everyN = pick.everyN;
-  }
-  final w = workout();
-  if (w != null) {
-    final p = plan ?? st.createPlan(newName!);
-    if (plan == null && when != When.inOrder) st.setWhen(p, when, days: days, everyN: everyN);
-    st.saveAsRoutine(
-      w,
-      p,
-      '${p.name} routine ${p.routineIds.length + 1}',
-      claim: w.planId == null || st.plan(w.planId) == null,
-    );
-  }
-  return true;
 }
 
 class _ExerciseRow extends StatelessWidget {
-  final String name, sub;
-  final VsLast vsLast;
-  final bool isBest;
-  const _ExerciseRow({required this.name, required this.sub, required this.vsLast, required this.isBest});
+  final WorkoutExercise workoutExercise;
+  final List<LoggedSet>? lastSets;
+
+  const _ExerciseRow(this.workoutExercise, {required this.lastSets});
 
   @override
   Widget build(BuildContext context) {
-    final g = context.gp;
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+    final exercise = appState.exercise(workoutExercise.exerciseId);
+    final vsLast = compareToLast(exercise, workoutExercise.logged, lastSets);
+    final hasPr = workoutExercise.logged.any((loggedSet) => loggedSet.pr);
+    final setsLine = finishSetsLine(exercise, workoutExercise.logged, appState.units);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
       child: Row(
@@ -321,241 +292,85 @@ class _ExerciseRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
+                Text(exercise.name, style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                Text(
+                  vsLast == VsLast.first ? '$setsLine · First time' : setsLine,
+                  style: GpText.caption.copyWith(color: colors.inkMuted),
+                ),
               ],
             ),
           ),
-          if (isBest) ...[
+          if (hasPr) ...[
             const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined),
             const SizedBox(width: space2),
           ],
           // The icon's label carries the comparison for screen readers.
-          if (vsLast == VsLast.better) Icon(Icons.arrow_upward, color: g.ink, semanticLabel: 'Better than last time'),
-          if (vsLast == VsLast.same) Icon(Icons.drag_handle, color: g.ink, semanticLabel: 'Same as last time'),
+          if (vsLast == VsLast.better)
+            Icon(Icons.arrow_upward, color: colors.ink, semanticLabel: 'Better than last time'),
+          if (vsLast == VsLast.same) Icon(Icons.drag_handle, color: colors.ink, semanticLabel: 'Same as last time'),
         ],
       ),
     );
   }
 }
 
-typedef _AddTo = ({Plan? plan, String? name, When when, int days, int everyN});
+/// Save workout, and the ways to keep its exercises as a routine that apply to it.
+class _SaveButtons extends StatelessWidget {
+  final Workout workout;
 
-/// "Add to plan": pops a picked plan, or a new plan's name and When.
-class _AddToSheet extends StatefulWidget {
-  const _AddToSheet();
-  @override
-  State<_AddToSheet> createState() => _AddToSheetState();
-}
-
-class _AddToSheetState extends State<_AddToSheet> {
-  Plan? _plan;
-  bool _new = false;
-  final _name = TextEditingController();
-  When _when = When.inOrder;
-  int _days = 0, _everyN = 2;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
+  const _SaveButtons(this.workout);
 
   @override
   Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
-    final ready = _plan != null || (_new && _name.text.trim().isNotEmpty && (_when != When.setDays || _days != 0));
+    final appState = AppScope.of(context);
+    final routine = appState.routines[workout.routineId];
+    final keptExercises = AppState.keptExercises(workout);
+    final isRoutineChanged = routine != null && !_hasSameExercises(routine, keptExercises);
 
-    Widget row({
-      required bool selected,
-      required IconData icon,
-      required String title,
-      String? sub,
-      required VoidCallback onTap,
-    }) => Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: tapGym),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
-            child: Row(
-              children: [
-                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: g.ink),
-                const SizedBox(width: space3),
-                Icon(icon, color: g.ink, size: 20),
-                const SizedBox(width: space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (sub != null) Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GpButton('Save workout', xl: true, onPressed: () => _save(context, appState)),
+        if (isRoutineChanged) ...[
+          const SizedBox(height: space2),
+          GpButton(
+            'Update routine',
+            kind: BtnKind.secondary,
+            block: true,
+            onPressed: workout.counts ? () => _updateRoutine(context, appState, routine, keptExercises) : null,
           ),
-        ),
-      ),
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Add to plan', style: GpText.title.copyWith(color: g.ink)),
-                ),
-                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-              ],
-            ),
-            const SizedBox(height: space3),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-              child: Column(
-                children: [
-                  for (final p in st.plans) ...[
-                    row(
-                      selected: _plan == p,
-                      icon: kitIcon(p.kit),
-                      title: p.name,
-                      sub: 'After ${st.routines[p.routineIds.last]!.name}',
-                      onTap: () => setState(() {
-                        _plan = p;
-                        _new = false;
-                      }),
-                    ),
-                    Divider(height: 1, color: g.line),
-                  ],
-                  row(
-                    selected: _new,
-                    icon: Icons.add,
-                    title: 'New plan…',
-                    onTap: () => setState(() {
-                      _plan = null;
-                      _new = true;
-                    }),
-                  ),
-                  if (_new)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
-                      child: TextField(
-                        controller: _name,
-                        autofocus: true,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'Plan name'),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                  if (_new)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Overline('When'),
-                          const SizedBox(height: space2),
-                          _toggles(
-                            {for (final w in When.values) w: _whenLabels[w]!},
-                            (w) => w == _when,
-                            (w) => setState(() => _when = w),
-                          ),
-                          if (_when == When.setDays) ...[
-                            const SizedBox(height: space2),
-                            _toggles(
-                              {
-                                for (var k = 0; k < 7; k++)
-                                  (st.weekFirstDay + k) % 7: weekdayShort[(st.weekFirstDay + k) % 7],
-                              },
-                              (i) => _days & (1 << i) != 0,
-                              (i) => setState(() => _days ^= 1 << i),
-                            ),
-                          ],
-                          if (_when == When.everyN) ...[
-                            const SizedBox(height: space2),
-                            GpStepper(
-                              value: '$_everyN',
-                              unit: _everyN == 1 ? 'day' : 'days',
-                              semantic: 'days between workouts',
-                              onMinus: _everyN > 1 ? () => setState(() => _everyN--) : null,
-                              onPlus: _everyN < 7 ? () => setState(() => _everyN++) : null,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: space4),
-            GpButton(
-              'Save routine',
-              xl: true,
-              onPressed: ready
-                  ? () => Navigator.pop<_AddTo>(context, (
-                      plan: _plan,
-                      name: _plan == null ? _name.text.trim() : null,
-                      when: _when,
-                      days: _days,
-                      everyN: _everyN,
-                    ))
-                  : null,
-            ),
-          ],
-        ),
-      ),
+        ],
+        if (workout.planId == null) ...[
+          const SizedBox(height: space2),
+          GpButton(
+            'Save as routine',
+            kind: BtnKind.secondary,
+            block: true,
+            onPressed: workout.counts ? () => _saveAsRoutine(context, appState) : null,
+          ),
+        ],
+      ],
     );
   }
 
-  static const _whenLabels = {When.inOrder: 'In order', When.setDays: 'On set days', When.everyN: 'Every few days'};
+  static bool _hasSameExercises(Routine routine, List<WorkoutExercise> keptExercises) => listEquals(
+    [for (final workoutExercise in keptExercises) workoutExercise.exerciseId],
+    [for (final slot in routine.exercises) slot.exerciseId],
+  );
 
-  /// A row of 48dp toggles; selected = ink fill.
-  Widget _toggles<T>(Map<T, String> items, bool Function(T) on, ValueChanged<T> tap) {
-    final g = context.gp;
-    return Wrap(
-      spacing: space1,
-      runSpacing: space1,
-      children: [
-        for (final MapEntry(:key, :value) in items.entries)
-          Semantics(
-            button: true,
-            selected: on(key),
-            child: Material(
-              color: on(key) ? g.ink : g.surface,
-              borderRadius: BorderRadius.circular(radiusSm),
-              child: InkWell(
-                onTap: () => tap(key),
-                borderRadius: BorderRadius.circular(radiusSm),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: space3),
-                  // A check mark too, so selection is never fill colour alone.
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (on(key)) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: space1)],
-                      Flexible(
-                        child: Text(value, style: GpText.label.copyWith(color: on(key) ? g.bg : g.ink)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
+  void _save(BuildContext context, AppState appState) {
+    appState.finishActive();
+    Navigator.pop(context, true);
+  }
+
+  void _updateRoutine(BuildContext context, AppState appState, Routine routine, List<WorkoutExercise> keptExercises) {
+    final savedWorkout = appState.finishActive();
+    if (savedWorkout != null) appState.updateRoutine(routine, keptExercises);
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _saveAsRoutine(BuildContext context, AppState appState) async {
+    final isSaved = await saveAsRoutineFlow(context, appState, appState.finishActive);
+    if (isSaved && context.mounted) Navigator.pop(context, true);
   }
 }

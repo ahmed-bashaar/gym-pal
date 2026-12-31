@@ -2,12 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/day.dart';
-
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/reminders.dart';
-import '../logic/targets.dart' show formatSeconds;
 import '../logic/schedule.dart';
+import '../logic/targets.dart' show formatSeconds;
 import '../main.dart';
 import '../platform/backup.dart';
 import '../platform/notifications.dart';

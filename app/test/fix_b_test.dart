@@ -5,11 +5,14 @@ import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/main.dart';
 import 'package:gym_pal/screens/add_plan.dart';
 import 'package:gym_pal/screens/exercises.dart';
+import 'package:gym_pal/screens/resume_bar.dart';
+import 'package:gym_pal/screens/routine_picker.dart';
 import 'package:gym_pal/screens/settings.dart';
 import 'package:gym_pal/screens/shell.dart';
-import 'package:gym_pal/screens/swap_sheet.dart';
+import 'package:gym_pal/screens/swap_alternatives.dart';
 import 'package:gym_pal/screens/train.dart';
 import 'package:gym_pal/screens/workout.dart';
+import 'package:gym_pal/screens/workout_session.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 

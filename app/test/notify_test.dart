@@ -3,7 +3,7 @@ import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/platform/notifications.dart';
-import 'package:gym_pal/screens/swap_sheet.dart';
+import 'package:gym_pal/screens/swap_alternatives.dart';
 
 void main() {
   test('ongoing notification text: resting vs working', () {

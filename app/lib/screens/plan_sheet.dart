@@ -4,9 +4,16 @@ import '../data/day.dart';
 import '../data/models.dart';
 import '../logic/schedule.dart';
 import '../main.dart';
+import '../ui/name_dialog.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'plan_editor.dart';
+import 'when_controls.dart';
+
+/// The aim a plan without one starts from.
+const _defaultWeeklyAim = 3;
+const _maxWeeklyAim = 7;
+const _maxEveryN = 7;
 
 /// Opens the full-height Plan sheet for [plan]. [focusWhen] scrolls to When ("Set days" snack action).
 // When sits at the top of the sheet, so it is always in view on open; [focusWhen] needs no scrolling.
@@ -14,112 +21,57 @@ Future<void> openPlanSheet(BuildContext context, Plan plan, {bool focusWhen = fa
     showGpSheet<void>(context, full: true, builder: (_) => _PlanSheet(plan: plan));
 
 /// "Remove X and its N routines?" confirm; true when the user chose Remove.
-Future<bool> confirmRemovePlan(BuildContext context, Plan p) {
-  final n = p.routineIds.length;
+Future<bool> confirmRemovePlan(BuildContext context, Plan plan) {
+  final count = plan.routineIds.length;
   return showGpConfirm(
     context,
-    title: 'Remove ${p.name} and its $n routine${n == 1 ? '' : 's'}?',
+    title: 'Remove ${plan.name} and its $count routine${count == 1 ? '' : 's'}?',
     text: 'Your workouts stay in History.',
     action: 'Remove',
     danger: true,
   );
 }
 
-/// Text-field dialog. [save] returns an error line, or null when the name was applied.
-Future<void> showNameDialog(
-  BuildContext context, {
-  required String title,
-  required String initial,
-  required String? Function(String) save,
-}) {
-  final ctl = TextEditingController(text: initial);
-  String? error;
-  return showDialog<void>(
-    context: context,
-    barrierColor: context.gp.scrim,
-    builder: (c) => StatefulBuilder(
-      builder: (c, set) {
-        final g = c.gp;
-        void submit() {
-          if (ctl.text.trim().isEmpty) return; // keyboard Enter bypasses the disabled Save
-          final e = save(ctl.text);
-          if (e == null) {
-            Navigator.pop(c);
-          } else {
-            set(() => error = e);
-          }
-        }
-
-        return Dialog(
-          backgroundColor: g.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-          child: Padding(
-            padding: const EdgeInsets.all(space6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: GpText.title.copyWith(color: g.ink)),
-                const SizedBox(height: space4),
-                TextField(
-                  controller: ctl,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: GpText.body.copyWith(color: g.ink),
-                  onChanged: (_) => set(() => error = null),
-                  onSubmitted: (_) => submit(),
-                  decoration: InputDecoration(errorText: error, errorMaxLines: 3),
-                ),
-                const SizedBox(height: space6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: GpButton(
-                        'Cancel',
-                        kind: BtnKind.secondary,
-                        block: true,
-                        onPressed: () => Navigator.pop(c),
-                      ),
-                    ),
-                    const SizedBox(width: space2),
-                    Expanded(child: GpButton('Save', block: true, onPressed: ctl.text.trim().isEmpty ? null : submit)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
-
 class _PlanSheet extends StatefulWidget {
   final Plan plan;
   const _PlanSheet({required this.plan});
+
   @override
   State<_PlanSheet> createState() => _PlanSheetState();
 }
 
+/// Holds the When being edited; it reaches the plan on Done or Keep.
 class _PlanSheetState extends State<_PlanSheet> {
-  Plan get p => widget.plan;
-  late When _when = p.when;
-  late int _days = p.days;
-  late int _everyN = p.everyN;
-  // Null until − or + is tapped, so a plan without an aim is not changed by opening the sheet.
-  late int? _aim = p.weeklyAim;
+  Plan get plan => widget.plan;
 
-  bool get _dirty =>
-      _when != p.when ||
-      (_when == When.setDays && _days != p.days) ||
-      (_when == When.everyN && _everyN != p.everyN) ||
-      (_when == When.inOrder && _aim != p.weeklyAim);
+  late When _when = plan.when;
+  late int _days = plan.days;
+  late int _everyN = plan.everyN;
+  // Null until − or + is tapped, so a plan without an aim is not changed by opening the sheet.
+  late int? _aim = plan.weeklyAim;
+
+  int get _shownAim => _aim ?? _defaultWeeklyAim;
+
+  bool get _dirty {
+    if (_when != plan.when) return true;
+    return switch (_when) {
+      When.setDays => _days != plan.days,
+      When.everyN => _everyN != plan.everyN,
+      When.inOrder => _aim != plan.weeklyAim,
+    };
+  }
 
   bool get _canSave => _when != When.setDays || _days != 0;
 
+  void _changeWhen(When when) => setState(() {
+    _when = when;
+    // Switching to In order saves the aim the stepper shows.
+    if (when == When.inOrder && when != plan.when) _aim = _shownAim;
+  });
+
   void _apply() {
     AppScope.read(context).setWhen(
-      p,
+      plan,
       _when,
       days: _when == When.setDays ? _days : null,
       everyN: _when == When.everyN ? _everyN : null,
@@ -137,86 +89,52 @@ class _PlanSheetState extends State<_PlanSheet> {
       Navigator.pop(context);
       return;
     }
-    final keep = await _confirmKeep();
+    final keep = await _confirmKeepChange(context);
     // Dismissed (scrim or Back): stay. Keep with no day picked: stay so a day can be picked.
     if (!mounted || keep == null || (keep && !_canSave)) return;
+
     if (keep) _apply();
     Navigator.pop(context);
   }
 
-  /// Keep / Discard, or null when the dialog is dismissed without a choice.
-  // shortcut: mirrors showGpConfirm, which maps a dismissal to false; drop when it can return null.
-  Future<bool?> _confirmKeep() {
-    final g = context.gp;
-    return showDialog<bool>(
-      context: context,
-      barrierColor: g.scrim,
-      builder: (c) => Dialog(
-        backgroundColor: g.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-        child: Padding(
-          padding: const EdgeInsets.all(space6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Keep this change?', style: GpText.title.copyWith(color: g.ink)),
-              const SizedBox(height: space6),
-              Row(
-                children: [
-                  Expanded(
-                    child: GpButton(
-                      'Discard',
-                      kind: BtnKind.secondary,
-                      block: true,
-                      onPressed: () => Navigator.pop(c, false),
-                    ),
-                  ),
-                  const SizedBox(width: space2),
-                  Expanded(child: GpButton('Keep', block: true, onPressed: () => Navigator.pop(c, true))),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> _removePlan() async {
+    final appState = AppScope.read(context);
+    final confirmed = await confirmRemovePlan(context, plan);
+    if (!confirmed || !mounted) return;
+
+    Navigator.pop(context);
+    appState.removePlan(plan);
   }
 
   /// The live "Next:" hint, computed on a copy with the unsaved When.
-  String _hint() {
-    final st = AppScope.read(context);
+  String _nextHint() {
     if (!_canSave) return 'Pick your days';
-    final changed = _dirty;
-    final tmp = Plan(
-      id: p.id,
-      name: p.name,
-      kit: p.kit,
+
+    final appState = AppScope.read(context);
+    final today = appState.today;
+    final editedPlan = Plan(
+      id: plan.id,
+      name: plan.name,
+      kit: plan.kit,
       when: _when,
       days: _days,
       everyN: _everyN,
       weeklyAim: _aim,
-      routineIds: p.routineIds,
-      nextRoutineId: p.nextRoutineId,
-      createdOn: p.createdOn,
-      whenChangedOn: changed ? dayKey(st.today) : p.whenChangedOn,
+      routineIds: plan.routineIds,
+      nextRoutineId: plan.nextRoutineId,
+      createdOn: plan.createdOn,
+      whenChangedOn: _dirty ? dayKey(today) : plan.whenChangedOn,
     );
-    return nextLine(
-      tmp,
-      planStatus(tmp, st.workouts, st.today, weekFirstDay: st.weekFirstDay),
-      st.today,
-      st.nextRoutine(p).name,
-    );
+    final status = planStatus(editedPlan, appState.workouts, today, weekFirstDay: appState.weekFirstDay);
+    return nextLine(editedPlan, status, today, appState.nextRoutine(plan).name);
   }
 
   @override
   Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final g = context.gp;
-    if (!st.plans.contains(p)) return const SizedBox(); // removed; sheet is closing
-    final routines = st.routinesOf(p);
-    final running = st.active?.planId == p.id;
+    final appState = AppScope.of(context);
+    if (!appState.plans.contains(plan)) return const SizedBox(); // removed; sheet is closing
 
+    final isRunning = appState.active?.planId == plan.id;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (popped, _) {
@@ -224,122 +142,22 @@ class _PlanSheetState extends State<_PlanSheet> {
       },
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(space4, 0, space2, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(p.name, style: GpText.title.copyWith(color: g.ink)),
-                      ),
-                      GpIconButton(Icons.edit_outlined, label: 'Rename plan', onPressed: () => _renamePlan(context)),
-                    ],
-                  ),
-                ),
-                GpIconButton(Icons.close, label: 'Close', onPressed: _close),
-              ],
-            ),
-          ),
+          _Header(plan: plan, onClose: _close),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
               children: [
                 const Overline('When'),
                 const SizedBox(height: space2),
-                _Segmented(
-                  value: _when,
-                  onChanged: (w) => setState(() {
-                    _when = w;
-                    // Switching to In order saves the aim the stepper shows.
-                    if (w == When.inOrder && w != p.when) _aim ??= 3;
-                  }),
-                ),
+                WhenSegments(selected: _when, onChanged: _changeWhen),
                 const SizedBox(height: space3),
-                ...switch (_when) {
-                  When.inOrder => [
-                    GpStepper(
-                      value: '${_aim ?? 3}',
-                      unit: 'a week',
-                      semantic: 'aim',
-                      onMinus: (_aim ?? 3) > 1 ? () => setState(() => _aim = (_aim ?? 3) - 1) : null,
-                      onPlus: (_aim ?? 3) < 7 ? () => setState(() => _aim = (_aim ?? 3) + 1) : null,
-                    ),
-                  ],
-                  When.setDays => [
-                    _DayChips(mask: _days, first: st.weekFirstDay, onToggle: (i) => setState(() => _days ^= 1 << i)),
-                  ],
-                  When.everyN => [
-                    GpStepper(
-                      value: '$_everyN',
-                      unit: _everyN == 1 ? 'day' : 'days',
-                      semantic: 'days between workouts',
-                      onMinus: _everyN > 1 ? () => setState(() => _everyN--) : null,
-                      onPlus: _everyN < 7 ? () => setState(() => _everyN++) : null,
-                    ),
-                  ],
-                },
+                _whenDetail(appState.weekFirstDay),
                 const SizedBox(height: space3),
-                HintLine(icon: Icons.track_changes, target: true, text: Text(_hint())),
+                HintLine(icon: Icons.track_changes, target: true, text: Text(_nextHint())),
                 const SizedBox(height: space4),
                 const Overline('Routines'),
                 const SizedBox(height: space2),
-                Container(
-                  decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-                  child: Column(
-                    children: [
-                      for (final (i, r) in routines.indexed) ...[
-                        if (i > 0) Divider(height: 1, color: g.line),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(space4, space2, 0, space2),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Wrap(
-                                      spacing: space2,
-                                      crossAxisAlignment: WrapCrossAlignment.center,
-                                      children: [
-                                        Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                        if (r.id == p.nextRoutineId) const GpBadge('Next', inset: true),
-                                      ],
-                                    ),
-                                    Text(
-                                      '${r.exercises.length} exercises · ~${st.estimateMinutes(r)} min',
-                                      style: GpText.caption.copyWith(color: g.ink),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              PopupMenuButton<String>(
-                                tooltip: 'More for ${r.name}',
-                                icon: Icon(Icons.more_vert, color: g.ink),
-                                color: g.surface,
-                                onSelected: (v) =>
-                                    v == 'rename' ? _renameRoutine(context, r) : _deleteRoutine(context, r),
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'rename',
-                                    child: Text('Rename', style: GpText.body.copyWith(color: g.ink)),
-                                  ),
-                                  if (routines.length > 1)
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      enabled: !(running && st.active?.routineId == r.id),
-                                      child: Text('Delete', style: GpText.body.copyWith(color: g.danger)),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                _RoutineList(plan: plan),
                 const SizedBox(height: space3),
                 Wrap(
                   spacing: space2,
@@ -348,16 +166,13 @@ class _PlanSheetState extends State<_PlanSheet> {
                     GpButton(
                       'Edit plan',
                       kind: BtnKind.secondary,
-                      onPressed: () => openPlanEditor(context, plan: p),
+                      onPressed: () => openPlanEditor(context, plan: plan),
                     ),
-                    GpButton(
-                      'Remove plan',
-                      kind: BtnKind.dangerGhost,
-                      onPressed: running ? null : () => _removePlan(context),
-                    ),
+                    GpButton('Remove plan', kind: BtnKind.dangerGhost, onPressed: isRunning ? null : _removePlan),
                   ],
                 ),
-                if (running) Text('Finish or discard your workout first', style: GpText.caption.copyWith(color: g.ink)),
+                if (isRunning)
+                  Text('Finish or discard your workout first', style: GpText.caption.copyWith(color: context.gp.ink)),
               ],
             ),
           ),
@@ -370,159 +185,225 @@ class _PlanSheetState extends State<_PlanSheet> {
     );
   }
 
+  /// The one setting that belongs to the chosen When: the aim, the days or the interval.
+  Widget _whenDetail(int weekFirstDay) => switch (_when) {
+    When.inOrder => GpStepper(
+      value: '$_shownAim',
+      unit: 'a week',
+      semantic: 'aim',
+      onMinus: _shownAim > 1 ? () => setState(() => _aim = _shownAim - 1) : null,
+      onPlus: _shownAim < _maxWeeklyAim ? () => setState(() => _aim = _shownAim + 1) : null,
+    ),
+    When.setDays => DayChips(
+      dayMask: _days,
+      firstDay: weekFirstDay,
+      onToggle: (weekday) => setState(() => _days ^= 1 << weekday),
+    ),
+    When.everyN => GpStepper(
+      value: '$_everyN',
+      unit: _everyN == 1 ? 'day' : 'days',
+      semantic: 'days between workouts',
+      onMinus: _everyN > 1 ? () => setState(() => _everyN--) : null,
+      onPlus: _everyN < _maxEveryN ? () => setState(() => _everyN++) : null,
+    ),
+  };
+}
+
+/// Keep / Discard, or null when the dialog is dismissed without a choice.
+// shortcut: mirrors showGpConfirm, which maps a dismissal to false; drop when it can return null.
+Future<bool?> _confirmKeepChange(BuildContext context) {
+  final colors = context.gp;
+  return showDialog<bool>(
+    context: context,
+    barrierColor: colors.scrim,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
+      child: Padding(
+        padding: const EdgeInsets.all(space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Keep this change?', style: GpText.title.copyWith(color: colors.ink)),
+            const SizedBox(height: space6),
+            Row(
+              children: [
+                Expanded(
+                  child: GpButton(
+                    'Discard',
+                    kind: BtnKind.secondary,
+                    block: true,
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                  ),
+                ),
+                const SizedBox(width: space2),
+                Expanded(child: GpButton('Keep', block: true, onPressed: () => Navigator.pop(dialogContext, true))),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Plan name with Rename, and Close.
+class _Header extends StatelessWidget {
+  final Plan plan;
+  final VoidCallback onClose;
+  const _Header({required this.plan, required this.onClose});
+
   void _renamePlan(BuildContext context) {
-    final st = AppScope.read(context);
+    final appState = AppScope.read(context);
     showNameDialog(
       context,
       title: 'Rename plan',
-      initial: p.name,
-      save: (n) => st.renamePlan(p, n) ? null : 'You already have a plan called ${n.trim()}.',
+      initial: plan.name,
+      save: (name) => appState.renamePlan(plan, name) ? null : 'You already have a plan called ${name.trim()}.',
     );
   }
 
-  void _renameRoutine(BuildContext context, Routine r) {
-    final st = AppScope.read(context);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(space4, 0, space2, 0),
+    child: Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(plan.name, style: GpText.title.copyWith(color: context.gp.ink)),
+              ),
+              GpIconButton(Icons.edit_outlined, label: 'Rename plan', onPressed: () => _renamePlan(context)),
+            ],
+          ),
+        ),
+        GpIconButton(Icons.close, label: 'Close', onPressed: onClose),
+      ],
+    ),
+  );
+}
+
+class _RoutineList extends StatelessWidget {
+  final Plan plan;
+  const _RoutineList({required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final colors = context.gp;
+    final routines = appState.routinesOf(plan);
+    final runningRoutineId = appState.active?.planId == plan.id ? appState.active?.routineId : null;
+
+    return Container(
+      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+      child: Column(
+        children: [
+          for (final (i, routine) in routines.indexed) ...[
+            if (i > 0) Divider(height: 1, color: colors.line),
+            _RoutineRow(
+              routine: routine,
+              isNext: routine.id == plan.nextRoutineId,
+              isOnlyRoutine: routines.length == 1,
+              isRunning: routine.id == runningRoutineId,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+enum _RoutineAction { rename, delete }
+
+class _RoutineRow extends StatelessWidget {
+  final Routine routine;
+  final bool isNext;
+  final bool isOnlyRoutine;
+  final bool isRunning;
+  const _RoutineRow({
+    required this.routine,
+    required this.isNext,
+    required this.isOnlyRoutine,
+    required this.isRunning,
+  });
+
+  void _rename(BuildContext context) {
+    final appState = AppScope.read(context);
     showNameDialog(
       context,
       title: 'Rename routine',
-      initial: r.name,
-      save: (n) {
-        st.renameRoutine(r, n);
+      initial: routine.name,
+      save: (name) {
+        appState.renameRoutine(routine, name);
         return null;
       },
     );
   }
 
-  Future<void> _deleteRoutine(BuildContext context, Routine r) async {
-    final st = AppScope.read(context);
-    final ok = await showGpConfirm(
+  Future<void> _delete(BuildContext context) async {
+    final appState = AppScope.read(context);
+    final confirmed = await showGpConfirm(
       context,
-      title: 'Delete ${r.name}?',
+      title: 'Delete ${routine.name}?',
       text: 'Your workouts stay in History.',
       action: 'Delete',
       danger: true,
     );
-    if (ok) st.deleteRoutine(r);
+    if (confirmed) appState.deleteRoutine(routine);
   }
-
-  Future<void> _removePlan(BuildContext context) async {
-    final st = AppScope.read(context);
-    if (!await confirmRemovePlan(context, p) || !context.mounted) return;
-    Navigator.pop(context);
-    st.removePlan(p);
-  }
-}
-
-/// [In order | On set days | Every few days]; selected = ink fill.
-class _Segmented extends StatelessWidget {
-  final When value;
-  final ValueChanged<When> onChanged;
-  const _Segmented({required this.value, required this.onChanged});
-
-  static const _labels = {When.inOrder: 'In order', When.setDays: 'On set days', When.everyN: 'Every few days'};
 
   @override
   Widget build(BuildContext context) {
-    final g = context.gp;
-    final big = MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    final items = [
-      for (final w in When.values)
-        Semantics(
-          button: true,
-          selected: w == value,
-          child: InkWell(
-            onTap: () => onChanged(w),
-            borderRadius: BorderRadius.circular(radiusSm),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: tapMin),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: space1, vertical: space1),
-              decoration: BoxDecoration(
-                color: w == value ? g.ink : null,
-                borderRadius: BorderRadius.circular(radiusSm),
-              ),
-              child: Text(
-                _labels[w]!,
-                textAlign: TextAlign.center,
-                style: GpText.label.copyWith(color: w == value ? g.bg : g.ink),
-              ),
+    final colors = context.gp;
+    final minutes = AppScope.of(context).estimateMinutes(routine);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(space4, space2, 0, space2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: space2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(routine.name, style: GpText.bodyStrong.copyWith(color: colors.ink)),
+                    if (isNext) const GpBadge('Next', inset: true),
+                  ],
+                ),
+                Text(
+                  '${routine.exercises.length} exercises · ~$minutes min',
+                  style: GpText.caption.copyWith(color: colors.ink),
+                ),
+              ],
             ),
           ),
-        ),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(space1),
-      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-      // At large text the three options stack, as in the 200% artboard.
-      child: big
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items)
-          : Row(children: [for (final i in items) Expanded(child: i)]),
-    );
-  }
-}
-
-/// Seven weekday chips in locale order, check mark when selected.
-class _DayChips extends StatelessWidget {
-  final int mask;
-  final int first;
-  final ValueChanged<int> onToggle;
-  const _DayChips({required this.mask, required this.first, required this.onToggle});
-
-  @override
-  Widget build(BuildContext context) {
-    final g = context.gp;
-    final cols = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 3 : 4;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = (c.maxWidth - space2 * (cols - 1)) / cols;
-        return Wrap(
-          spacing: space2,
-          runSpacing: space2,
-          children: [
-            for (var k = 0; k < 7; k++)
-              Builder(
-                builder: (_) {
-                  final i = (first + k) % 7;
-                  final on = mask & (1 << i) != 0;
-                  return Semantics(
-                    button: true,
-                    toggled: on,
-                    child: SizedBox(
-                      width: w,
-                      child: Material(
-                        color: on ? g.ink : Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(radiusSm),
-                          side: BorderSide(color: on ? g.ink : g.lineStrong, width: 2),
-                        ),
-                        child: InkWell(
-                          onTap: () => onToggle(i),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: tapGym),
-                            child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (on) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: space1)],
-                                  Flexible(
-                                    child: Text(
-                                      weekdayShort[i],
-                                      style: GpText.label.copyWith(color: on ? g.bg : g.ink),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+          PopupMenuButton<_RoutineAction>(
+            tooltip: 'More for ${routine.name}',
+            icon: Icon(Icons.more_vert, color: colors.ink),
+            color: colors.surface,
+            onSelected: (action) => switch (action) {
+              _RoutineAction.rename => _rename(context),
+              _RoutineAction.delete => _delete(context),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _RoutineAction.rename,
+                child: Text('Rename', style: GpText.body.copyWith(color: colors.ink)),
               ),
-          ],
-        );
-      },
+              if (!isOnlyRoutine)
+                PopupMenuItem(
+                  value: _RoutineAction.delete,
+                  enabled: !isRunning,
+                  child: Text('Delete', style: GpText.body.copyWith(color: colors.danger)),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
