@@ -27,7 +27,7 @@ String slotLabel(Exercise ex, RoutineExercise e) => switch (ex.type) {
 /// Leading widget of an exercise row (editor and built plan): its focus areas.
 /// Hidden from screen readers: the row already reads the name.
 Widget exerciseThumb(BuildContext context, Exercise ex) =>
-    ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(right: s2), child: FocusThumb.exercise(ex.id, size: 44)));
+    ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(right: space2), child: FocusThumb.exercise(ex.id, size: 44)));
 
 /// A fresh slot for an exercise picked in the editor.
 RoutineExercise _newSlot(Exercise ex) => switch (ex.type) {
@@ -213,11 +213,11 @@ class _PlanEditorState extends State<PlanEditor> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
+                padding: const EdgeInsets.fromLTRB(space2, space2, space4, 0),
                 child: Row(
                   children: [
                     GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.maybePop(context)),
-                    const SizedBox(width: s2),
+                    const SizedBox(width: space2),
                     Expanded(
                       child: Text(
                         widget.plan == null ? 'NEW PLAN' : 'EDIT PLAN',
@@ -230,9 +230,9 @@ class _PlanEditorState extends State<PlanEditor> {
               Expanded(
                 child: ReorderableListView(
                   buildDefaultDragHandles: false,
-                  padding: const EdgeInsets.fromLTRB(s4, s4, s4, s6),
+                  padding: const EdgeInsets.fromLTRB(space4, space4, space4, space6),
                   header: Padding(
-                    padding: const EdgeInsets.only(bottom: s4),
+                    padding: const EdgeInsets.only(bottom: space4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -243,7 +243,7 @@ class _PlanEditorState extends State<PlanEditor> {
                           onChanged: (_) => _edit(() => _nameError = null),
                           decoration: InputDecoration(labelText: 'Plan name', errorText: _nameError, errorMaxLines: 3),
                         ),
-                        const SizedBox(height: s6),
+                        const SizedBox(height: space6),
                         const Overline('Routines'),
                       ],
                     ),
@@ -262,14 +262,14 @@ class _PlanEditorState extends State<PlanEditor> {
                     for (final (i, r) in _routines.indexed)
                       Padding(
                         key: r.key,
-                        padding: const EdgeInsets.only(bottom: s3),
+                        padding: const EdgeInsets.only(bottom: space3),
                         child: _routineCard(i, r),
                       ),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(s4, s2, s4, s4),
+                padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -278,7 +278,7 @@ class _PlanEditorState extends State<PlanEditor> {
                         liveRegion: true,
                         child: Text(_error!, style: GpText.body.copyWith(color: g.danger)),
                       ),
-                      const SizedBox(height: s2),
+                      const SizedBox(height: space2),
                     ],
                     GpButton('Save plan', xl: true, onPressed: _save),
                   ],
@@ -300,13 +300,13 @@ class _PlanEditorState extends State<PlanEditor> {
     return Semantics(
       explicitChildNodes: true,
       child: GpCard(
-        padding: const EdgeInsets.fromLTRB(s2, s2, s2, s3),
+        padding: const EdgeInsets.fromLTRB(space2, space2, space2, space3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                if (many) _DragHandle(index: i, label: 'Move ${r.name}') else const SizedBox(width: s2),
+                if (many) _DragHandle(index: i, label: 'Move ${r.name}') else const SizedBox(width: space2),
                 Expanded(
                   child: Semantics(
                     header: true,
@@ -345,7 +345,7 @@ class _PlanEditorState extends State<PlanEditor> {
               children: [for (final (j, x) in r.exs.indexed) _exerciseRow(j, r, x)],
             ),
             Padding(
-              padding: const EdgeInsets.only(left: s2),
+              padding: const EdgeInsets.only(left: space2),
               child: GpButton('Add exercises', kind: BtnKind.ghost, icon: Icons.add, onPressed: () => _addExercises(r)),
             ),
           ],
@@ -375,11 +375,11 @@ class _PlanEditorState extends State<PlanEditor> {
                 onTap: () => _editSlot(x),
                 child: InkWell(
                   onTap: () => _editSlot(x),
-                  borderRadius: BorderRadius.circular(rSm),
+                  borderRadius: BorderRadius.circular(radiusSm),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: tapMin),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: s1, vertical: s1),
+                      padding: const EdgeInsets.symmetric(horizontal: space1, vertical: space1),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -390,7 +390,7 @@ class _PlanEditorState extends State<PlanEditor> {
                               Flexible(
                                 child: Text(label, style: GpText.label.copyWith(color: g.accentInk)),
                               ),
-                              const SizedBox(width: s1),
+                              const SizedBox(width: space1),
                               Icon(Icons.edit_outlined, size: 16, color: g.accentInk),
                             ],
                           ),
@@ -444,13 +444,13 @@ Future<RoutineExercise?> _showSlotSheet(BuildContext context, Exercise ex, Routi
         builder: (c, set) {
           final g = c.gp;
           Widget label(String t) => Padding(
-            padding: const EdgeInsets.only(top: s4, bottom: s2),
+            padding: const EdgeInsets.only(top: space4, bottom: space2),
             child: Overline(t),
           );
           final secStep = ex.type == SetType.timeDistance ? 60.0 : 5.0;
           final secMax = ex.type == SetType.timeDistance ? 180 * 60.0 : 600.0;
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+            padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -501,7 +501,7 @@ Future<RoutineExercise?> _showSlotSheet(BuildContext context, Exercise ex, Routi
                     ),
                   ],
                 },
-                const SizedBox(height: s6),
+                const SizedBox(height: space6),
                 GpButton(
                   'Done',
                   xl: true,

@@ -22,20 +22,20 @@ Workout _done(AppState st, String id, List<(double, int)> sets) {
 
 void main() {
   test('conversion and formatting', () {
-    expect(fmtKg(82.5), '82.5');
-    expect(fmtKg(20), '20');
-    expect(fmtKg(61.2349), '61.23');
-    expect(wt(82.5, 'kg'), '82.5 kg');
-    expect(wt(fromDisplay(135, 'lb'), 'lb'), '135 lb');
-    expect(wt(82.5, 'lb'), '181.9 lb');
+    expect(formatKg(82.5), '82.5');
+    expect(formatKg(20), '20');
+    expect(formatKg(61.2349), '61.23');
+    expect(formatWeightWithUnit(82.5, 'kg'), '82.5 kg');
+    expect(formatWeightWithUnit(fromDisplay(135, 'lb'), 'lb'), '135 lb');
+    expect(formatWeightWithUnit(82.5, 'lb'), '181.9 lb');
     expect(toDisplay(fromDisplay(135, 'lb'), 'lb'), 135);
   });
 
   test('steppers step in the display unit and stop at the bar', () {
     final bar = 45 * kgPerLb;
-    expect(toDisplay(stepW(fromDisplay(135, 'lb'), 1, 5 * kgPerLb, 'lb'), 'lb'), 140);
-    expect(toDisplay(stepW(bar, -1, 5 * kgPerLb, 'lb', minKg: bar), 'lb'), 45);
-    expect(stepW(20, 1, 2.5, 'kg'), 22.5);
+    expect(toDisplay(stepWeight(fromDisplay(135, 'lb'), 1, 5 * kgPerLb, 'lb'), 'lb'), 140);
+    expect(toDisplay(stepWeight(bar, -1, 5 * kgPerLb, 'lb', minKg: bar), 'lb'), 45);
+    expect(stepWeight(20, 1, 2.5, 'kg'), 22.5);
   });
 
   test('plates, warm-up and loadable rounding in lb', () {
@@ -44,8 +44,8 @@ void main() {
     expect(platesPerSide(82.5, 20, 'kg'), [25, 5, 1.25]);
     expect(toDisplay(warmUpKg(fromDisplay(225, 'lb'), 'lb'), 'lb'), 140);
     expect(warmUpKg(100, 'kg'), 60);
-    expect(toDisplay(loadable(20, 'lb', 5 * kgPerLb), 'lb'), 45); // a 20 kg start loads as 45 lb
-    expect(loadable(21.25, 'kg', 1.25), 21.25);
+    expect(toDisplay(roundToLoadable(20, 'lb', 5 * kgPerLb), 'lb'), 45); // a 20 kg start loads as 45 lb
+    expect(roundToLoadable(21.25, 'kg', 1.25), 21.25);
   });
 
   test('lb targets go up 5 lb and use a 45 lb bar; stored values stay kg', () {

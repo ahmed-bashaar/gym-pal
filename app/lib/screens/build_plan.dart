@@ -71,17 +71,17 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(s1, s2, s4, 0),
+                padding: const EdgeInsets.fromLTRB(space1, space2, space4, 0),
                 child: Row(
                   children: [
                     GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.maybePop(context)),
-                    if (draft == null) ...[const SizedBox(width: s2), Expanded(child: GpSteps(_step, _questions))],
+                    if (draft == null) ...[const SizedBox(width: space2), Expanded(child: GpSteps(_step, _questions))],
                   ],
                 ),
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(s4, s4, s4, s6),
+                  padding: const EdgeInsets.fromLTRB(space4, space4, space4, space6),
                   children: switch (_step) {
                     0 => _gear(g),
                     1 => _days(g),
@@ -94,12 +94,12 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
               ),
               if (_step == 0)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(s4, 0, s4, s4),
+                  padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
                   child: GpButton('Continue', xl: true, onPressed: () => _answer(_a)),
                 ),
               if (draft != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(s4, s2, s4, s4),
+                  padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -113,7 +113,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                               onPressed: () => openPlanEditor(context, draft: draft),
                             ),
                           ),
-                          const SizedBox(width: s3),
+                          const SizedBox(width: space3),
                           Expanded(
                             child: GpButton(
                               'Start over',
@@ -124,7 +124,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: s2),
+                      const SizedBox(height: space2),
                       GpButton('Save plan', xl: true, onPressed: () => _save(draft)),
                     ],
                   ),
@@ -138,8 +138,8 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
 
   List<Widget> _head(Gp g, String title, {String? sub}) => [
     Text(title.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-    if (sub != null) ...[const SizedBox(height: s2), Text(sub, style: GpText.body.copyWith(color: g.inkMuted))],
-    const SizedBox(height: s4),
+    if (sub != null) ...[const SizedBox(height: space2), Text(sub, style: GpText.body.copyWith(color: g.inkMuted))],
+    const SizedBox(height: space4),
   ];
 
   List<Widget> _gear(Gp g) => [
@@ -220,9 +220,9 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
     final st = AppScope.of(context);
     return [
       const Overline('Your plan'),
-      const SizedBox(height: s2),
+      const SizedBox(height: space2),
       Text(s.name.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-      const SizedBox(height: s4),
+      const SizedBox(height: space4),
       for (final (i, (name, exs)) in s.routines.indexed) ...[
         GpCard(
           child: Column(
@@ -237,13 +237,13 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                   if (i == 0) const GpBadge('Next'),
                 ],
               ),
-              const SizedBox(height: s2),
+              const SizedBox(height: space2),
               for (final e in exs)
                 Builder(
                   builder: (context) {
                     final ex = st.exercise(e.exerciseId);
                     return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: s1),
+                      padding: const EdgeInsets.symmetric(vertical: space1),
                       child: Row(
                         children: [
                           exerciseThumb(context, ex),
@@ -252,7 +252,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                             child: Wrap(
                               alignment: WrapAlignment.spaceBetween,
                               crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: s2,
+                              spacing: space2,
                               children: [
                                 Text(ex.name, style: GpText.body.copyWith(color: g.ink)),
                                 Text(slotLabel(ex, e), style: GpText.label.copyWith(color: g.inkMuted)),
@@ -267,7 +267,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
             ],
           ),
         ),
-        const SizedBox(height: s3),
+        const SizedBox(height: space3),
       ],
     ];
   }

@@ -10,7 +10,7 @@ import '../logic/units.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show fmtSet;
+import 'exercise_picker.dart' show formatSet;
 
 /// Shows the Finish summary sheet over the workout. Returns true when the
 /// workout was saved (the caller then pops the workout route), false on Keep going / back.
@@ -20,10 +20,10 @@ Future<bool> showFinishSheet(BuildContext context) async => await showGpSheet<bo
 String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) {
   int minOf(int Function(LoggedSet) f) => sets.map(f).reduce((a, b) => a < b ? a : b);
   return switch (ex.type) {
-    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${wt(topWeight(sets), units)}',
-    SetType.repsOnly => '${sets.length} × ${minOf((s) => s.reps ?? 0)}${(sets.first.weight ?? 0) > 0 ? ' + ${wt(sets.first.weight!, units)}' : ''}',
-    SetType.hold => '${sets.length} × ${fmtSec(minOf((s) => s.seconds ?? 0))}',
-    SetType.timeDistance => fmtSet(ex, sets.first, units),
+    SetType.weightReps => '${sets.length} × ${minOf((s) => s.reps ?? 0)} @ ${formatWeightWithUnit(topWeight(sets), units)}',
+    SetType.repsOnly => '${sets.length} × ${minOf((s) => s.reps ?? 0)}${(sets.first.weight ?? 0) > 0 ? ' + ${formatWeightWithUnit(sets.first.weight!, units)}' : ''}',
+    SetType.hold => '${sets.length} × ${formatSeconds(minOf((s) => s.seconds ?? 0))}',
+    SetType.timeDistance => formatSet(ex, sets.first, units),
   };
 }
 
@@ -107,7 +107,7 @@ class _FinishSheet extends StatelessWidget {
     final secs = st.now.difference(w.startedAt).inSeconds.clamp(0, 1 << 31);
 
     Widget stat(String v, String l) => Padding(
-      padding: const EdgeInsets.only(right: s8),
+      padding: const EdgeInsets.only(right: space8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -123,21 +123,21 @@ class _FinishSheet extends StatelessWidget {
       children: [
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(s4, 0, s4, s4),
+            padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (unlogged > 0) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(s3),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                    padding: const EdgeInsets.all(space3),
+                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
                     // Wrap: at large text "Keep going" drops below the line instead of overflowing.
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: s2,
-                      runSpacing: s2,
+                      spacing: space2,
+                      runSpacing: space2,
                       children: [
                         Text(
                           '$unlogged ${unlogged == 1 ? 'set' : 'sets'} not logged'
@@ -148,29 +148,29 @@ class _FinishSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: s4),
+                  const SizedBox(height: space4),
                 ],
                 Text('${w.routineNameSnapshot} done', style: GpText.title.copyWith(color: g.ink)),
-                const SizedBox(height: s3),
+                const SizedBox(height: space3),
                 Wrap(
-                  runSpacing: s2,
+                  runSpacing: space2,
                   children: [
-                    stat(fmtSec(secs), 'time'),
+                    stat(formatSeconds(secs), 'time'),
                     stat('${done.length}', done.length == 1 ? 'exercise' : 'exercises'),
                     stat('${w.loggedSets}', w.loggedSets == 1 ? 'set' : 'sets'),
                   ],
                 ),
                 if (plan != null) ...[
-                  const SizedBox(height: s4),
+                  const SizedBox(height: space4),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(s3),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                    padding: const EdgeInsets.all(space3),
+                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(kitIcon(plan.kit), size: 20, color: g.ink),
-                        const SizedBox(width: s2),
+                        const SizedBox(width: space2),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,10 +184,10 @@ class _FinishSheet extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: s4),
+                const SizedBox(height: space4),
                 if (rows.isNotEmpty)
                   Container(
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
                     child: Column(
                       children: [
                         for (final (i, (e, vsLast)) in rows.indexed) ...[
@@ -210,7 +210,7 @@ class _FinishSheet extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(s4, 0, s4, s4),
+          padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -223,7 +223,7 @@ class _FinishSheet extends StatelessWidget {
                 },
               ),
               if (changed) ...[
-                const SizedBox(height: s2),
+                const SizedBox(height: space2),
                 GpButton(
                   'Update routine',
                   kind: BtnKind.secondary,
@@ -237,7 +237,7 @@ class _FinishSheet extends StatelessWidget {
                 ),
               ],
               if (w.planId == null) ...[
-                const SizedBox(height: s2),
+                const SizedBox(height: space2),
                 GpButton(
                   'Save as routine',
                   kind: BtnKind.secondary,
@@ -301,7 +301,7 @@ class _ExerciseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.gp;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
+      padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
       child: Row(
         children: [
           Expanded(
@@ -313,7 +313,7 @@ class _ExerciseRow extends StatelessWidget {
               ],
             ),
           ),
-          if (isBest) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
+          if (isBest) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: space2)],
           // The icon's label carries the comparison for screen readers.
           if (vsLast == VsLast.better) Icon(Icons.arrow_upward, color: g.ink, semanticLabel: 'Better than last time'),
           if (vsLast == VsLast.same) Icon(Icons.drag_handle, color: g.ink, semanticLabel: 'Same as last time'),
@@ -360,13 +360,13 @@ class _AddToSheetState extends State<_AddToSheet> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: tapGym),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
+                padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
                 child: Row(
                   children: [
                     Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: g.ink),
-                    const SizedBox(width: s3),
+                    const SizedBox(width: space3),
                     Icon(icon, color: g.ink, size: 20),
-                    const SizedBox(width: s3),
+                    const SizedBox(width: space3),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +386,7 @@ class _AddToSheetState extends State<_AddToSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(s4, 0, s4, s4),
+        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -396,10 +396,10 @@ class _AddToSheetState extends State<_AddToSheet> {
                 GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
               ],
             ),
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             Container(
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
               child: Column(
                 children: [
                   for (final p in st.plans) ...[
@@ -426,7 +426,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                   ),
                   if (_new)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(s3, 0, s3, s3),
+                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
                       child: TextField(
                         controller: _name,
                         autofocus: true,
@@ -437,15 +437,15 @@ class _AddToSheetState extends State<_AddToSheet> {
                     ),
                   if (_new)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(s3, 0, s3, s3),
+                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Overline('When'),
-                          const SizedBox(height: s2),
+                          const SizedBox(height: space2),
                           _toggles({for (final w in When.values) w: _whenLabels[w]!}, (w) => w == _when, (w) => setState(() => _when = w)),
                           if (_when == When.setDays) ...[
-                            const SizedBox(height: s2),
+                            const SizedBox(height: space2),
                             _toggles(
                               {for (var k = 0; k < 7; k++) (st.weekFirstDay + k) % 7: weekdayShort[(st.weekFirstDay + k) % 7]},
                               (i) => _days & (1 << i) != 0,
@@ -453,7 +453,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                             ),
                           ],
                           if (_when == When.everyN) ...[
-                            const SizedBox(height: s2),
+                            const SizedBox(height: space2),
                             GpStepper(
                               value: '$_everyN',
                               unit: _everyN == 1 ? 'day' : 'days',
@@ -468,7 +468,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: s4),
+            const SizedBox(height: space4),
             GpButton(
               'Save routine',
               xl: true,
@@ -494,8 +494,8 @@ class _AddToSheetState extends State<_AddToSheet> {
   Widget _toggles<T>(Map<T, String> items, bool Function(T) on, ValueChanged<T> tap) {
     final g = context.gp;
     return Wrap(
-      spacing: s1,
-      runSpacing: s1,
+      spacing: space1,
+      runSpacing: space1,
       children: [
         for (final MapEntry(:key, :value) in items.entries)
           Semantics(
@@ -503,17 +503,17 @@ class _AddToSheetState extends State<_AddToSheet> {
             selected: on(key),
             child: Material(
               color: on(key) ? g.ink : g.surface,
-              borderRadius: BorderRadius.circular(rSm),
+              borderRadius: BorderRadius.circular(radiusSm),
               child: InkWell(
                 onTap: () => tap(key),
-                borderRadius: BorderRadius.circular(rSm),
+                borderRadius: BorderRadius.circular(radiusSm),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: s3),
+                  padding: const EdgeInsets.symmetric(horizontal: space3),
                   // A check mark too, so selection is never fill colour alone.
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (on(key)) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: s1)],
+                    if (on(key)) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: space1)],
                     Flexible(child: Text(value, style: GpText.label.copyWith(color: on(key) ? g.bg : g.ink))),
                   ]),
                 ),

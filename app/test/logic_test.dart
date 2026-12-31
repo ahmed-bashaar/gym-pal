@@ -191,8 +191,8 @@ void main() {
       expect(platesPerSide(82.5, 20, 'kg'), [25, 5, 1.25]);
       expect(platesPerSide(20, 20, 'kg'), isEmpty);
       expect(platesPerSide(15, 20, 'kg'), isNull);
-      expect(fmtKg(82.5), '82.5');
-      expect(fmtKg(80), '80');
+      expect(formatKg(82.5), '82.5');
+      expect(formatKg(80), '80');
     });
 
     test('PR: heavier, or more reps at the same weight; none on first log', () {

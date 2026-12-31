@@ -60,30 +60,30 @@ class _AddPlanState extends State<_AddPlan> {
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
+            padding: const EdgeInsets.fromLTRB(space2, space2, space4, 0),
             child: Row(children: [
               GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
-              const SizedBox(width: s2),
+              const SizedBox(width: space2),
               Expanded(child: Text('ADD A PLAN', style: GpText.titleLg.copyWith(color: g.ink))),
             ]),
           ),
           Expanded(
-            child: ListView(padding: const EdgeInsets.all(s4), children: [
+            child: ListView(padding: const EdgeInsets.all(space4), children: [
               _BigChoice(
                   icon: Icons.checklist,
                   title: 'Build one for me',
                   onTap: () => openBuildPlan(context)),
-              const SizedBox(height: s3),
+              const SizedBox(height: space3),
               _BigChoice(
                   icon: Icons.edit_note,
                   title: 'Make my own',
                   onTap: () => openPlanEditor(context)),
-              const SizedBox(height: s6),
+              const SizedBox(height: space6),
               const Overline('Starter plans'),
-              const SizedBox(height: s3),
+              const SizedBox(height: space3),
               for (final s in starters) ...[
                 GpCard(
-                  padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+                  padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Semantics(
                       button: true,
@@ -94,7 +94,7 @@ class _AddPlanState extends State<_AddPlan> {
                           constraints: const BoxConstraints(minHeight: tapGym),
                           child: Row(children: [
                             Icon(kitIcon(s.kit), color: g.ink, semanticLabel: _kitLabel(s.kit)),
-                            const SizedBox(width: s3),
+                            const SizedBox(width: space3),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(s.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
@@ -107,14 +107,14 @@ class _AddPlanState extends State<_AddPlan> {
                       ),
                     ),
                     if (_open == s) ...[
-                      const SizedBox(height: s2),
+                      const SizedBox(height: space2),
                       Container(
-                        decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
-                        padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+                        decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+                        padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           for (final (name, exs) in s.routines)
                             Padding(
-                              padding: const EdgeInsets.symmetric(vertical: s1),
+                              padding: const EdgeInsets.symmetric(vertical: space1),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(name, style: GpText.bodyStrong.copyWith(color: g.ink)),
                                 Text(exs.map((e) => st.exercise(e.exerciseId).name).join(' · '),
@@ -123,13 +123,13 @@ class _AddPlanState extends State<_AddPlan> {
                             ),
                         ]),
                       ),
-                      const SizedBox(height: s3),
+                      const SizedBox(height: space3),
                       GpButton('Add plan', block: true, onPressed: () => _add(s)),
-                      const SizedBox(height: s2),
+                      const SizedBox(height: space2),
                     ],
                   ]),
                 ),
-                const SizedBox(height: s3),
+                const SizedBox(height: space3),
               ],
             ]),
           ),
@@ -153,17 +153,17 @@ class _BigChoice extends StatelessWidget {
       button: true,
       child: Material(
         color: g.surface,
-        borderRadius: BorderRadius.circular(rLg),
+        borderRadius: BorderRadius.circular(radiusLg),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(rLg),
+          borderRadius: BorderRadius.circular(radiusLg),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: tapXl),
             child: Padding(
-              padding: const EdgeInsets.all(s4),
+              padding: const EdgeInsets.all(space4),
               child: Row(children: [
                 Icon(icon, color: g.ink, size: 28),
-                const SizedBox(width: s3),
+                const SizedBox(width: space3),
                 Expanded(child: Text(title, style: GpText.titleSm.copyWith(color: g.ink))),
                 Icon(Icons.chevron_right, color: g.ink),
               ]),

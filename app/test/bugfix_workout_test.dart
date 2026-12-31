@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/reminders.dart';
-import 'package:gym_pal/logic/targets.dart' show fmtSec;
+import 'package:gym_pal/logic/targets.dart' show formatSeconds;
 import 'package:gym_pal/main.dart';
 import 'package:gym_pal/platform/notifications.dart';
 import 'package:gym_pal/platform/session_file.dart';
@@ -140,7 +140,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     await t.pumpAndSettle();
-    expect(find.text('Log the hold? ${fmtSec(target)}'), findsOneWidget);
+    expect(find.text('Log the hold? ${formatSeconds(target)}'), findsOneWidget);
     expect(w.exercises.first.logged, isEmpty);
     await t.tap(_ci('Discard').last);
     await t.pumpAndSettle();
@@ -168,7 +168,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     await t.pumpAndSettle();
-    expect(find.text('Log the hold? ${fmtSec(target)}'), findsOneWidget);
+    expect(find.text('Log the hold? ${formatSeconds(target)}'), findsOneWidget);
     expect(w.exercises.first.logged, isEmpty);
     await t.tap(_ci('Discard').last);
     await t.pumpAndSettle();

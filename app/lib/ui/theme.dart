@@ -91,8 +91,8 @@ class Gp extends ThemeExtension<Gp> {
 }
 
 // Spacing, radii and tap sizes.
-const s1 = 4.0, s2 = 8.0, s3 = 12.0, s4 = 16.0, s6 = 24.0, s8 = 32.0, s12 = 48.0;
-const rSm = 6.0, rMd = 12.0, rLg = 20.0;
+const space1 = 4.0, space2 = 8.0, space3 = 12.0, space4 = 16.0, space6 = 24.0, space8 = 32.0, space12 = 48.0;
+const radiusSm = 6.0, radiusMd = 12.0, radiusLg = 20.0;
 const tapMin = 48.0, tapGym = 56.0, tapXl = 64.0;
 
 const _display = 'BarlowCondensed';
@@ -148,7 +148,7 @@ ThemeData gpTheme(Brightness b) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: g.surface,
       modalBackgroundColor: g.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(rLg))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLg))),
       showDragHandle: true,
       dragHandleColor: g.lineStrong,
     ),
@@ -168,7 +168,7 @@ ThemeData gpTheme(Brightness b) {
       backgroundColor: g.ink,
       contentTextStyle: GpText.body.copyWith(color: g.bg),
       actionTextColor: g.bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
     ),
   );
 }

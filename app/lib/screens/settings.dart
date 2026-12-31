@@ -6,7 +6,7 @@ import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/reminders.dart';
-import '../logic/targets.dart' show fmtSec;
+import '../logic/targets.dart' show formatSeconds;
 import '../logic/schedule.dart';
 import '../main.dart';
 import '../platform/backup.dart';
@@ -17,7 +17,7 @@ import '../ui/widgets.dart';
 /// Pushes Settings (gear in the top bar of all three tabs).
 Future<void> openSettings(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
 
-String hhmm(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+String formatTimeOfDay(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -27,17 +27,17 @@ class SettingsScreen extends StatelessWidget {
     final st = AppScope.of(context);
     final g = context.gp;
     Widget divider() => Divider(height: 1, thickness: 1, color: g.line);
-    Widget section(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, s6, 0, s2), child: Overline(t));
+    Widget section(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, space6, 0, space2), child: Overline(t));
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
+              padding: const EdgeInsets.fromLTRB(space2, space2, space4, 0),
               child: Row(
                 children: [
                   GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
-                  const SizedBox(width: s2),
+                  const SizedBox(width: space2),
                   Expanded(
                     child: Text('SETTINGS', style: GpText.titleLg.copyWith(color: g.ink)),
                   ),
@@ -46,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(s4, s2, s4, s6),
+                padding: const EdgeInsets.fromLTRB(space4, space2, space4, space6),
                 children: [
                   _Group(
                     children: [
@@ -75,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
                     builder: (_, blocked, _) => !blocked
                         ? const SizedBox.shrink()
                         : const Padding(
-                            padding: EdgeInsets.only(bottom: s2),
+                            padding: EdgeInsets.only(bottom: space2),
                             child: HintLine(
                               icon: Icons.notifications_off_outlined,
                               text: Text('Notifications are off. Turn them on in system settings.'),
@@ -119,7 +119,7 @@ class SettingsScreen extends StatelessWidget {
                       SwitchListTile(
                         value: st.keepScreenOn,
                         onChanged: (v) => st.setWorkoutPrefs(screenOn: v),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: s4),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: space4),
                         title: Text('Keep screen on', style: GpText.bodyStrong.copyWith(color: g.ink)),
                         activeTrackColor: g.ink,
                         activeThumbColor: g.bg,
@@ -165,7 +165,7 @@ class _Group extends StatelessWidget {
   // A Material (not GpCard's Container) so row ink and the switch tiles paint on it.
   Widget build(BuildContext context) => Material(
     color: context.gp.surface,
-    borderRadius: BorderRadius.circular(rLg),
+    borderRadius: BorderRadius.circular(radiusLg),
     clipBehavior: Clip.antiAlias,
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
@@ -187,7 +187,7 @@ class _Row extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: tapGym),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+        padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
         // Align centres short rows; Wrap drops the control below its label at large text.
         // SizedBox keeps the Wrap full width so spaceBetween still pushes the control right.
         child: Align(
@@ -196,8 +196,8 @@ class _Row extends StatelessWidget {
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: s3,
-              runSpacing: s2,
+              spacing: space3,
+              runSpacing: space2,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,12 +239,12 @@ class _RestRowState extends State<_RestRow> {
       children: [
         Semantics(
           button: true,
-          label: '${widget.label}, rest ${fmtSec(v)}. ${_open ? 'Close' : 'Change'}',
+          label: '${widget.label}, rest ${formatSeconds(v)}. ${_open ? 'Close' : 'Change'}',
           excludeSemantics: true,
           child: _Row(
             label: widget.label,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(fmtSec(v), style: GpText.numMd.copyWith(color: g.ink)),
+              Text(formatSeconds(v), style: GpText.numMd.copyWith(color: g.ink)),
               Icon(_open ? Icons.expand_less : Icons.expand_more, color: g.inkMuted),
             ]),
             onTap: () => setState(() => _open = !_open),
@@ -252,9 +252,9 @@ class _RestRowState extends State<_RestRow> {
         ),
         if (_open)
           Padding(
-            padding: const EdgeInsets.fromLTRB(s4, 0, s4, s3),
+            padding: const EdgeInsets.fromLTRB(space4, 0, space4, space3),
             child: GpStepper(
-              value: fmtSec(v),
+              value: formatSeconds(v),
               unit: 'rest',
               semantic: '${widget.label} rest',
               onMinus: v > 15 ? () => st.setDefaultRest(widget.category, v - 15) : null,
@@ -277,8 +277,8 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.gp;
     return Container(
-      padding: const EdgeInsets.all(s1),
-      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+      padding: const EdgeInsets.all(space1),
+      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
       child: Wrap(
         children: [
           for (final (v, l) in options)
@@ -287,11 +287,11 @@ class _Choice extends StatelessWidget {
               selected: v == value,
               child: InkWell(
                 onTap: () => onChanged(v),
-                borderRadius: BorderRadius.circular(rSm),
+                borderRadius: BorderRadius.circular(radiusSm),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
-                  padding: const EdgeInsets.symmetric(horizontal: s3),
-                  decoration: BoxDecoration(color: v == value ? g.ink : null, borderRadius: BorderRadius.circular(rSm)),
+                  padding: const EdgeInsets.symmetric(horizontal: space3),
+                  decoration: BoxDecoration(color: v == value ? g.ink : null, borderRadius: BorderRadius.circular(radiusSm)),
                   // widthFactor keeps each segment its own width (a plain alignment would fill the row).
                   child: Align(
                     widthFactor: 1,
@@ -338,14 +338,14 @@ class _ReminderRow extends StatelessWidget {
     if (!canRemind(plan)) {
       return _Row(label: plan.name, sub: 'No set days', muted: true);
     }
-    final time = hhmm(plan.reminderMinutes);
+    final time = formatTimeOfDay(plan.reminderMinutes);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SwitchListTile(
           value: plan.reminderOn,
           onChanged: (v) => _toggle(context, v),
-          contentPadding: const EdgeInsets.symmetric(horizontal: s4),
+          contentPadding: const EdgeInsets.symmetric(horizontal: space4),
           title: Text(plan.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
           // While on, the Remind at row below is the one place the time shows.
           subtitle: Text(
@@ -489,7 +489,7 @@ Future<void> _reset(BuildContext context) async {
           '${AppScope.read(context).savesBlocked ? _replacesUnreadable : ''}',
           style: GpText.body.copyWith(color: context.gp.ink),
         ),
-        const SizedBox(height: s4),
+        const SizedBox(height: space4),
         TextField(
           autofocus: true,
           decoration: const InputDecoration(labelText: 'Type RESET to confirm'),
@@ -522,16 +522,16 @@ Future<T?> _dialog<T>(BuildContext context,
     barrierColor: g.scrim,
     builder: (c) => Dialog(
       backgroundColor: g.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(s6),
+        padding: const EdgeInsets.all(space6),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: GpText.title.copyWith(color: g.ink)),
-          const SizedBox(height: s3),
+          const SizedBox(height: space3),
           body,
-          const SizedBox(height: s6),
+          const SizedBox(height: space6),
           Row(children: [
-            for (final (i, a) in actions(c).indexed) ...[if (i > 0) const SizedBox(width: s2), Expanded(child: a)],
+            for (final (i, a) in actions(c).indexed) ...[if (i > 0) const SizedBox(width: space2), Expanded(child: a)],
           ]),
         ]),
       ),

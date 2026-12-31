@@ -21,11 +21,11 @@ const typeLabel = {
 };
 
 /// "60 kg × 8", "135 lb × 8", "12 reps", "12 reps + 10 kg", "0:45", "20:00 · 3.2 km".
-String fmtSet(Exercise ex, LoggedSet s, String units) => switch (ex.type) {
-  SetType.weightReps => '${wt(s.weight ?? 0, units)} × ${s.reps ?? 0}',
-  SetType.repsOnly => '${s.reps ?? 0} reps${(s.weight ?? 0) > 0 ? ' + ${wt(s.weight!, units)}' : ''}',
-  SetType.hold => fmtSec(s.seconds ?? 0),
-  SetType.timeDistance => [fmtSec(s.seconds ?? 0), if ((s.distanceKm ?? 0) > 0) '${fmtKg(s.distanceKm!)} km'].join(' · '),
+String formatSet(Exercise ex, LoggedSet s, String units) => switch (ex.type) {
+  SetType.weightReps => '${formatWeightWithUnit(s.weight ?? 0, units)} × ${s.reps ?? 0}',
+  SetType.repsOnly => '${s.reps ?? 0} reps${(s.weight ?? 0) > 0 ? ' + ${formatWeightWithUnit(s.weight!, units)}' : ''}',
+  SetType.hold => formatSeconds(s.seconds ?? 0),
+  SetType.timeDistance => [formatSeconds(s.seconds ?? 0), if ((s.distanceKm ?? 0) > 0) '${formatKg(s.distanceKm!)} km'].join(' · '),
 };
 
 /// Area for a new exercise when no area chip is selected.
@@ -39,8 +39,8 @@ Area _areaFor(SetType t, Area? chosen) =>
 
 /// Set type chips for a new exercise ("How do you log it?").
 Widget _typeChips(ValueChanged<SetType> onPick) => Wrap(
-      spacing: s2,
-      runSpacing: s2,
+      spacing: space2,
+      runSpacing: space2,
       children: [
         for (final t in SetType.values)
           ActionChip(
@@ -58,15 +58,15 @@ Future<Exercise?> showCreateExercise(BuildContext context, String name, {Area? a
       final g = c.gp;
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+          padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(child: Text('Create “$name”', style: GpText.title.copyWith(color: g.ink))),
               GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
             ]),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             _typeChips((t) => Navigator.pop(c, AppScope.read(c).addCustomExercise(name, t, _areaFor(t, area)))),
           ]),
         ),
@@ -114,17 +114,17 @@ class _PickerState extends State<_Picker> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+            padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
             child: Row(
               children: [
                 ExcludeSemantics(child: FocusThumb.exercise(e.id, size: 44)),
-                const SizedBox(width: s3),
+                const SizedBox(width: space3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (last != null) Text(fmtSet(e, last.$2.logged.first, st.units), style: GpText.caption.copyWith(color: g.inkMuted)),
+                      if (last != null) Text(formatSet(e, last.$2.logged.first, st.units), style: GpText.caption.copyWith(color: g.inkMuted)),
                     ],
                   ),
                 ),
@@ -136,12 +136,12 @@ class _PickerState extends State<_Picker> {
       );
     }
 
-    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(s4, s4, s4, s2), child: Overline(t));
+    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(space4, space4, space4, space2), child: Overline(t));
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(s4, 0, s2, s2),
+          padding: const EdgeInsets.fromLTRB(space4, 0, space2, space2),
           child: Row(
             children: [
               Expanded(
@@ -152,7 +152,7 @@ class _PickerState extends State<_Picker> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: s4),
+          padding: const EdgeInsets.symmetric(horizontal: space4),
           child: TextField(
             autofocus: true,
             onChanged: (v) => setState(() {
@@ -165,19 +165,19 @@ class _PickerState extends State<_Picker> {
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: g.surface2,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide.none),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide.none),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(s4, s3, s4, 0),
+          padding: const EdgeInsets.fromLTRB(space4, space3, space4, 0),
           // The sheet's Column centres a narrow Wrap; keep the chips flush left like the search field.
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Wrap(
-              spacing: s2,
-              runSpacing: s2,
+              spacing: space2,
+              runSpacing: space2,
               children: [
                 for (final a in Area.values)
                   ChoiceChip(
@@ -206,11 +206,11 @@ class _PickerState extends State<_Picker> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: tapGym),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+                      padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
                       child: Row(
                         children: [
                           Icon(Icons.add, color: g.accentInk),
-                          const SizedBox(width: s2),
+                          const SizedBox(width: space2),
                           Expanded(
                             child: Text('Create "${_q.trim()}"', style: GpText.label.copyWith(color: g.accentInk)),
                           ),
@@ -221,12 +221,12 @@ class _PickerState extends State<_Picker> {
                 ),
                 if (_creating)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: s4),
+                    padding: const EdgeInsets.symmetric(horizontal: space4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
-                        const SizedBox(height: s2),
+                        const SizedBox(height: space2),
                         _typeChips(_create),
                       ],
                     ),
@@ -236,7 +236,7 @@ class _PickerState extends State<_Picker> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(s4),
+          padding: const EdgeInsets.all(space4),
           child: GpButton(
             _picked.isEmpty ? 'Add' : 'Add (${_picked.length})',
             xl: true,

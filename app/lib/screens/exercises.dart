@@ -9,10 +9,10 @@ import '../main.dart';
 import '../ui/form_art.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show areaLabel, fmtSet, showCreateExercise;
+import 'exercise_picker.dart' show areaLabel, formatSet, showCreateExercise;
 import 'settings.dart';
 
-const equipLabel = {
+const equipmentLabel = {
   Equipment.barbell: 'Barbell',
   Equipment.dumbbell: 'Dumbbell',
   Equipment.kettlebell: 'Kettlebell',
@@ -49,10 +49,10 @@ String _sessionText(Exercise e, WorkoutExercise we, String units) {
   final n = we.logged.length;
   final top = _top(e, we.logged);
   return switch (e.type) {
-    SetType.weightReps => '$n × ${we.logged.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} @ ${fmtW(top.weight ?? 0, units)}',
+    SetType.weightReps => '$n × ${we.logged.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} @ ${formatWeight(top.weight ?? 0, units)}',
     SetType.repsOnly => '$n × ${top.reps ?? 0}',
-    SetType.hold => '$n × ${fmtSec(top.seconds ?? 0)}',
-    SetType.timeDistance => [fmtSec(top.seconds ?? 0), if (top.distanceKm != null) '${fmtKg(top.distanceKm!)} km'].join(' · '),
+    SetType.hold => '$n × ${formatSeconds(top.seconds ?? 0)}',
+    SetType.timeDistance => [formatSeconds(top.seconds ?? 0), if (top.distanceKm != null) '${formatKg(top.distanceKm!)} km'].join(' · '),
   };
 }
 
@@ -90,16 +90,16 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       final h = hist[e.id]!;
       final sub = h.isEmpty
           ? null
-          : 'Best ${fmtSet(e, _top(e, h.expand((x) => x.$2.logged)), st.units)} · ${_dayLabel(st.today, h.first.$1.localDate)}';
+          : 'Best ${formatSet(e, _top(e, h.expand((x) => x.$2.logged)), st.units)} · ${_dayLabel(st.today, h.first.$1.localDate)}';
       return InkWell(
         onTap: () => showExerciseDetail(context, e.id),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+            padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
             child: Row(children: [
-              Icon(_icon(e), color: g.ink, semanticLabel: equipLabel[e.equipment]),
-              const SizedBox(width: s3),
+              Icon(_icon(e), color: g.ink, semanticLabel: equipmentLabel[e.equipment]),
+              const SizedBox(width: space3),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
@@ -113,11 +113,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     }
 
     Widget group(String title, List<Exercise> xs) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(0, s4, 0, s2), child: Overline(title)),
+          Padding(padding: const EdgeInsets.fromLTRB(0, space4, 0, space2), child: Overline(title)),
           // Material so the row ink shows (GpCard is a plain Container).
           Material(
             color: g.surface,
-            borderRadius: BorderRadius.circular(rLg),
+            borderRadius: BorderRadius.circular(radiusLg),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               for (final (i, e) in xs.indexed) ...[
@@ -131,12 +131,12 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final browsing = q.isEmpty && _area == null;
     return SafeArea(
       bottom: false,
-      child: ListView(padding: const EdgeInsets.fromLTRB(s4, s2, s4, s6), children: [
+      child: ListView(padding: const EdgeInsets.fromLTRB(space4, space2, space4, space6), children: [
         Row(children: [
           Expanded(child: Text('EXERCISES', style: GpText.titleLg.copyWith(color: g.ink))),
           GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
         ]),
-        const SizedBox(height: s2),
+        const SizedBox(height: space2),
         TextField(
           onChanged: (v) => setState(() => _q = v),
           style: GpText.body.copyWith(color: g.ink),
@@ -146,13 +146,13 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
             filled: true,
             fillColor: g.surface,
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide(color: g.lineStrong, width: 1.5)),
+                borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide(color: g.lineStrong, width: 1.5)),
             focusedBorder:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(rMd), borderSide: BorderSide(color: g.focus, width: 2)),
+                OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide(color: g.focus, width: 2)),
           ),
         ),
-        const SizedBox(height: s3),
-        Wrap(spacing: s2, runSpacing: s2, children: [
+        const SizedBox(height: space3),
+        Wrap(spacing: space2, runSpacing: space2, children: [
           for (final a in Area.values)
             _AreaChip(
               label: areaLabel[a]!,
@@ -162,13 +162,13 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         ]),
         if (shown.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: s12),
+            padding: const EdgeInsets.symmetric(vertical: space12),
             child: Column(children: [
               Icon(Icons.search, size: 32, color: g.inkMuted),
-              const SizedBox(height: s3),
+              const SizedBox(height: space3),
               Text('No match', style: GpText.title.copyWith(color: g.ink)),
               if (_q.trim().isNotEmpty) ...[
-                const SizedBox(height: s4),
+                const SizedBox(height: space4),
                 GpButton('Create “${_q.trim()}”', kind: BtnKind.secondary, icon: Icons.add, onPressed: () async {
                   final e = await showCreateExercise(context, _q.trim(), area: _area);
                   if (e != null && context.mounted) showGpSnack(context, '${e.name} added');
@@ -201,13 +201,13 @@ class _AreaChip extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(rSm),
+        borderRadius: BorderRadius.circular(radiusSm),
         child: Container(
           constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
-          padding: const EdgeInsets.symmetric(horizontal: s3),
+          padding: const EdgeInsets.symmetric(horizontal: space3),
           decoration: BoxDecoration(
             color: selected ? g.ink : null,
-            borderRadius: BorderRadius.circular(rSm),
+            borderRadius: BorderRadius.circular(radiusSm),
             border: Border.all(color: g.ink, width: 1.5),
           ),
           // widthFactor keeps the chip its own width (a plain alignment would fill the row).
@@ -256,12 +256,12 @@ class _DetailState extends State<_Detail> {
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: tapGym),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+          padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
           child: Row(children: [
             Expanded(child: Text(_dayLabel(st.today, w.localDate), style: GpText.bodyStrong.copyWith(color: g.ink))),
-            const SizedBox(width: s2),
+            const SizedBox(width: space2),
             Flexible(child: Text(_sessionText(e, we, u), textAlign: TextAlign.end, style: GpText.numMd.copyWith(color: g.ink))),
-            SizedBox(width: s6, child: Align(alignment: Alignment.centerRight, child: mark)),
+            SizedBox(width: space6, child: Align(alignment: Alignment.centerRight, child: mark)),
           ]),
         ),
       );
@@ -270,9 +270,9 @@ class _DetailState extends State<_Detail> {
     final weighted = e.type == SetType.weightReps;
     final bar = e.equipment == Equipment.barbell ? e.barKg : null;
     final settings = [
-      'Rest ${fmtSec(e.restSec)}',
-      if (weighted) '+${fmtW(e.increment, u)} $u',
-      if (bar != null) 'Bar ${wt(bar, u)}',
+      'Rest ${formatSeconds(e.restSec)}',
+      if (weighted) '+${formatWeight(e.increment, u)} $u',
+      if (bar != null) 'Bar ${formatWeightWithUnit(bar, u)}',
     ].join(' · ');
     final steps = u == 'lb' ? _lbSteps : _kgSteps;
     final inc = toDisplay(e.increment, u);
@@ -283,45 +283,45 @@ class _DetailState extends State<_Detail> {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Overline(equipLabel[e.equipment]!),
+                Overline(equipmentLabel[e.equipment]!),
                 Text(e.name, style: GpText.title.copyWith(color: g.ink)),
               ]),
             ),
             GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
           ]),
           Center(child: FormPreview(e, size: 200)),
-          const SizedBox(height: s3),
+          const SizedBox(height: space3),
           if (e.cues.isNotEmpty) ...[
             const Overline('How to'),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             for (final (i, cue) in e.cues.take(3).indexed)
-              Padding(padding: const EdgeInsets.only(bottom: s2), child: Text('${i + 1}. $cue', style: body)),
+              Padding(padding: const EdgeInsets.only(bottom: space2), child: Text('${i + 1}. $cue', style: body)),
             if (e.mistake != null)
               Text.rich(TextSpan(style: body, children: [
                 const TextSpan(text: 'Common mistake: ', style: TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(text: e.mistake),
               ])),
             if (musclesOf(e.id) case final ms when ms.isNotEmpty) ...[
-              const SizedBox(height: s3),
+              const SizedBox(height: space3),
               Semantics(
                 label: 'Works: ${ms.join(', ')}',
                 excludeSemantics: true,
                 child: Row(children: [
                   FocusThumb(ms, size: 64),
-                  const SizedBox(width: s3),
+                  const SizedBox(width: space3),
                   Expanded(
-                    child: Wrap(spacing: s2, runSpacing: s2, children: [
+                    child: Wrap(spacing: space2, runSpacing: space2, children: [
                       for (final m in ms)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: s2, vertical: s1),
+                          padding: const EdgeInsets.symmetric(horizontal: space2, vertical: space1),
                           decoration: BoxDecoration(
                             border: Border.all(color: g.lineStrong, width: 1.5),
-                            borderRadius: BorderRadius.circular(rSm),
+                            borderRadius: BorderRadius.circular(radiusSm),
                           ),
                           child: Text(m, style: GpText.caption.copyWith(color: g.ink)),
                         ),
@@ -332,7 +332,7 @@ class _DetailState extends State<_Detail> {
             ],
           ],
           if (e.type != SetType.timeDistance) ...[
-            const SizedBox(height: s4),
+            const SizedBox(height: space4),
             if (!_editing)
               Semantics(
                 button: true,
@@ -340,11 +340,11 @@ class _DetailState extends State<_Detail> {
                 excludeSemantics: true,
                 child: InkWell(
                   onTap: () => setState(() => _editing = true),
-                  borderRadius: BorderRadius.circular(rMd),
+                  borderRadius: BorderRadius.circular(radiusMd),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: tapMin),
-                    padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                    padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
+                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
                     child: Row(children: [
                       Expanded(child: Text(settings, style: GpText.body.copyWith(color: g.ink))),
                       Icon(Icons.edit_outlined, color: g.inkMuted, size: 20),
@@ -354,16 +354,16 @@ class _DetailState extends State<_Detail> {
               )
             else ...[
               GpStepper(
-                value: fmtSec(e.restSec),
+                value: formatSeconds(e.restSec),
                 unit: 'rest',
                 semantic: 'rest',
                 onMinus: e.restSec > 15 ? () => st.setOverride(e.id, restSec: e.restSec - 15) : null,
                 onPlus: e.restSec < 600 ? () => st.setOverride(e.id, restSec: e.restSec + 15) : null,
               ),
               if (weighted) ...[
-                const SizedBox(height: s2),
+                const SizedBox(height: space2),
                 GpStepper(
-                  value: '+${fmtKg(inc)}',
+                  value: '+${formatKg(inc)}',
                   unit: '$u step',
                   semantic: 'weight step',
                   onMinus: k > 0 ? () => st.setOverride(e.id, increment: steps[k - 1]) : null,
@@ -371,9 +371,9 @@ class _DetailState extends State<_Detail> {
                 ),
               ],
               if (bar != null) ...[
-                const SizedBox(height: s2),
+                const SizedBox(height: space2),
                 GpStepper(
-                  value: fmtW(bar, u),
+                  value: formatWeight(bar, u),
                   unit: '$u bar',
                   semantic: 'bar weight',
                   onMinus: barDisp > barStep * 2 ? () => st.setOverride(e.id, barKg: fromDisplay(barDisp - barStep, u)) : null,
@@ -386,7 +386,7 @@ class _DetailState extends State<_Detail> {
               ),
             ],
           ],
-          const SizedBox(height: s6),
+          const SizedBox(height: space6),
           if (h.isEmpty) ...[
             Center(child: Text('Not done yet', style: GpText.titleSm.copyWith(color: g.ink))),
           ] else ...[
@@ -395,22 +395,22 @@ class _DetailState extends State<_Detail> {
               const Overline('Next target'),
               Text(
                 switch (e.type) {
-                  SetType.weightReps => '${wt(t.weight ?? 0, u)} × ${t.reps}',
+                  SetType.weightReps => '${formatWeightWithUnit(t.weight ?? 0, u)} × ${t.reps}',
                   SetType.repsOnly => '${t.reps} reps',
-                  _ => fmtSec(t.seconds ?? 0),
+                  _ => formatSeconds(t.seconds ?? 0),
                 },
                 style: GpText.numMd.copyWith(color: g.ink),
               ),
-              const SizedBox(height: s4),
+              const SizedBox(height: space4),
             ],
             const Overline('Best set'),
-            Text(fmtSet(e, _top(e, h.expand((x) => x.$2.logged)), u), style: GpText.numMd.copyWith(color: g.ink)),
-            const SizedBox(height: s4),
+            Text(formatSet(e, _top(e, h.expand((x) => x.$2.logged)), u), style: GpText.numMd.copyWith(color: g.ink)),
+            const SizedBox(height: space4),
             const Overline('Last sessions'),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             // Sheets are already surface, so the list sits on surface2.
             Container(
-              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rLg)),
+              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusLg)),
               child: Column(children: [
                 for (var i = 0; i < h.length && i < 5; i++) ...[
                   if (i > 0) Divider(height: 1, thickness: 1, color: g.line),

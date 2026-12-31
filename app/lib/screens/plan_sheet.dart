@@ -45,12 +45,12 @@ Future<void> showNameDialog(BuildContext context,
 
       return Dialog(
         backgroundColor: g.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
         child: Padding(
-          padding: const EdgeInsets.all(s6),
+          padding: const EdgeInsets.all(space6),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: GpText.title.copyWith(color: g.ink)),
-            const SizedBox(height: s4),
+            const SizedBox(height: space4),
             TextField(
               controller: ctl,
               autofocus: true,
@@ -60,10 +60,10 @@ Future<void> showNameDialog(BuildContext context,
               onSubmitted: (_) => submit(),
               decoration: InputDecoration(errorText: error, errorMaxLines: 3),
             ),
-            const SizedBox(height: s6),
+            const SizedBox(height: space6),
             Row(children: [
               Expanded(child: GpButton('Cancel', kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c))),
-              const SizedBox(width: s2),
+              const SizedBox(width: space2),
               Expanded(child: GpButton('Save', block: true, onPressed: ctl.text.trim().isEmpty ? null : submit)),
             ]),
           ]),
@@ -127,17 +127,17 @@ class _PlanSheetState extends State<_PlanSheet> {
       barrierColor: g.scrim,
       builder: (c) => Dialog(
         backgroundColor: g.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
         child: Padding(
-          padding: const EdgeInsets.all(s6),
+          padding: const EdgeInsets.all(space6),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Keep this change?', style: GpText.title.copyWith(color: g.ink)),
-            const SizedBox(height: s6),
+            const SizedBox(height: space6),
             Row(children: [
               Expanded(
                   child: GpButton('Discard',
                       kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false))),
-              const SizedBox(width: s2),
+              const SizedBox(width: space2),
               Expanded(child: GpButton('Keep', block: true, onPressed: () => Navigator.pop(c, true))),
             ]),
           ]),
@@ -183,7 +183,7 @@ class _PlanSheetState extends State<_PlanSheet> {
       },
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(s4, 0, s2, 0),
+          padding: const EdgeInsets.fromLTRB(space4, 0, space2, 0),
           child: Row(children: [
             Expanded(
               child: Row(children: [
@@ -195,9 +195,9 @@ class _PlanSheetState extends State<_PlanSheet> {
           ]),
         ),
         Expanded(
-          child: ListView(padding: const EdgeInsets.fromLTRB(s4, s2, s4, s4), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4), children: [
             const Overline('When'),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             _Segmented(
                 value: _when,
                 onChanged: (w) => setState(() {
@@ -205,7 +205,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                       // Switching to In order saves the aim the stepper shows.
                       if (w == When.inOrder && w != p.when) _aim ??= 3;
                     })),
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             ...switch (_when) {
               When.inOrder => [
                   GpStepper(
@@ -230,22 +230,22 @@ class _PlanSheetState extends State<_PlanSheet> {
                   ),
                 ],
             },
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             HintLine(icon: Icons.track_changes, target: true, text: Text(_hint())),
-            const SizedBox(height: s4),
+            const SizedBox(height: space4),
             const Overline('Routines'),
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             Container(
-              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
               child: Column(children: [
                 for (final (i, r) in routines.indexed) ...[
                   if (i > 0) Divider(height: 1, color: g.line),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(s4, s2, 0, s2),
+                    padding: const EdgeInsets.fromLTRB(space4, space2, 0, space2),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Wrap(spacing: s2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Wrap(spacing: space2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
                             if (r.id == p.nextRoutineId) const GpBadge('Next', inset: true),
                           ]),
@@ -274,8 +274,8 @@ class _PlanSheetState extends State<_PlanSheet> {
                 ],
               ]),
             ),
-            const SizedBox(height: s3),
-            Wrap(spacing: s2, runSpacing: s2, children: [
+            const SizedBox(height: space3),
+            Wrap(spacing: space2, runSpacing: space2, children: [
               GpButton('Edit plan', kind: BtnKind.secondary, onPressed: () => openPlanEditor(context, plan: p)),
               GpButton('Remove plan', kind: BtnKind.dangerGhost, onPressed: running ? null : () => _removePlan(context)),
             ]),
@@ -283,7 +283,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           ]),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(s4, s2, s4, s4),
+          padding: const EdgeInsets.fromLTRB(space4, space2, space4, space4),
           child: GpButton('Done', xl: true, onPressed: _canSave ? _done : null),
         ),
       ]),
@@ -340,12 +340,12 @@ class _Segmented extends StatelessWidget {
           selected: w == value,
           child: InkWell(
             onTap: () => onChanged(w),
-            borderRadius: BorderRadius.circular(rSm),
+            borderRadius: BorderRadius.circular(radiusSm),
             child: Container(
               constraints: const BoxConstraints(minHeight: tapMin),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: s1, vertical: s1),
-              decoration: BoxDecoration(color: w == value ? g.ink : null, borderRadius: BorderRadius.circular(rSm)),
+              padding: const EdgeInsets.symmetric(horizontal: space1, vertical: space1),
+              decoration: BoxDecoration(color: w == value ? g.ink : null, borderRadius: BorderRadius.circular(radiusSm)),
               child: Text(_labels[w]!,
                   textAlign: TextAlign.center, style: GpText.label.copyWith(color: w == value ? g.bg : g.ink)),
             ),
@@ -353,8 +353,8 @@ class _Segmented extends StatelessWidget {
         ),
     ];
     return Container(
-      padding: const EdgeInsets.all(s1),
-      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+      padding: const EdgeInsets.all(space1),
+      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
       // At large text the three options stack, as in the 200% artboard.
       child: big
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items)
@@ -375,8 +375,8 @@ class _DayChips extends StatelessWidget {
     final g = context.gp;
     final cols = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 3 : 4;
     return LayoutBuilder(builder: (context, c) {
-      final w = (c.maxWidth - s2 * (cols - 1)) / cols;
-      return Wrap(spacing: s2, runSpacing: s2, children: [
+      final w = (c.maxWidth - space2 * (cols - 1)) / cols;
+      return Wrap(spacing: space2, runSpacing: space2, children: [
         for (var k = 0; k < 7; k++)
           Builder(builder: (_) {
             final i = (first + k) % 7;
@@ -389,7 +389,7 @@ class _DayChips extends StatelessWidget {
                 child: Material(
                   color: on ? g.ink : Colors.transparent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(rSm),
+                    borderRadius: BorderRadius.circular(radiusSm),
                     side: BorderSide(color: on ? g.ink : g.lineStrong, width: 2),
                   ),
                   child: InkWell(
@@ -398,7 +398,7 @@ class _DayChips extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: tapGym),
                       child: Center(
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (on) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: s1)],
+                          if (on) ...[Icon(Icons.check, size: 18, color: g.bg), const SizedBox(width: space1)],
                           Flexible(
                               child: Text(weekdayShort[i], style: GpText.label.copyWith(color: on ? g.bg : g.ink))),
                         ]),

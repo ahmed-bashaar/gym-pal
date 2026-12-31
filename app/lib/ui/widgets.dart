@@ -74,9 +74,9 @@ class _GpButtonState extends State<GpButton> {
       mainAxisSize: widget.block || widget.xl ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: ghost && !widget.block ? MainAxisAlignment.start : MainAxisAlignment.center,
       children: [
-        if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 22), const SizedBox(width: s2)],
+        if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 22), const SizedBox(width: space2)],
         Flexible(child: Text(text, semanticsLabel: widget.semantic, style: style, textAlign: TextAlign.center)),
-        if (widget.trailing != null) ...[const SizedBox(width: s2), widget.trailing!],
+        if (widget.trailing != null) ...[const SizedBox(width: space2), widget.trailing!],
       ],
     );
     return Semantics(
@@ -87,15 +87,15 @@ class _GpButtonState extends State<GpButton> {
         child: Material(
           color: bg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(rMd),
+            borderRadius: BorderRadius.circular(radiusMd),
             side: border == null ? BorderSide.none : BorderSide(color: border, width: 2),
           ),
           child: InkWell(
             onTap: enabled ? _tap : null,
-            borderRadius: BorderRadius.circular(rMd),
+            borderRadius: BorderRadius.circular(radiusMd),
             highlightColor: g.ink.withValues(alpha: .08),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: ghost ? s2 : s4, vertical: s2),
+              padding: EdgeInsets.symmetric(horizontal: ghost ? space2 : space4, vertical: space2),
               child: Center(widthFactor: widget.block || widget.xl ? null : 1, child: child),
             ),
           ),
@@ -141,7 +141,7 @@ class GpCard extends StatelessWidget {
   final Widget child;
   final bool outline;
   final EdgeInsets padding;
-  const GpCard({super.key, required this.child, this.outline = false, this.padding = const EdgeInsets.all(s4)});
+  const GpCard({super.key, required this.child, this.outline = false, this.padding = const EdgeInsets.all(space4)});
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +151,7 @@ class GpCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: outline ? Colors.transparent : g.surface,
-        borderRadius: BorderRadius.circular(rLg),
+        borderRadius: BorderRadius.circular(radiusLg),
         border: outline ? Border.all(color: g.lineStrong, width: 1.5) : null,
       ),
       child: child,
@@ -180,7 +180,7 @@ class GpBadge extends StatelessWidget {
         : g.surface2;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(rSm)),
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(radiusSm)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 2)],
         Flexible(child: Text(text.toUpperCase(), style: GpText.overline.copyWith(color: fg, fontSize: 13))),
@@ -208,7 +208,7 @@ class GpStepper extends StatelessWidget {
         );
     return Container(
       constraints: const BoxConstraints(minHeight: tapXl),
-      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
       child: Row(children: [
         side(Icons.remove, 'Less $semantic', onMinus),
         Expanded(
@@ -218,7 +218,7 @@ class GpStepper extends StatelessWidget {
             child: InkWell(
               onTap: onTapValue,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: s2),
+                padding: const EdgeInsets.symmetric(vertical: space2),
                 child: Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.end,
@@ -228,7 +228,7 @@ class GpStepper extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(value, maxLines: 1, softWrap: false, style: GpText.numLg.copyWith(color: g.ink)),
                     ),
-                    const SizedBox(width: s1),
+                    const SizedBox(width: space1),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(unit, style: GpText.body.copyWith(color: g.inkMuted)),
@@ -259,11 +259,11 @@ class HintLine extends StatelessWidget {
     final g = context.gp;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: target ? s3 : 0, vertical: target ? s2 : s1),
-      decoration: target ? BoxDecoration(color: g.accentSoft, borderRadius: BorderRadius.circular(rSm)) : null,
+      padding: EdgeInsets.symmetric(horizontal: target ? space3 : 0, vertical: target ? space2 : space1),
+      decoration: target ? BoxDecoration(color: g.accentSoft, borderRadius: BorderRadius.circular(radiusSm)) : null,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 18, color: g.ink, semanticLabel: iconLabel)),
-        const SizedBox(width: s2),
+        const SizedBox(width: space2),
         Expanded(child: DefaultTextStyle.merge(style: GpText.body.copyWith(color: g.ink), child: text)),
       ]),
     );
@@ -286,16 +286,16 @@ Future<bool> showGpConfirm(BuildContext context,
     barrierColor: g.scrim,
     builder: (c) => Dialog(
       backgroundColor: g.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rLg)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
       child: Padding(
-        padding: const EdgeInsets.all(s6),
+        padding: const EdgeInsets.all(space6),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: GpText.title.copyWith(color: g.ink)),
-          if (text != null) ...[const SizedBox(height: s3), Text(text, style: GpText.body.copyWith(color: g.ink))],
-          const SizedBox(height: s6),
+          if (text != null) ...[const SizedBox(height: space3), Text(text, style: GpText.body.copyWith(color: g.ink))],
+          const SizedBox(height: space6),
           Row(children: [
             Expanded(child: GpButton(cancel, kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(c, false))),
-            const SizedBox(width: s2),
+            const SizedBox(width: space2),
             Expanded(
                 child: GpButton(action,
                     kind: danger ? BtnKind.danger : BtnKind.primary, block: true, onPressed: () => Navigator.pop(c, true))),
@@ -354,7 +354,7 @@ class GpSteps extends StatelessWidget {
               decoration: BoxDecoration(color: i <= step ? g.ink : g.lineStrong, borderRadius: BorderRadius.circular(2)),
             ),
           ),
-          const SizedBox(width: s2),
+          const SizedBox(width: space2),
         ],
       ]),
     );
@@ -375,7 +375,7 @@ class GpOption extends StatelessWidget {
     final g = context.gp;
     final fg = selected ? g.bg : g.ink;
     return Padding(
-      padding: const EdgeInsets.only(bottom: s3),
+      padding: const EdgeInsets.only(bottom: space3),
       child: Semantics(
         button: !check,
         selected: check ? null : selected,
@@ -383,20 +383,20 @@ class GpOption extends StatelessWidget {
         child: Material(
           color: selected ? g.ink : Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(rMd),
+            borderRadius: BorderRadius.circular(radiusMd),
             side: BorderSide(color: selected ? g.ink : g.lineStrong, width: 2),
           ),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(rMd),
+            borderRadius: BorderRadius.circular(radiusMd),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: tapGym, minWidth: double.infinity),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s3),
+                padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space3),
                 child: Row(children: [
                   if (check) ...[
                     Icon(selected ? Icons.check_box : Icons.check_box_outline_blank, color: fg),
-                    const SizedBox(width: s3),
+                    const SizedBox(width: space3),
                   ],
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

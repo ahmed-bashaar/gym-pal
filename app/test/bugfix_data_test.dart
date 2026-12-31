@@ -152,7 +152,7 @@ void main() {
     await t.pumpWidget(_app(st, (c) => showExerciseDetail(c, id)));
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    expect(find.text('${wt(want.weight!, 'kg')} × ${want.reps}'), findsOneWidget);
+    expect(find.text('${formatWeightWithUnit(want.weight!, 'kg')} × ${want.reps}'), findsOneWidget);
   });
 
   testWidgets('L2: a primary button that appears as a sheet closes ignores taps for 1 s', (t) async {

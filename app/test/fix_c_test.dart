@@ -37,8 +37,8 @@ class FileSystemLikeException implements Exception {
 void main() {
   test('reps only: optional added weight shows in the set and the Finish line', () {
     final pullUp = library.firstWhere((e) => e.id == 'pull-up');
-    expect(fmtSet(pullUp, LoggedSet(reps: 12), 'kg'), '12 reps');
-    expect(fmtSet(pullUp, LoggedSet(reps: 12, weight: 10), 'kg'), '12 reps + 10 kg');
+    expect(formatSet(pullUp, LoggedSet(reps: 12), 'kg'), '12 reps');
+    expect(formatSet(pullUp, LoggedSet(reps: 12, weight: 10), 'kg'), '12 reps + 10 kg');
     expect(finishSetsLine(pullUp, [LoggedSet(reps: 8, weight: 10), LoggedSet(reps: 7, weight: 10)]), '2 × 7 + 10 kg');
   });
 
@@ -116,9 +116,9 @@ void main() {
   });
 
   test('stepper snaps to the increment grid in the display unit', () {
-    expect(toDisplay(stepW(20, 1, 5 * kgPerLb, 'lb'), 'lb'), 45); // 44.09 lb → 45, not 49.09
-    expect(toDisplay(stepW(20, -1, 5 * kgPerLb, 'lb'), 'lb'), 40);
-    expect(stepW(21, 1, 2.5, 'kg'), 22.5);
+    expect(toDisplay(stepWeight(20, 1, 5 * kgPerLb, 'lb'), 'lb'), 45); // 44.09 lb → 45, not 49.09
+    expect(toDisplay(stepWeight(20, -1, 5 * kgPerLb, 'lb'), 'lb'), 40);
+    expect(stepWeight(21, 1, 2.5, 'kg'), 22.5);
   });
 
   test('reminders: capped below the Android alarm limit, ids below the fixed ones', () {

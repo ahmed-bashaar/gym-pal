@@ -113,7 +113,7 @@ void _syncOngoing(AppState st, Workout w) {
   final String? next;
   if (!_done(e)) {
     final d = identical(s.draftFor, e) && s.draft != null ? s.draft! : nextDraft(st, e);
-    next = fmtSet(st.exercise(e.exerciseId), d, st.units);
+    next = formatSet(st.exercise(e.exerciseId), d, st.units);
   } else {
     final j = _nextOpen(w, i);
     next = j == null ? null : st.exercise(w.exercises[j].exerciseId).name;
@@ -191,7 +191,7 @@ int? _nextOpen(Workout w, int i) {
   return null;
 }
 
-String _clock(Duration d) => fmtSec(d.inSeconds.clamp(0, 1 << 31));
+String _clock(Duration d) => formatSeconds(d.inSeconds.clamp(0, 1 << 31));
 
 /// The one confirm for throwing away the workout in progress (Train and Workout).
 Future<bool> confirmDeleteWorkout(BuildContext context) =>
@@ -293,7 +293,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// whether it was really held is unknown, so ask before logging the target.
   Future<void> _askHold(AppState st, Workout w, WorkoutExercise e, int target) async {
     _holdStart = null;
-    final ok = await showGpConfirm(context, title: 'Log the hold? ${fmtSec(target)}', text: 'The hold ended while Gym Pal was away.', action: 'Log', cancel: 'Discard');
+    final ok = await showGpConfirm(context, title: 'Log the hold? ${formatSeconds(target)}', text: 'The hold ended while Gym Pal was away.', action: 'Log', cancel: 'Discard');
     if (ok && mounted && st.active == w && w.exercises.contains(e)) _log(st, w, e, st.exercise(e.exerciseId), seconds: target);
   }
 
@@ -345,7 +345,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final n = e.logged.length;
     showGpSnack(
       context,
-      s.pr ? 'New best · ${fmtSet(ex, s, st.units)}' : 'Set $n logged',
+      s.pr ? 'New best · ${formatSet(ex, s, st.units)}' : 'Set $n logged',
       action: 'Undo',
       onAction: () {
         // The snackbar can outlive the workout (discarded from Train) or the set (Delete set).
@@ -440,7 +440,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(s1, s2, s1, s2),
+              padding: const EdgeInsets.fromLTRB(space1, space2, space1, space2),
               child: Builder(
                 builder: (context) {
                   final title = Column(
@@ -467,7 +467,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       children: [
                         Row(children: [minimize, const Spacer(), ...actions]),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: s3),
+                          padding: const EdgeInsets.symmetric(horizontal: space3),
                           child: title,
                         ),
                       ],
@@ -485,7 +485,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+                padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
                 children: [
                   if (w.loggedSets == 0) ...[
                     GpButton(
@@ -500,12 +500,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         Navigator.pop(context);
                       },
                     ),
-                    const SizedBox(height: s2),
+                    const SizedBox(height: space2),
                   ],
                   _card(st, w, i, e, ex, draft),
-                  const SizedBox(height: s4),
+                  const SizedBox(height: space4),
                   for (var k = 0; k < w.exercises.length; k++)
-                    if (k != i) ...[_collapsed(st, w.exercises[k], () => _jump(k)), const SizedBox(height: s2)],
+                    if (k != i) ...[_collapsed(st, w.exercises[k], () => _jump(k)), const SizedBox(height: space2)],
                   GpButton(
                     'Add exercise',
                     kind: BtnKind.ghost,
@@ -527,7 +527,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(s4, s3, s4, s4),
+            padding: const EdgeInsets.fromLTRB(space4, space3, space4, space4),
             // At large text the rest band scrolls inside a capped panel so the set card keeps room.
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .45),
@@ -536,7 +536,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 children: [
                   if (_restBand(st, w, ses) case final band?) ...[
                     Flexible(child: SingleChildScrollView(child: band)),
-                    const SizedBox(height: s3),
+                    const SizedBox(height: space3),
                   ],
                   GpButton(label, xl: true, icon: icon, onPressed: action),
                 ],
@@ -555,7 +555,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final e = w.exercises[i];
     final ex = st.exercise(e.exerciseId);
     if (!_done(e)) {
-      return '${resting ? 'Next: ' : ''}${fmtSet(ex, _draft, st.units)}';
+      return '${resting ? 'Next: ' : ''}${formatSet(ex, _draft, st.units)}';
     }
     final next = _nextOpen(w, i);
     return next == null ? 'Last one done' : 'Next: ${st.exercise(w.exercises[next].exerciseId).name}';
@@ -570,8 +570,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       if (left.inSeconds < -30) return null; // the Go band fades out after 30 s
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(s3),
-        decoration: BoxDecoration(color: g.accent, borderRadius: BorderRadius.circular(rMd)),
+        padding: const EdgeInsets.all(space3),
+        decoration: BoxDecoration(color: g.accent, borderRadius: BorderRadius.circular(radiusMd)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -585,9 +585,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       message: tip,
       child: Material(
         color: g.surface,
-        borderRadius: BorderRadius.circular(rMd),
+        borderRadius: BorderRadius.circular(radiusMd),
         child: InkWell(
-          borderRadius: BorderRadius.circular(rMd),
+          borderRadius: BorderRadius.circular(radiusMd),
           onTap: () => setState(f),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: tapGym, minHeight: tapGym),
@@ -600,16 +600,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(s3, s3, s3, 0),
-      decoration: BoxDecoration(color: g.restSoft, borderRadius: BorderRadius.circular(rMd)),
+      padding: const EdgeInsets.fromLTRB(space3, space3, space3, 0),
+      decoration: BoxDecoration(color: g.restSoft, borderRadius: BorderRadius.circular(radiusMd)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: s2,
-            runSpacing: s2,
+            spacing: space2,
+            runSpacing: space2,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -628,19 +628,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   btn('−15', 'Rest 15 seconds less', () => _setRest(st, w, ses, end.subtract(const Duration(seconds: 15)))),
-                  const SizedBox(width: s2),
+                  const SizedBox(width: space2),
                   btn(
                     '+15',
                     'Rest 15 seconds more',
                     () => _setRest(st, w, ses, end.add(const Duration(seconds: 15)), total: ses.restTotal + 15),
                   ),
-                  const SizedBox(width: s2),
+                  const SizedBox(width: space2),
                   btn('', 'Skip rest', () => _setRest(st, w, ses, null), icon: Icons.skip_next),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: s2),
+          const SizedBox(height: space2),
           LinearProgressIndicator(
             value: ses.restTotal == 0 ? 0 : (left.inMilliseconds / (ses.restTotal * 1000)).clamp(0.0, 1.0),
             color: g.rest,
@@ -658,14 +658,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final complete = !e.skipped && e.logged.length >= e.planned;
     return Material(
       color: g.surface,
-      borderRadius: BorderRadius.circular(rMd),
+      borderRadius: BorderRadius.circular(radiusMd),
       child: InkWell(
-        borderRadius: BorderRadius.circular(rMd),
+        borderRadius: BorderRadius.circular(radiusMd),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+            padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
             child: Row(
               children: [
                 Expanded(
@@ -675,7 +675,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   e.skipped ? 'Skipped' : '${e.logged.length}/${e.planned}',
                   style: GpText.numMd.copyWith(color: complete ? g.done : g.inkMuted, fontSize: 18),
                 ),
-                if (complete) ...[const SizedBox(width: s2), Icon(Icons.check, color: g.done, semanticLabel: 'Done')],
+                if (complete) ...[const SizedBox(width: space2), Icon(Icons.check, color: g.done, semanticLabel: 'Done')],
               ],
             ),
           ),
@@ -753,7 +753,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     const TextSpan(text: 'Just the bar')
                   else ...[
                     TextSpan(
-                      text: plates.map(fmtKg).join(' + '),
+                      text: plates.map(formatKg).join(' + '),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const TextSpan(text: ' per side'),
@@ -769,7 +769,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         hints.add(
           HintLine(
             icon: Icons.whatshot_outlined,
-            text: Text('Warm-up: bar × 10 · ${wt(warmUpKg(values.weight!, u), u)} × 5'),
+            text: Text('Warm-up: bar × 10 · ${formatWeightWithUnit(warmUpKg(values.weight!, u), u)} × 5'),
           ),
         );
       }
@@ -778,11 +778,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final controls = <Widget>[];
     final minKg = ex.equipment == Equipment.barbell ? (bar ?? 0) : 0.0;
     Widget weightStepper() => GpStepper(
-      value: fmtW(values.weight ?? 0, u),
+      value: formatWeight(values.weight ?? 0, u),
       unit: ex.equipment == Equipment.dumbbell ? '$u per hand' : u,
       semantic: 'weight',
-      onMinus: () => change((s) => s.weight = stepW(s.weight ?? 0, -1, ex.increment, u, minKg: minKg)),
-      onPlus: () => change((s) => s.weight = stepW(s.weight ?? 0, 1, ex.increment, u)),
+      onMinus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, -1, ex.increment, u, minKg: minKg)),
+      onPlus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, 1, ex.increment, u)),
       onTapValue: () async {
         final v = await showKeypad(context, 'Weight', toDisplay(values.weight ?? 0, u), u, decimal: true);
         if (v != null) change((s) => s.weight = fromDisplay(v, u).clamp(minKg, 999.0));
@@ -801,18 +801,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
     switch (ex.type) {
       case SetType.weightReps:
-        controls.addAll([weightStepper(), const SizedBox(height: s2), repsStepper()]);
+        controls.addAll([weightStepper(), const SizedBox(height: space2), repsStepper()]);
       case SetType.repsOnly:
         controls.addAll([
           repsStepper(),
-          const SizedBox(height: s2),
+          const SizedBox(height: space2),
           // Optional added weight (vest, belt); 0 = bodyweight only.
           GpStepper(
-            value: fmtW(values.weight ?? 0, u),
+            value: formatWeight(values.weight ?? 0, u),
             unit: '+ $u (optional)',
             semantic: 'added weight',
-            onMinus: () => change((s) => s.weight = stepW(s.weight ?? 0, -1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
-            onPlus: () => change((s) => s.weight = stepW(s.weight ?? 0, 1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onMinus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, -1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onPlus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, 1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
             onTapValue: () async {
               final v = await showKeypad(context, 'Added weight', toDisplay(values.weight ?? 0, u), u, decimal: true);
               if (v != null) change((s) => s.weight = fromDisplay(v, u).clamp(0.0, 999.0));
@@ -825,7 +825,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         } else {
           controls.add(
             GpStepper(
-              value: fmtSec(values.seconds ?? 0),
+              value: formatSeconds(values.seconds ?? 0),
               unit: 'hold',
               semantic: 'hold time',
               onMinus: () => change((s) => s.seconds = ((s.seconds ?? 0) - ex.increment.round()).clamp(5, 3600)),
@@ -840,7 +840,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       case SetType.timeDistance:
         controls.addAll([
           GpStepper(
-            value: fmtSec(values.seconds ?? 0),
+            value: formatSeconds(values.seconds ?? 0),
             unit: 'time',
             semantic: 'time',
             onMinus: () => change((s) => s.seconds = ((s.seconds ?? 0) - 60).clamp(60, 24 * 3600)),
@@ -851,9 +851,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (v != null) change((s) => s.seconds = (v * 60).round().clamp(1, 24 * 3600));
             },
           ),
-          const SizedBox(height: s2),
+          const SizedBox(height: space2),
           GpStepper(
-            value: fmtKg(values.distanceKm ?? 0),
+            value: formatKg(values.distanceKm ?? 0),
             unit: 'km (optional)',
             semantic: 'distance',
             onMinus: () => change((s) => s.distanceKm = ((s.distanceKm ?? 0) - .5).clamp(0.0, 999.0)),
@@ -886,7 +886,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 }),
         ),
       );
-      rows.add(const SizedBox(height: s2));
+      rows.add(const SizedBox(height: space2));
     }
 
     return GpCard(
@@ -905,7 +905,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       button: true,
                       child: InkWell(
                         onTap: () => showExerciseDetail(context, ex.id),
-                        borderRadius: BorderRadius.circular(rSm),
+                        borderRadius: BorderRadius.circular(radiusSm),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: tapMin),
                           child: Align(
@@ -929,13 +929,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               FormPreview(ex, size: 72, paused: _isResting(w), onTap: () => showExerciseDetail(context, ex.id)),
             ],
           ),
-          const SizedBox(height: s3),
-          for (final h in hints) ...[h, const SizedBox(height: s2)],
+          const SizedBox(height: space3),
+          for (final h in hints) ...[h, const SizedBox(height: space2)],
           ...controls,
           if (editing != null) ...[
-            const SizedBox(height: s2),
+            const SizedBox(height: space2),
             Wrap(
-              spacing: s2,
+              spacing: space2,
               children: [
                 GpButton(
                   'Delete set',
@@ -950,7 +950,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ],
             ),
           ],
-          const SizedBox(height: s3),
+          const SizedBox(height: space3),
           ...rows,
           // On a skipped exercise it brings the exercise back instead.
           GpButton('Add set', kind: BtnKind.ghost, icon: Icons.add, onPressed: () => e.skipped ? _unskip(st, e) : st.addSet(e)),
@@ -974,16 +974,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return Material(
       color: logged ? g.doneSoft : Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(rSm),
+        borderRadius: BorderRadius.circular(radiusSm),
         side: current || editing ? BorderSide(color: g.ink, width: 2) : BorderSide.none,
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(rSm),
+        borderRadius: BorderRadius.circular(radiusSm),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
+            padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
             child: Row(
               children: [
                 Container(
@@ -991,16 +991,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: logged
                       ? null
-                      : BoxDecoration(color: current ? g.accent : g.surface2, borderRadius: BorderRadius.circular(rSm)),
+                      : BoxDecoration(color: current ? g.accent : g.surface2, borderRadius: BorderRadius.circular(radiusSm)),
                   child: Text(
                     '$n',
                     textAlign: TextAlign.center,
                     style: GpText.numMd.copyWith(color: current ? g.onAccent : fg, fontSize: 18),
                   ),
                 ),
-                const SizedBox(width: s3),
-                Expanded(child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg))),
-                if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
+                const SizedBox(width: space3),
+                Expanded(child: Text(formatSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg))),
+                if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: space2)],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,
                   color: logged ? g.done : g.lineStrong,
@@ -1021,7 +1021,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final left = ready ? 3 - ms ~/ 1000 : target - (ms - 3000) ~/ 1000;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: s4),
+        padding: const EdgeInsets.symmetric(vertical: space4),
         child: SizedBox.square(
           dimension: 220,
           child: Stack(
@@ -1039,7 +1039,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   FittedBox(
-                    child: Text(ready ? '$left' : fmtSec(left), style: GpText.numXl.copyWith(color: g.ink)),
+                    child: Text(ready ? '$left' : formatSeconds(left), style: GpText.numXl.copyWith(color: g.ink)),
                   ),
                   Overline(ready ? 'Get ready' : 'Set ${e.logged.length + 1} of ${e.planned}'),
                 ],
@@ -1120,12 +1120,12 @@ class _KeypadState extends State<_Keypad> {
     final g = context.gp;
     Widget key(String k) => Expanded(
       child: Padding(
-        padding: const EdgeInsets.all(s1),
+        padding: const EdgeInsets.all(space1),
         child: Material(
           color: g.surface2,
-          borderRadius: BorderRadius.circular(rMd),
+          borderRadius: BorderRadius.circular(radiusMd),
           child: InkWell(
-            borderRadius: BorderRadius.circular(rMd),
+            borderRadius: BorderRadius.circular(radiusMd),
             onTap: k == '.' && !widget.decimal ? null : () => _key(k),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: tapXl),
@@ -1141,25 +1141,25 @@ class _KeypadState extends State<_Keypad> {
     );
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(s3, 0, s3, s4),
+        padding: const EdgeInsets.fromLTRB(space3, 0, space3, space4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: s1),
+              padding: const EdgeInsets.symmetric(horizontal: space1),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: Text(widget.title, style: GpText.title.copyWith(color: g.ink)),
                   ),
-                  Text(_buf.isEmpty ? fmtKg(widget.initial) : _buf, style: GpText.numLg.copyWith(color: _buf.isEmpty ? g.inkMuted : g.ink)),
-                  const SizedBox(width: s1),
+                  Text(_buf.isEmpty ? formatKg(widget.initial) : _buf, style: GpText.numLg.copyWith(color: _buf.isEmpty ? g.inkMuted : g.ink)),
+                  const SizedBox(width: space1),
                   Text(widget.unit, style: GpText.body.copyWith(color: g.inkMuted)),
                 ],
               ),
             ),
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             for (final r in const [
               ['1', '2', '3'],
               ['4', '5', '6'],
@@ -1167,7 +1167,7 @@ class _KeypadState extends State<_Keypad> {
               ['.', '0', '⌫'],
             ])
               Row(children: [for (final k in r) key(k)]),
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             GpButton('Done', xl: true, onPressed: () => Navigator.pop(context, double.tryParse(_buf) ?? widget.initial)),
           ],
         ),
@@ -1219,11 +1219,11 @@ class _ResumeBarState extends State<ResumeBar> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+            padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
             child: Row(
               children: [
                 Icon(Icons.fitness_center, color: g.ink),
-                const SizedBox(width: s3),
+                const SizedBox(width: space3),
                 Expanded(
                   child: Text(parts.join(' · '), style: GpText.bodyStrong.copyWith(color: g.ink)),
                 ),

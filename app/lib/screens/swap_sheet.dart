@@ -6,7 +6,7 @@ import '../data/store.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercises.dart' show equipLabel;
+import 'exercises.dart' show equipmentLabel;
 
 /// What the Swap sheet chose: skip it today, or use [exerciseId].
 typedef SwapChoice = ({bool skip, String? exerciseId, bool always});
@@ -93,7 +93,7 @@ class _SwapSheetState extends State<_SwapSheet> {
     final alts = canSwap ? swapAlternatives(st, w, ex) : const <Exercise>[];
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -113,14 +113,14 @@ class _SwapSheetState extends State<_SwapSheet> {
               ],
             ),
             if (alts.isEmpty) ...[
-              const SizedBox(height: s2),
+              const SizedBox(height: space2),
               Text(
                 canSwap ? 'Nothing else fits this equipment.' : 'Already logged, so it stays today.',
                 style: GpText.body.copyWith(color: g.ink),
               ),
             ],
             if (canSwap) ...[
-              const SizedBox(height: s2),
+              const SizedBox(height: space2),
               // Changes the equipment for this workout only.
               PopupMenuButton<Kit>(
                 tooltip: 'Equipment for this workout',
@@ -137,11 +137,11 @@ class _SwapSheetState extends State<_SwapSheet> {
               ),
             ],
             if (alts.isNotEmpty) ...[
-              const SizedBox(height: s2),
+              const SizedBox(height: space2),
               // Set before tapping Use: it decides what Use does.
               Wrap(
-                spacing: s2,
-                runSpacing: s2,
+                spacing: space2,
+                runSpacing: space2,
                 children: [
                   ChoiceChip(
                     label: const Text('Just today'),
@@ -159,14 +159,14 @@ class _SwapSheetState extends State<_SwapSheet> {
                     ),
                 ],
               ),
-              const SizedBox(height: s3),
+              const SizedBox(height: space3),
               Container(
-                decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
+                decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
                 child: Column(
                   children: [
                     for (final a in alts)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+                        padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
                         child: Row(
                           children: [
                             Expanded(
@@ -174,7 +174,7 @@ class _SwapSheetState extends State<_SwapSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(a.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                  Text(equipLabel[a.equipment]!, style: GpText.caption.copyWith(color: g.ink)),
+                                  Text(equipmentLabel[a.equipment]!, style: GpText.caption.copyWith(color: g.ink)),
                                 ],
                               ),
                             ),
@@ -191,7 +191,7 @@ class _SwapSheetState extends State<_SwapSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: s3),
+            const SizedBox(height: space3),
             GpButton(
               'Skip today',
               kind: BtnKind.ghost,

@@ -8,7 +8,7 @@ import '../logic/units.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show fmtSet;
+import 'exercise_picker.dart' show formatSet;
 import 'exercises.dart' show showExerciseDetail;
 import 'finish.dart' show saveAsRoutineFlow;
 import 'settings.dart';
@@ -56,7 +56,7 @@ class HistoryScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(s4, s2, s2, 0),
+            padding: const EdgeInsets.fromLTRB(space4, space2, space2, 0),
             child: Row(
               children: [
                 Expanded(
@@ -70,11 +70,11 @@ class HistoryScreen extends StatelessWidget {
             child: ws.isEmpty
                 ? const _Empty()
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(s4, 0, s4, s6),
+                    padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
                     children: [
                       for (final MapEntry(key: start, value: list) in weeks.entries) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(0, s3, 0, s2),
+                          padding: const EdgeInsets.fromLTRB(0, space3, 0, space2),
                           child: Overline(
                             '${historyWeek(start, thisWeek)} · ${list.length} ${list.length == 1 ? 'workout' : 'workouts'}',
                           ),
@@ -116,7 +116,7 @@ class _Row extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: tapGym),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(s4, s2, s2, s2),
+          padding: const EdgeInsets.fromLTRB(space4, space2, space2, space2),
           child: Row(
             children: [
               Expanded(
@@ -148,7 +148,7 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.gp;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(s6, s12, s6, s6),
+      padding: const EdgeInsets.fromLTRB(space6, space12, space6, space6),
       child: Column(
         children: [
           Container(
@@ -157,13 +157,13 @@ class _Empty extends StatelessWidget {
             decoration: BoxDecoration(color: g.surface2, shape: BoxShape.circle),
             child: Icon(Icons.fitness_center, color: g.inkMuted),
           ),
-          const SizedBox(height: s4),
+          const SizedBox(height: space4),
           Text(
             'No workouts yet',
             style: GpText.title.copyWith(color: g.ink),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: s4),
+          const SizedBox(height: space4),
           GpButton(
             'Go to Train',
             block: true,
@@ -225,11 +225,11 @@ class _SessionScreenState extends State<SessionScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(s1, s2, s1, 0),
+              padding: const EdgeInsets.fromLTRB(space1, space2, space1, 0),
               child: Row(
                 children: [
                   GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
-                  const SizedBox(width: s2),
+                  const SizedBox(width: space2),
                   Expanded(
                     child: Text(w.routineNameSnapshot.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
                   ),
@@ -250,12 +250,12 @@ class _SessionScreenState extends State<SessionScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(s4, s1, s4, s4),
+                padding: const EdgeInsets.fromLTRB(space4, space1, space4, space4),
                 children: [
                   Text(meta, style: GpText.body.copyWith(color: g.inkMuted)),
                   for (final e in w.exercises)
                     if (e.logged.isNotEmpty) ...[
-                      const SizedBox(height: s4),
+                      const SizedBox(height: space4),
                       GpCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,7 +265,7 @@ class _SessionScreenState extends State<SessionScreen> {
                               button: true,
                               child: InkWell(
                                 onTap: () => showExerciseDetail(context, e.exerciseId),
-                                borderRadius: BorderRadius.circular(rSm),
+                                borderRadius: BorderRadius.circular(radiusSm),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(minHeight: tapMin),
                                   child: Align(
@@ -276,7 +276,7 @@ class _SessionScreenState extends State<SessionScreen> {
                               ),
                             ),
                             for (final (i, s) in e.logged.indexed) ...[
-                              const SizedBox(height: s2),
+                              const SizedBox(height: space2),
                               _SetRow(
                                 ex: st.exercise(e.exerciseId),
                                 s: s,
@@ -285,7 +285,7 @@ class _SessionScreenState extends State<SessionScreen> {
                                 onTap: () => setState(() => _editing = _editing == s ? null : s),
                               ),
                               if (_editing == s) ...[
-                                const SizedBox(height: s2),
+                                const SizedBox(height: space2),
                                 _SetEditor(
                                   w: w,
                                   e: e,
@@ -304,7 +304,7 @@ class _SessionScreenState extends State<SessionScreen> {
             ),
             if (st.active == null)
               Padding(
-                padding: const EdgeInsets.all(s4),
+                padding: const EdgeInsets.all(space4),
                 child: GpButton('Repeat this workout', xl: true, onPressed: () => _repeat(st)),
               ),
           ],
@@ -328,21 +328,21 @@ class _SetRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: editing,
-      label: 'Set $n, ${fmtSet(ex, s, AppScope.of(context).units)}${s.pr ? ', new best' : ''}. Edit',
+      label: 'Set $n, ${formatSet(ex, s, AppScope.of(context).units)}${s.pr ? ', new best' : ''}. Edit',
       excludeSemantics: true,
       child: Material(
         color: g.doneSoft,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(rSm),
+          borderRadius: BorderRadius.circular(radiusSm),
           side: editing ? BorderSide(color: g.ink, width: 2) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(rSm),
+          borderRadius: BorderRadius.circular(radiusSm),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: tapGym),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
+              padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
               child: Row(
                 children: [
                   // minWidth, not width: at 200% text "10" must not split in two.
@@ -351,11 +351,11 @@ class _SetRow extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Text('$n', textAlign: TextAlign.center, style: GpText.numMd.copyWith(color: g.ink, fontSize: 18)),
                   ),
-                  const SizedBox(width: s3),
+                  const SizedBox(width: space3),
                   Expanded(
-                    child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: g.ink)),
+                    child: Text(formatSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: g.ink)),
                   ),
-                  if (s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
+                  if (s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: space2)],
                   Icon(Icons.check, color: g.done),
                 ],
               ),
@@ -390,7 +390,7 @@ class _SetEditor extends StatelessWidget {
     final ex = st.exercise(e.exerciseId);
     void edit({double? weight, int? reps, int? seconds}) =>
         st.editSet(e, s, weight: weight, reps: reps, seconds: seconds, inWorkout: w);
-    final wt = s.weight ?? 0, reps = s.reps ?? 0, secs = s.seconds ?? 0;
+    final weightKg = s.weight ?? 0, reps = s.reps ?? 0, secs = s.seconds ?? 0;
     final secStep = ex.type == SetType.hold ? ex.increment.round() : 30;
     final u = st.units;
     // Same rules as the workout: never below the bar; reps-only adds weight in plain steps.
@@ -412,24 +412,24 @@ class _SetEditor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly) ...[
-          if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: s2)],
+          if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: space2)],
           GpStepper(
-            value: fmtW(wt, u),
+            value: formatWeight(weightKg, u),
             unit: ex.type == SetType.repsOnly ? '+ $u (optional)' : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
             semantic: 'weight',
-            onMinus: wt > minKg ? () => edit(weight: stepW(wt, -1, inc, u, minKg: minKg)) : null,
-            onPlus: () => edit(weight: stepW(wt, 1, inc, u)),
+            onMinus: weightKg > minKg ? () => edit(weight: stepWeight(weightKg, -1, inc, u, minKg: minKg)) : null,
+            onPlus: () => edit(weight: stepWeight(weightKg, 1, inc, u)),
             onTapValue: () async {
-              final v = await showKeypad(context, 'Weight', toDisplay(wt, u), u, decimal: true);
+              final v = await showKeypad(context, 'Weight', toDisplay(weightKg, u), u, decimal: true);
               if (v != null) edit(weight: fromDisplay(v, u).clamp(minKg, 999.0));
             },
           ),
-          const SizedBox(height: s2),
+          const SizedBox(height: space2),
         ],
         if (ex.type == SetType.weightReps) repsStepper(),
         if (ex.type == SetType.hold || ex.type == SetType.timeDistance)
           GpStepper(
-            value: fmtSec(secs),
+            value: formatSeconds(secs),
             unit: 'min:sec',
             semantic: 'time',
             onMinus: secs > secStep ? () => edit(seconds: secs - secStep) : null,
@@ -439,11 +439,11 @@ class _SetEditor extends StatelessWidget {
               if (v != null) edit(seconds: v.round().clamp(1, 24 * 3600));
             },
           ),
-        const SizedBox(height: s2),
+        const SizedBox(height: space2),
         // Wrap: at large text Done drops below Delete set instead of overflowing.
         Wrap(
-          spacing: s2,
-          runSpacing: s2,
+          spacing: space2,
+          runSpacing: space2,
           children: [
             GpButton(
               'Delete set',

@@ -70,7 +70,7 @@ class _ShellState extends State<Shell> {
             Container(
               width: double.infinity,
               color: g.dangerFill,
-              padding: const EdgeInsets.all(s3),
+              padding: const EdgeInsets.all(space3),
               child: Text(
                 'Can’t read your saved data. Changes aren’t being saved.',
                 style: GpText.caption.copyWith(color: g.onDanger),
