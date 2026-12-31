@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
+import 'package:gym_pal/data/starter_plans.dart';
 import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/units.dart';
@@ -170,6 +171,46 @@ void main() {
     expect(sessionFor(workout).draftFor(appState, workout.exercises.single).weight, 20);
     await closeApp(tester);
   });
+
+  for (final tab in ['Train', 'Exercises']) {
+    testWidgets('a rest that ends while $tab is open is noticed, with Train scrolled down too', (tester) async {
+      setPhone(tester, size: const Size(360, 640));
+      final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+      starters.take(5).forEach(appState.addStarter);
+      await openApp(tester, appState);
+      await tester.tap(find.byTooltip('Minimize'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = FakeViewPadding(bottom: tab == 'Exercises' ? 290 : 0);
+      await tester.pumpAndSettle();
+
+      sessionFor(workout).restEnd = DateTime.now();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(sessionFor(workout).restAlertHandled, isTrue);
+      await closeApp(tester);
+    });
+  }
+
+  for (final (size, textScale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(390, 844), 1.6),
+    (const Size(844, 390), 1.0),
+  ]) {
+    testWidgets('a screen reader keeps Finish apart from the title at $size and $textScale x text', (tester) async {
+      setPhone(tester, size: size, textScale: textScale);
+      startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+      final semantics = tester.ensureSemantics();
+      await openWorkout(tester);
+
+      expect(tester.getSemantics(find.text('Finish')).label, 'Finish');
+      semantics.dispose();
+      await closeApp(tester);
+    });
+  }
 
   testWidgets('changing units leaves the hold time as it was set', (tester) async {
     setPhone(tester);

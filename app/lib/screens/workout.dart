@@ -525,7 +525,11 @@ class _WorkoutHeader extends StatelessWidget {
       ],
     );
     final actions = [
-      GpButton('Finish', kind: BtnKind.ghost, onPressed: onFinish),
+      // A node of its own, or a screen reader reads the title as part of the button.
+      Semantics(
+        container: true,
+        child: GpButton('Finish', kind: BtnKind.ghost, onPressed: onFinish),
+      ),
       PopupMenuButton<int>(
         tooltip: 'More',
         icon: Icon(Icons.more_vert, color: colors.ink),

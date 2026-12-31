@@ -90,7 +90,8 @@ class _ShellState extends State<Shell> {
               const _NotSavedBanner('Can’t read your saved data. Changes aren’t being saved.')
             else if (appState.saveFailed)
               const _NotSavedBanner('Changes aren’t being saved. Your phone may be full.'),
-            if (appState.active != null && _tab != _trainTab && !isTyping) const ResumeBar(),
+            // Hidden, not left out: its ticker also tells when the rest is over.
+            if (appState.active != null) Offstage(offstage: _tab == _trainTab || isTyping, child: const ResumeBar()),
           ],
         ),
         bottomNavigationBar: NavigationBar(
