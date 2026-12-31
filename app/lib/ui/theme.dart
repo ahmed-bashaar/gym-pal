@@ -101,13 +101,43 @@ const _tab = [FontFeature.tabularFigures()];
 
 /// Type scale. Colours come from the theme (DefaultTextStyle / explicit).
 class GpText {
-  static const numXl = TextStyle(fontFamily: _display, fontSize: 72, height: 1, fontWeight: FontWeight.w800, fontFeatures: _tab);
-  static const numLg = TextStyle(fontFamily: _display, fontSize: 48, height: 1, fontWeight: FontWeight.w700, fontFeatures: _tab);
-  static const numMd = TextStyle(fontFamily: _display, fontSize: 24, height: 28 / 24, fontWeight: FontWeight.w700, fontFeatures: _tab);
-  static const titleLg = TextStyle(fontFamily: _display, fontSize: 34, height: 36 / 34, fontWeight: FontWeight.w800, letterSpacing: .34);
+  static const numXl = TextStyle(
+    fontFamily: _display,
+    fontSize: 72,
+    height: 1,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tab,
+  );
+  static const numLg = TextStyle(
+    fontFamily: _display,
+    fontSize: 48,
+    height: 1,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tab,
+  );
+  static const numMd = TextStyle(
+    fontFamily: _display,
+    fontSize: 24,
+    height: 28 / 24,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tab,
+  );
+  static const titleLg = TextStyle(
+    fontFamily: _display,
+    fontSize: 34,
+    height: 36 / 34,
+    fontWeight: FontWeight.w800,
+    letterSpacing: .34,
+  );
   static const title = TextStyle(fontFamily: _display, fontSize: 24, height: 28 / 24, fontWeight: FontWeight.w700);
   static const titleSm = TextStyle(fontFamily: _display, fontSize: 20, height: 24 / 20, fontWeight: FontWeight.w700);
-  static const overline = TextStyle(fontFamily: _display, fontSize: 14, height: 16 / 14, fontWeight: FontWeight.w700, letterSpacing: 1.4);
+  static const overline = TextStyle(
+    fontFamily: _display,
+    fontSize: 14,
+    height: 16 / 14,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.4,
+  );
   static const body = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.5, fontWeight: FontWeight.w400);
   static const bodyStrong = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600);
   static const label = TextStyle(fontFamily: _sans, fontSize: 16, height: 1.25, fontWeight: FontWeight.w700);

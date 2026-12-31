@@ -21,7 +21,14 @@ void main() {
   test('builder metadata covers only library exercises, all but the ones left out', () {
     final ids = {for (final e in library) e.id};
     expect(ids.containsAll(builderMeta.keys), isTrue);
-    expect(ids.difference(builderMeta.keys.toSet()), {'ab-wheel', 'jump-rope', 'box-jump', 'burpee', 'preacher-curl', 'ez-bar-curl'});
+    expect(ids.difference(builderMeta.keys.toSet()), {
+      'ab-wheel',
+      'jump-rope',
+      'box-jump',
+      'burpee',
+      'preacher-curl',
+      'ez-bar-curl',
+    });
     expect(ids.every(muscleMap.containsKey), isTrue);
     expect(builderMeta['farmers-carry']!.fits({Gear.kettlebells}), isTrue);
     expect(builderMeta['farmers-carry']!.fits({Gear.dumbbells}), isTrue);
@@ -37,7 +44,13 @@ void main() {
         for (final mins in BuilderAnswers.minutesChoices) {
           for (final goal in Goal.values) {
             for (final exp in Experience.values) {
-              final a = BuilderAnswers(gear: gear, daysPerWeek: days, sessionMinutes: mins, goal: goal, experience: exp);
+              final a = BuilderAnswers(
+                gear: gear,
+                daysPerWeek: days,
+                sessionMinutes: mins,
+                goal: goal,
+                experience: exp,
+              );
               final why = '$label $days d $mins min ${goal.name} ${exp.name}';
               final d = buildPlan(a);
               expect(d.routines, hasLength(days), reason: why);
@@ -62,11 +75,16 @@ void main() {
                   }
                 }
                 // Gear that can't fill a day doesn't turn it into a core session.
-                expect(exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length, lessThanOrEqualTo(2), reason: '$why $name core');
+                expect(
+                  exs.where((e) => builderMeta[e.exerciseId]!.move == Move.core).length,
+                  lessThanOrEqualTo(2),
+                  reason: '$why $name core',
+                );
                 // Weighted picks start at a weight that suits the lift; barbells start at the bar.
                 for (final e in exs) {
                   final ex = library.firstWhere((x) => x.id == e.exerciseId);
-                  if (ex.type == SetType.weightReps) expect(e.start == null, ex.equipment == Equipment.barbell, reason: '$why ${ex.id}');
+                  if (ex.type == SetType.weightReps)
+                    expect(e.start == null, ex.equipment == Equipment.barbell, reason: '$why ${ex.id}');
                 }
                 // Compounds before isolation in the slots that were filled from the plan's own patterns.
                 expect(builderMeta[exs.first.exerciseId]!.move, isNot(Move.core), reason: why);
@@ -79,9 +97,17 @@ void main() {
   });
 
   test('deterministic, splits named, sets by goal', () {
-    const a = BuilderAnswers(gear: {...Gear.values}, daysPerWeek: 4, sessionMinutes: 60, goal: Goal.strength, experience: Experience.experienced);
+    const a = BuilderAnswers(
+      gear: {...Gear.values},
+      daysPerWeek: 4,
+      sessionMinutes: 60,
+      goal: Goal.strength,
+      experience: Experience.experienced,
+    );
     final d1 = buildPlan(a), d2 = buildPlan(a);
-    String dump(Starter d) => jsonEncode([for (final (n, e) in d.routines) [n, for (final x in e) x.toJson()]]);
+    String dump(Starter d) => jsonEncode([
+      for (final (n, e) in d.routines) [n, for (final x in e) x.toJson()],
+    ]);
     expect(dump(d1), dump(d2));
     expect(d1.name, 'Upper / Lower · 4 days');
     expect([for (final r in d1.routines) r.$1], ['Upper A', 'Lower A', 'Upper B', 'Lower B']);
@@ -91,7 +117,10 @@ void main() {
     expect((upper[2].sets, upper[2].repsMin), (4, 3)); // other compound
     expect((upper.last.sets, upper.last.repsMin, upper.last.repsMax), (3, 8, 12)); // isolation
     // A and B differ when alternatives exist.
-    expect(d1.routines[0].$2.map((e) => e.exerciseId).toSet(), isNot(d1.routines[2].$2.map((e) => e.exerciseId).toSet()));
+    expect(
+      d1.routines[0].$2.map((e) => e.exerciseId).toSet(),
+      isNot(d1.routines[2].$2.map((e) => e.exerciseId).toSet()),
+    );
 
     final newbie = buildPlan(a.copyWith(experience: Experience.newbie));
     expect((newbie.routines.first.$2.first.sets, newbie.routines.first.$2.first.repsMin), (3, 5));
@@ -101,16 +130,35 @@ void main() {
         expect(builderMeta[e.exerciseId]!.beginner, isTrue, reason: e.exerciseId);
       }
     }
-    expect(buildPlan(a.copyWith(daysPerWeek: 6)).routines.map((r) => r.$1), ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B']);
+    expect(buildPlan(a.copyWith(daysPerWeek: 6)).routines.map((r) => r.$1), [
+      'Push A',
+      'Pull A',
+      'Legs A',
+      'Push B',
+      'Pull B',
+      'Legs B',
+    ]);
     expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper', 'Lower', 'Push', 'Pull', 'Legs']);
   });
 
   test('without gear for a Pull day, 5 and 6 days are upper and lower days; without gear for those, full body', () {
-    const a = BuilderAnswers(gear: {Gear.dumbbells}, daysPerWeek: 6, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.newbie);
+    const a = BuilderAnswers(
+      gear: {Gear.dumbbells},
+      daysPerWeek: 6,
+      sessionMinutes: 75,
+      goal: Goal.muscle,
+      experience: Experience.newbie,
+    );
     final d6 = buildPlan(a);
     expect(d6.name, 'Upper / Lower · 6 days');
     expect(d6.routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper C', 'Lower C']);
-    expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Full body']);
+    expect(buildPlan(a.copyWith(daysPerWeek: 5)).routines.map((r) => r.$1), [
+      'Upper A',
+      'Lower A',
+      'Upper B',
+      'Lower B',
+      'Full body',
+    ]);
     // Bodyweight can't fill upper days either (they'd be half core work).
     final bw = buildPlan(a.copyWith(gear: {}, daysPerWeek: 4));
     expect(bw.name, 'Full body · 4 days');
@@ -121,16 +169,29 @@ void main() {
   });
 
   test('newbies skip a hard slot; pull days get rear-shoulder work; weights start by lift', () {
-    const a = BuilderAnswers(gear: {...Gear.values}, daysPerWeek: 6, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.newbie);
+    const a = BuilderAnswers(
+      gear: {...Gear.values},
+      daysPerWeek: 6,
+      sessionMinutes: 75,
+      goal: Goal.muscle,
+      experience: Experience.newbie,
+    );
     final d = buildPlan(a);
-    final ids = {for (final (_, exs) in d.routines) for (final e in exs) e.exerciseId};
+    final ids = {
+      for (final (_, exs) in d.routines)
+        for (final e in exs) e.exerciseId,
+    };
     expect(ids, isNot(contains('pull-up')));
     expect(ids, isNot(contains('chin-up')));
     final pullA = d.routines[1].$2.map((e) => e.exerciseId);
     expect(pullA, contains('face-pull'));
     expect(pullA, isNot(contains('lateral-raise')));
-    expect(buildPlan(a.copyWith(experience: Experience.experienced)).routines[1].$2.map((e) => e.exerciseId), contains('pull-up'));
-    RoutineExercise slot(String id) => [for (final (_, exs) in d.routines) ...exs].firstWhere((e) => e.exerciseId == id);
+    expect(
+      buildPlan(a.copyWith(experience: Experience.experienced)).routines[1].$2.map((e) => e.exerciseId),
+      contains('pull-up'),
+    );
+    RoutineExercise slot(String id) =>
+        [for (final (_, exs) in d.routines) ...exs].firstWhere((e) => e.exerciseId == id);
     expect(slot('lateral-raise').start, 5);
     expect(slot('lat-pulldown').start, 25);
     expect(slot('leg-press').start, 60);
@@ -138,16 +199,36 @@ void main() {
   });
 
   test('kettlebells fill squat, hinge and carry slots; never without them', () {
-    const kb = BuilderAnswers(gear: {Gear.kettlebells}, daysPerWeek: 3, sessionMinutes: 60, goal: Goal.muscle, experience: Experience.newbie);
+    const kb = BuilderAnswers(
+      gear: {Gear.kettlebells},
+      daysPerWeek: 3,
+      sessionMinutes: 60,
+      goal: Goal.muscle,
+      experience: Experience.newbie,
+    );
     final d = buildPlan(kb);
     expect(d.kit, Kit.dumbbells);
-    final ids = {for (final (_, exs) in d.routines) for (final e in exs) e.exerciseId};
+    final ids = {
+      for (final (_, exs) in d.routines)
+        for (final e in exs) e.exerciseId,
+    };
     expect(ids, containsAll(['kb-goblet-squat', 'kb-swing', 'farmers-carry']));
-    final kbIds = {for (final e in library) if (e.equipment == Equipment.kettlebell) e.id};
+    final kbIds = {
+      for (final e in library)
+        if (e.equipment == Equipment.kettlebell) e.id,
+    };
     for (final MapEntry(key: label, value: gear) in _gearSets.entries) {
       if (gear.contains(Gear.kettlebells)) continue;
       for (var days = 2; days <= 6; days++) {
-        final p = buildPlan(BuilderAnswers(gear: gear, daysPerWeek: days, sessionMinutes: 75, goal: Goal.muscle, experience: Experience.experienced));
+        final p = buildPlan(
+          BuilderAnswers(
+            gear: gear,
+            daysPerWeek: days,
+            sessionMinutes: 75,
+            goal: Goal.muscle,
+            experience: Experience.experienced,
+          ),
+        );
         for (final (_, exs) in p.routines) {
           for (final e in exs) {
             expect(kbIds, isNot(contains(e.exerciseId)), reason: '$label $days');
@@ -158,18 +239,37 @@ void main() {
   });
 
   test('bodyweight fitness ends with a run', () {
-    final d = buildPlan(const BuilderAnswers(gear: {}, daysPerWeek: 3, sessionMinutes: 30, goal: Goal.fitness, experience: Experience.newbie));
+    final d = buildPlan(
+      const BuilderAnswers(
+        gear: {},
+        daysPerWeek: 3,
+        sessionMinutes: 30,
+        goal: Goal.fitness,
+        experience: Experience.newbie,
+      ),
+    );
     expect(d.kit, Kit.none);
     expect(d.routines.first.$2.last.exerciseId, 'outdoor-run');
     expect(d.routines.first.$2.first.exerciseId, 'bw-squat');
   });
 
   test('answers JSON round-trips and falls back safely', () {
-    const a = BuilderAnswers(gear: {Gear.dumbbells, Gear.bench}, daysPerWeek: 5, sessionMinutes: 75, goal: Goal.fitness, experience: Experience.experienced);
+    const a = BuilderAnswers(
+      gear: {Gear.dumbbells, Gear.bench},
+      daysPerWeek: 5,
+      sessionMinutes: 75,
+      goal: Goal.fitness,
+      experience: Experience.experienced,
+    );
     final b = BuilderAnswers.fromJson(jsonDecode(jsonEncode(a.toJson())));
     expect(b.toJson(), a.toJson());
     expect(BuilderAnswers.fromJson(null).toJson(), BuilderAnswers.defaults.toJson());
-    final odd = BuilderAnswers.fromJson({'gear': ['laser', 'rack'], 'daysPerWeek': 9, 'sessionMinutes': 50, 'goal': 'x'});
+    final odd = BuilderAnswers.fromJson({
+      'gear': ['laser', 'rack'],
+      'daysPerWeek': 9,
+      'sessionMinutes': 50,
+      'goal': 'x',
+    });
     expect(odd.gear, {Gear.rack});
     expect(odd.daysPerWeek, 6);
     expect(odd.sessionMinutes, BuilderAnswers.defaults.sessionMinutes);

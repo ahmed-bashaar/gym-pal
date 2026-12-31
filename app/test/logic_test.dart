@@ -14,32 +14,42 @@ const tue = 1, friB = 4, sun = 6;
 const mask = (1 << tue) | (1 << friB) | (1 << sun);
 
 Plan mkPlan(When w, {int days = 0, int everyN = 2, int? aim, String changed = '2026-12-01'}) => Plan(
-      id: 'p',
-      name: 'Gym',
-      kit: Kit.gym,
-      when: w,
-      days: days,
-      everyN: everyN,
-      weeklyAim: aim,
-      routineIds: ['a', 'b', 'c'],
-      nextRoutineId: 'a',
-      createdOn: changed,
-      whenChangedOn: changed,
-    );
+  id: 'p',
+  name: 'Gym',
+  kit: Kit.gym,
+  when: w,
+  days: days,
+  everyN: everyN,
+  weeklyAim: aim,
+  routineIds: ['a', 'b', 'c'],
+  nextRoutineId: 'a',
+  createdOn: changed,
+  whenChangedOn: changed,
+);
 
-Workout mkW(String date, {String planId = 'p', String? routineId, int sets = 1, String ex = 'bench-press', double kg = 80, int reps = 8}) =>
-    Workout(
-      id: 'w$date$routineId$kg',
-      planId: planId,
-      routineId: routineId,
-      routineNameSnapshot: 'x',
-      localDate: date,
-      startedAt: parseDay(date).add(const Duration(hours: 10)),
-      finishedAt: parseDay(date).add(const Duration(hours: 11)),
-      exercises: [
-        WorkoutExercise(ex, logged: [for (var i = 0; i < sets; i++) LoggedSet(weight: kg, reps: reps)])
-      ],
-    );
+Workout mkW(
+  String date, {
+  String planId = 'p',
+  String? routineId,
+  int sets = 1,
+  String ex = 'bench-press',
+  double kg = 80,
+  int reps = 8,
+}) => Workout(
+  id: 'w$date$routineId$kg',
+  planId: planId,
+  routineId: routineId,
+  routineNameSnapshot: 'x',
+  localDate: date,
+  startedAt: parseDay(date).add(const Duration(hours: 10)),
+  finishedAt: parseDay(date).add(const Duration(hours: 11)),
+  exercises: [
+    WorkoutExercise(
+      ex,
+      logged: [for (var i = 0; i < sets; i++) LoggedSet(weight: kg, reps: reps)],
+    ),
+  ],
+);
 
 void main() {
   group('day', () {

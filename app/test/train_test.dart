@@ -9,10 +9,15 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   testWidgets('empty state, then a Today card after adding a starter', (t) async {
     final st = AppState(MemoryStorage());
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen())),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: TrainScreen()),
+        ),
+      ),
+    );
     expect(find.text('No plan yet'), findsOneWidget);
     expect(find.text('Free workout'), findsOneWidget);
 
@@ -26,10 +31,15 @@ void main() {
   testWidgets('plan sheet edits When on Done; add a plan adds a starter', (t) async {
     final st = AppState(MemoryStorage());
     final plan = st.addStarter(starters.first);
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen())),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: TrainScreen()),
+        ),
+      ),
+    );
     await t.tap(find.text('Full Body'));
     await t.pumpAndSettle();
     await t.tap(find.text('On set days'));

@@ -194,8 +194,13 @@ int? _nextOpen(Workout w, int i) {
 String _clock(Duration d) => formatSeconds(d.inSeconds.clamp(0, 1 << 31));
 
 /// The one confirm for throwing away the workout in progress (Train and Workout).
-Future<bool> confirmDeleteWorkout(BuildContext context) =>
-    showGpConfirm(context, title: 'Delete this workout?', text: 'This can’t be undone.', action: 'Delete', danger: true);
+Future<bool> confirmDeleteWorkout(BuildContext context) => showGpConfirm(
+  context,
+  title: 'Delete this workout?',
+  text: 'This can’t be undone.',
+  action: 'Delete',
+  danger: true,
+);
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -293,8 +298,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// whether it was really held is unknown, so ask before logging the target.
   Future<void> _askHold(AppState st, Workout w, WorkoutExercise e, int target) async {
     _holdStart = null;
-    final ok = await showGpConfirm(context, title: 'Log the hold? ${formatSeconds(target)}', text: 'The hold ended while Gym Pal was away.', action: 'Log', cancel: 'Discard');
-    if (ok && mounted && st.active == w && w.exercises.contains(e)) _log(st, w, e, st.exercise(e.exerciseId), seconds: target);
+    final ok = await showGpConfirm(
+      context,
+      title: 'Log the hold? ${formatSeconds(target)}',
+      text: 'The hold ended while Gym Pal was away.',
+      action: 'Log',
+      cancel: 'Discard',
+    );
+    if (ok && mounted && st.active == w && w.exercises.contains(e))
+      _log(st, w, e, st.exercise(e.exerciseId), seconds: target);
   }
 
   Future<void> _maybePickFirst() async {
@@ -332,7 +344,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final d = _draft;
     final s = st.logSet(
       e,
-      LoggedSet(weight: d.weight, reps: d.reps, seconds: seconds ?? d.seconds, distanceKm: (d.distanceKm ?? 0) > 0 ? d.distanceKm : null),
+      LoggedSet(
+        weight: d.weight,
+        reps: d.reps,
+        seconds: seconds ?? d.seconds,
+        distanceKm: (d.distanceKm ?? 0) > 0 ? d.distanceKm : null,
+      ),
     );
     final ses = _sessionFor(w);
     final allDone = w.exercises.every(_done);
@@ -459,7 +476,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Discard workout'))],
                     ),
                   ];
-                  final minimize = GpIconButton(Icons.keyboard_arrow_down, label: 'Minimize', onPressed: () => Navigator.pop(context));
+                  final minimize = GpIconButton(
+                    Icons.keyboard_arrow_down,
+                    label: 'Minimize',
+                    onPressed: () => Navigator.pop(context),
+                  );
                   // At large text the title gets its own line; squeezed between the buttons it grows too tall.
                   if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
                     return Column(
@@ -575,7 +596,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('GO', semanticsLabel: 'Rest over. Go', style: GpText.numLg.copyWith(color: g.onAccent)),
+            Text(
+              'GO',
+              semanticsLabel: 'Rest over. Go',
+              style: GpText.numLg.copyWith(color: g.onAccent),
+            ),
             Text(_nextText(st, w, resting: false), style: GpText.caption.copyWith(color: g.onAccent)),
           ],
         ),
@@ -619,7 +644,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   Semantics(
                     liveRegion: false,
                     label: 'Rest ${_clock(left + const Duration(milliseconds: 999))} left',
-                    child: Text(_clock(left + const Duration(milliseconds: 999)), style: GpText.numLg.copyWith(color: g.ink)),
+                    child: Text(
+                      _clock(left + const Duration(milliseconds: 999)),
+                      style: GpText.numLg.copyWith(color: g.ink),
+                    ),
                   ),
                   Text(_nextText(st, w, resting: true), style: GpText.caption.copyWith(color: g.ink)),
                 ],
@@ -627,7 +655,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  btn('−15', 'Rest 15 seconds less', () => _setRest(st, w, ses, end.subtract(const Duration(seconds: 15)))),
+                  btn(
+                    '−15',
+                    'Rest 15 seconds less',
+                    () => _setRest(st, w, ses, end.subtract(const Duration(seconds: 15))),
+                  ),
                   const SizedBox(width: space2),
                   btn(
                     '+15',
@@ -675,7 +707,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   e.skipped ? 'Skipped' : '${e.logged.length}/${e.planned}',
                   style: GpText.numMd.copyWith(color: complete ? g.done : g.inkMuted, fontSize: 18),
                 ),
-                if (complete) ...[const SizedBox(width: space2), Icon(Icons.check, color: g.done, semanticLabel: 'Done')],
+                if (complete) ...[
+                  const SizedBox(width: space2),
+                  Icon(Icons.check, color: g.done, semanticLabel: 'Done'),
+                ],
               ],
             ),
           ),
@@ -811,8 +846,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             value: formatWeight(values.weight ?? 0, u),
             unit: '+ $u (optional)',
             semantic: 'added weight',
-            onMinus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, -1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
-            onPlus: () => change((s) => s.weight = stepWeight(s.weight ?? 0, 1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onMinus: () =>
+                change((s) => s.weight = stepWeight(s.weight ?? 0, -1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
+            onPlus: () =>
+                change((s) => s.weight = stepWeight(s.weight ?? 0, 1, fromDisplay(u == 'lb' ? 5 : 2.5, u), u)),
             onTapValue: () async {
               final v = await showKeypad(context, 'Added weight', toDisplay(values.weight ?? 0, u), u, decimal: true);
               if (v != null) change((s) => s.weight = fromDisplay(v, u).clamp(0.0, 999.0));
@@ -918,8 +955,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ),
                     Row(
                       children: [
-                        GpIconButton(Icons.info_outline, label: 'How to', flush: true, onPressed: () => showExerciseDetail(context, ex.id)),
-                        GpIconButton(Icons.swap_horiz, label: 'Can’t do this? Swap', flush: true, onPressed: () => _swap(st, w, i, e)),
+                        GpIconButton(
+                          Icons.info_outline,
+                          label: 'How to',
+                          flush: true,
+                          onPressed: () => showExerciseDetail(context, ex.id),
+                        ),
+                        GpIconButton(
+                          Icons.swap_horiz,
+                          label: 'Can’t do this? Swap',
+                          flush: true,
+                          onPressed: () => _swap(st, w, i, e),
+                        ),
                       ],
                     ),
                   ],
@@ -953,7 +1000,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           const SizedBox(height: space3),
           ...rows,
           // On a skipped exercise it brings the exercise back instead.
-          GpButton('Add set', kind: BtnKind.ghost, icon: Icons.add, onPressed: () => e.skipped ? _unskip(st, e) : st.addSet(e)),
+          GpButton(
+            'Add set',
+            kind: BtnKind.ghost,
+            icon: Icons.add,
+            onPressed: () => e.skipped ? _unskip(st, e) : st.addSet(e),
+          ),
         ],
       ),
     );
@@ -991,7 +1043,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: logged
                       ? null
-                      : BoxDecoration(color: current ? g.accent : g.surface2, borderRadius: BorderRadius.circular(radiusSm)),
+                      : BoxDecoration(
+                          color: current ? g.accent : g.surface2,
+                          borderRadius: BorderRadius.circular(radiusSm),
+                        ),
                   child: Text(
                     '$n',
                     textAlign: TextAlign.center,
@@ -999,8 +1054,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                 ),
                 const SizedBox(width: space3),
-                Expanded(child: Text(formatSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg))),
-                if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: space2)],
+                Expanded(
+                  child: Text(formatSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg)),
+                ),
+                if (logged && s.pr) ...[
+                  const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined),
+                  const SizedBox(width: space2),
+                ],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,
                   color: logged ? g.done : g.lineStrong,
@@ -1074,7 +1134,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       final r2 = r.always ? st.routines[w.routineId] : null;
       showGpSnack(
         context,
-        r2 == null ? '${st.exercise(r.exerciseId!).name} for today' : '${st.exercise(r.exerciseId!).name} is now in ${r2.name}',
+        r2 == null
+            ? '${st.exercise(r.exerciseId!).name} for today'
+            : '${st.exercise(r.exerciseId!).name} is now in ${r2.name}',
       );
     }
   }
@@ -1153,7 +1215,10 @@ class _KeypadState extends State<_Keypad> {
                   Expanded(
                     child: Text(widget.title, style: GpText.title.copyWith(color: g.ink)),
                   ),
-                  Text(_buf.isEmpty ? formatKg(widget.initial) : _buf, style: GpText.numLg.copyWith(color: _buf.isEmpty ? g.inkMuted : g.ink)),
+                  Text(
+                    _buf.isEmpty ? formatKg(widget.initial) : _buf,
+                    style: GpText.numLg.copyWith(color: _buf.isEmpty ? g.inkMuted : g.ink),
+                  ),
                   const SizedBox(width: space1),
                   Text(widget.unit, style: GpText.body.copyWith(color: g.inkMuted)),
                 ],
@@ -1168,7 +1233,11 @@ class _KeypadState extends State<_Keypad> {
             ])
               Row(children: [for (final k in r) key(k)]),
             const SizedBox(height: space3),
-            GpButton('Done', xl: true, onPressed: () => Navigator.pop(context, double.tryParse(_buf) ?? widget.initial)),
+            GpButton(
+              'Done',
+              xl: true,
+              onPressed: () => Navigator.pop(context, double.tryParse(_buf) ?? widget.initial),
+            ),
           ],
         ),
       ),

@@ -53,9 +53,11 @@ class FormArt {
   final List<({Path figure, Path kit})> frames;
   FormArt(this.size, this.frames);
 
-  factory FormArt.fromJson(Map<String, dynamic> j) => FormArt(Size((j['w'] as num).toDouble(), (j['h'] as num).toDouble()), [
-    for (final f in j['frames'] as List) (figure: parsePathData(f['figure'] as String), kit: parsePathData(f['kit'] as String? ?? '')),
-  ]);
+  factory FormArt.fromJson(Map<String, dynamic> j) =>
+      FormArt(Size((j['w'] as num).toDouble(), (j['h'] as num).toDouble()), [
+        for (final f in j['frames'] as List)
+          (figure: parsePathData(f['figure'] as String), kit: parsePathData(f['kit'] as String? ?? '')),
+      ]);
 }
 
 /// Front + back muscle map, one path per layer key.
@@ -64,9 +66,10 @@ class MuscleArt {
   final Map<String, Path> layers;
   MuscleArt(this.size, this.layers);
 
-  factory MuscleArt.fromJson(Map<String, dynamic> j) => MuscleArt(Size((j['w'] as num).toDouble(), (j['h'] as num).toDouble()), {
-    for (final e in (j['layers'] as Map).entries) e.key as String: parsePathData(e.value as String),
-  });
+  factory MuscleArt.fromJson(Map<String, dynamic> j) => MuscleArt(
+    Size((j['w'] as num).toDouble(), (j['h'] as num).toDouble()),
+    {for (final e in (j['layers'] as Map).entries) e.key as String: parsePathData(e.value as String)},
+  );
 }
 
 final _cache = <String, Future<Object?>>{};
@@ -74,16 +77,18 @@ final _cache = <String, Future<Object?>>{};
 /// Loads already finished, so widgets can draw them on their first frame.
 final _loaded = <String, Object?>{};
 
-Future<T?> _load<T>(String file, T Function(Map<String, dynamic>) parse) async => await _cache.putIfAbsent(file, () async {
-  try {
-    final data = await rootBundle.load('assets/form/$file.json');
-    return _loaded[file] = parse(
-      jsonDecode(utf8.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes))) as Map<String, dynamic>,
-    );
-  } catch (_) {
-    return _loaded[file] = null; // No art (custom exercise) or a broken file: show nothing.
-  }
-}) as T?;
+Future<T?> _load<T>(String file, T Function(Map<String, dynamic>) parse) async =>
+    await _cache.putIfAbsent(file, () async {
+      try {
+        final data = await rootBundle.load('assets/form/$file.json');
+        return _loaded[file] = parse(
+          jsonDecode(utf8.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)))
+              as Map<String, dynamic>,
+        );
+      } catch (_) {
+        return _loaded[file] = null; // No art (custom exercise) or a broken file: show nothing.
+      }
+    }) as T?;
 
 Future<FormArt?> loadFormArt(String exerciseId) => _load(exerciseId, FormArt.fromJson);
 Future<MuscleArt?> loadMuscleArt() => _load('muscles', MuscleArt.fromJson);
@@ -166,7 +171,10 @@ class _FormPreviewState extends State<FormPreview> with WidgetsBindingObserver {
   void _sync() {
     final run = !_still && !_away && !widget.paused && (_art?.frames.length ?? 0) > 1;
     if (run && _timer == null) {
-      _timer = Timer.periodic(const Duration(milliseconds: 700), (_) => setState(() => _frame = (_frame + 1) % _art!.frames.length));
+      _timer = Timer.periodic(
+        const Duration(milliseconds: 700),
+        (_) => setState(() => _frame = (_frame + 1) % _art!.frames.length),
+      );
     } else if (!run) {
       _timer?.cancel();
       _timer = null;
@@ -186,7 +194,9 @@ class _FormPreviewState extends State<FormPreview> with WidgetsBindingObserver {
     if (art == null || art.frames.isEmpty) return const SizedBox.shrink();
     final g = context.gp;
     final n = art.frames.length;
-    final tap = widget.onTap ?? (MediaQuery.disableAnimationsOf(context) && n > 1 ? () => setState(() => _frame = (_frame + 1) % n) : null);
+    final tap =
+        widget.onTap ??
+        (MediaQuery.disableAnimationsOf(context) && n > 1 ? () => setState(() => _frame = (_frame + 1) % n) : null);
     final frame = art.frames[_frame % n];
     return Semantics(
       label:
@@ -227,7 +237,8 @@ class _FormPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FormPainter o) => o.kit != kit || o.figure != figure || o.kitColor != kitColor || o.figureColor != figureColor;
+  bool shouldRepaint(_FormPainter o) =>
+      o.kit != kit || o.figure != figure || o.kitColor != kitColor || o.figureColor != figureColor;
 }
 
 /// Plain-language muscle names (seed.dart) to muscles.json layer keys.
@@ -258,7 +269,8 @@ class FocusThumb extends StatelessWidget {
   final List<String> muscles;
   final double size;
   const FocusThumb(this.muscles, {super.key, this.size = 48});
-  FocusThumb.exercise(String exerciseId, {Key? key, double size = 48}) : this(musclesOf(exerciseId), key: key, size: size);
+  FocusThumb.exercise(String exerciseId, {Key? key, double size = 48})
+    : this(musclesOf(exerciseId), key: key, size: size);
 
   @override
   Widget build(BuildContext context) {
@@ -302,7 +314,11 @@ class FocusThumb extends StatelessWidget {
                         Align(
                           alignment: const Alignment(-.5, -.56),
                           // Dark on a worked (yellow) chest, yellow on the grey one: never yellow on yellow.
-                          child: Icon(Icons.favorite, size: size * .14, color: layers.contains('chest') ? g.onAccent : g.accent),
+                          child: Icon(
+                            Icons.favorite,
+                            size: size * .14,
+                            color: layers.contains('chest') ? g.onAccent : g.accent,
+                          ),
                         ),
                     ],
                   );
@@ -322,7 +338,14 @@ class _MusclePainter extends CustomPainter {
   final MuscleArt art;
   final List<String> worked;
   final Color body, idle, main, second;
-  _MusclePainter(this.art, this.worked, {required this.body, required this.idle, required this.main, required this.second});
+  _MusclePainter(
+    this.art,
+    this.worked, {
+    required this.body,
+    required this.idle,
+    required this.main,
+    required this.second,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -349,5 +372,10 @@ class _MusclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MusclePainter o) =>
-      o.art != art || o.worked.join() != worked.join() || o.body != body || o.idle != idle || o.main != main || o.second != second;
+      o.art != art ||
+      o.worked.join() != worked.join() ||
+      o.body != body ||
+      o.idle != idle ||
+      o.main != main ||
+      o.second != second;
 }

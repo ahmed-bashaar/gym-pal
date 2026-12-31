@@ -23,7 +23,11 @@ Widget _app(AppState st, Future<Object?> Function(BuildContext) open) => AppScop
   state: st,
   child: MaterialApp(
     theme: gpTheme(Brightness.light),
-    home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => open(c), child: const Text('open')))),
+    home: Scaffold(
+      body: Builder(
+        builder: (c) => TextButton(onPressed: () => open(c), child: const Text('open')),
+      ),
+    ),
   ),
 );
 
@@ -157,23 +161,30 @@ void main() {
 
   testWidgets('L2: a primary button that appears as a sheet closes ignores taps for 1 s', (t) async {
     var shown = false, started = 0;
-    await t.pumpWidget(MaterialApp(
-      theme: gpTheme(Brightness.light),
-      home: Scaffold(
-        body: StatefulBuilder(
-          builder: (c, set) => Column(children: [
-            TextButton(
-              onPressed: () async {
-                await showGpSheet<void>(c, builder: (s) => TextButton(onPressed: () => Navigator.pop(s), child: const Text('Done')));
-                set(() => shown = true);
-              },
-              child: const Text('open'),
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gpTheme(Brightness.light),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (c, set) => Column(
+              children: [
+                TextButton(
+                  onPressed: () async {
+                    await showGpSheet<void>(
+                      c,
+                      builder: (s) => TextButton(onPressed: () => Navigator.pop(s), child: const Text('Done')),
+                    );
+                    set(() => shown = true);
+                  },
+                  child: const Text('open'),
+                ),
+                if (shown) GpButton('Start', onPressed: () => started++),
+              ],
             ),
-            if (shown) GpButton('Start', onPressed: () => started++),
-          ]),
+          ),
         ),
       ),
-    ));
+    );
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     await t.tap(find.text('Done'));
@@ -183,13 +194,17 @@ void main() {
   });
 
   testWidgets('M3: the stepper value stays on one line at 200% text', (t) async {
-    await t.pumpWidget(MaterialApp(
-      theme: gpTheme(Brightness.light),
-      home: MediaQuery(
-        data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
-        child: Scaffold(body: GpStepper(value: '102.5', unit: 'kg', semantic: 'weight', onMinus: () {}, onPlus: () {})),
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gpTheme(Brightness.light),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: GpStepper(value: '102.5', unit: 'kg', semantic: 'weight', onMinus: () {}, onPlus: () {}),
+          ),
+        ),
       ),
-    ));
+    );
     final h = t.getSize(find.text('102.5')).height;
     expect(h, lessThan(GpText.numLg.fontSize! * 2 * 1.5)); // one line, not two
   });

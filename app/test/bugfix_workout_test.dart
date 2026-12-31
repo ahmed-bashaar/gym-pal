@@ -30,7 +30,19 @@ void main() {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     st.startWorkout(plan: p, routine: st.nextRoutine(p));
-    await t.pumpWidget(_app(st, Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const WorkoutScreen())), child: const Text('open'))))));
+    await t.pumpWidget(
+      _app(
+        st,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const WorkoutScreen())),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     await t.tap(find.text('LOG SET 1 OF 3'));
@@ -201,7 +213,10 @@ void main() {
         state: st,
         child: MaterialApp(
           theme: gpTheme(Brightness.light),
-          builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
+          builder: (c, child) => MediaQuery(
+            data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
           home: const WorkoutScreen(),
         ),
       ),
@@ -225,9 +240,21 @@ void main() {
     final odd = resolveZone('Mars/Base', const Duration(hours: 5, minutes: 45));
     expect(odd.name, isNot('local'));
     expect(odd.timeZone(DateTime.now().millisecondsSinceEpoch).offset, const Duration(hours: 5, minutes: 45));
-    for (final id in ['Asia/Saigon', 'Europe/Kiev', 'America/Buenos_Aires', 'Asia/Katmandu', 'Asia/Rangoon', 'UTC', 'US/Eastern']) {
+    for (final id in [
+      'Asia/Saigon',
+      'Europe/Kiev',
+      'America/Buenos_Aires',
+      'Asia/Katmandu',
+      'Asia/Rangoon',
+      'UTC',
+      'US/Eastern',
+    ]) {
       expect(() => resolveZone(id, Duration.zero), returnsNormally, reason: id);
-      expect(resolveZone(id, const Duration(hours: 13)).name, isNot(startsWith('Etc/GMT-13')), reason: id); // the alias wins over the offset
+      expect(
+        resolveZone(id, const Duration(hours: 13)).name,
+        isNot(startsWith('Etc/GMT-13')),
+        reason: id,
+      ); // the alias wins over the offset
     }
   });
 
@@ -235,7 +262,14 @@ void main() {
     final now = DateTime(2026, 1, 1);
     final list = [
       for (var pi = 0; pi < 4; pi++)
-        for (var i = 0; i < 21; i++) Reminder(id: pi * 100 + i, planId: 'p$pi', at: now.add(Duration(days: i, hours: pi + 1)), title: '', body: ''),
+        for (var i = 0; i < 21; i++)
+          Reminder(
+            id: pi * 100 + i,
+            planId: 'p$pi',
+            at: now.add(Duration(days: i, hours: pi + 1)),
+            title: '',
+            body: '',
+          ),
     ];
     final kept = soonestReminders(list, iosMaxReminders);
     expect(kept.length, iosMaxReminders);

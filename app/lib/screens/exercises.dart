@@ -33,26 +33,29 @@ IconData _icon(Exercise e) => e.type == SetType.hold || e.type == SetType.timeDi
 
 /// Comparable score of one set: weight first, then reps or seconds.
 (double, int) _score(Exercise e, LoggedSet s) => switch (e.type) {
-      SetType.weightReps => (s.weight ?? 0, s.reps ?? 0),
-      SetType.repsOnly => (0, s.reps ?? 0),
-      SetType.hold || SetType.timeDistance => (0, s.seconds ?? 0),
-    };
+  SetType.weightReps => (s.weight ?? 0, s.reps ?? 0),
+  SetType.repsOnly => (0, s.reps ?? 0),
+  SetType.hold || SetType.timeDistance => (0, s.seconds ?? 0),
+};
 
 int _cmp((double, int) a, (double, int) b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2);
 
 LoggedSet _top(Exercise e, Iterable<LoggedSet> sets) =>
     sets.reduce((a, b) => _cmp(_score(e, b), _score(e, a)) > 0 ? b : a);
 
-
 /// "3 × 8 @ 80", "3 × 12", "3 × 0:45", "20:00 · 3.5 km"
 String _sessionText(Exercise e, WorkoutExercise we, String units) {
   final n = we.logged.length;
   final top = _top(e, we.logged);
   return switch (e.type) {
-    SetType.weightReps => '$n × ${we.logged.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} @ ${formatWeight(top.weight ?? 0, units)}',
+    SetType.weightReps =>
+      '$n × ${we.logged.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} @ ${formatWeight(top.weight ?? 0, units)}',
     SetType.repsOnly => '$n × ${top.reps ?? 0}',
     SetType.hold => '$n × ${formatSeconds(top.seconds ?? 0)}',
-    SetType.timeDistance => [formatSeconds(top.seconds ?? 0), if (top.distanceKm != null) '${formatKg(top.distanceKm!)} km'].join(' · '),
+    SetType.timeDistance => [
+      formatSeconds(top.seconds ?? 0),
+      if (top.distanceKm != null) '${formatKg(top.distanceKm!)} km',
+    ].join(' · '),
   };
 }
 
@@ -97,91 +100,120 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           constraints: const BoxConstraints(minHeight: tapGym),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-            child: Row(children: [
-              Icon(_icon(e), color: g.ink, semanticLabel: equipmentLabel[e.equipment]),
-              const SizedBox(width: space3),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                  if (sub != null) Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
-                ]),
-              ),
-            ]),
+            child: Row(
+              children: [
+                Icon(_icon(e), color: g.ink, semanticLabel: equipmentLabel[e.equipment]),
+                const SizedBox(width: space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
+                      if (sub != null) Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    Widget group(String title, List<Exercise> xs) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(0, space4, 0, space2), child: Overline(title)),
-          // Material so the row ink shows (GpCard is a plain Container).
-          Material(
-            color: g.surface,
-            borderRadius: BorderRadius.circular(radiusLg),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              for (final (i, e) in xs.indexed) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: g.line),
-                row(e),
-              ],
-            ]),
+    Widget group(String title, List<Exercise> xs) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(padding: const EdgeInsets.fromLTRB(0, space4, 0, space2), child: Overline(title)),
+        // Material so the row ink shows (GpCard is a plain Container).
+        Material(
+          color: g.surface,
+          borderRadius: BorderRadius.circular(radiusLg),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (i, e) in xs.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, color: g.line), row(e)],
+            ],
           ),
-        ]);
+        ),
+      ],
+    );
 
     final browsing = q.isEmpty && _area == null;
     return SafeArea(
       bottom: false,
-      child: ListView(padding: const EdgeInsets.fromLTRB(space4, space2, space4, space6), children: [
-        Row(children: [
-          Expanded(child: Text('EXERCISES', style: GpText.titleLg.copyWith(color: g.ink))),
-          GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
-        ]),
-        const SizedBox(height: space2),
-        TextField(
-          onChanged: (v) => setState(() => _q = v),
-          style: GpText.body.copyWith(color: g.ink),
-          decoration: InputDecoration(
-            hintText: 'Search ${all.length} exercises',
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: g.surface,
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide(color: g.lineStrong, width: 1.5)),
-            focusedBorder:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide(color: g.focus, width: 2)),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(space4, space2, space4, space6),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('EXERCISES', style: GpText.titleLg.copyWith(color: g.ink)),
+              ),
+              GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
+            ],
           ),
-        ),
-        const SizedBox(height: space3),
-        Wrap(spacing: space2, runSpacing: space2, children: [
-          for (final a in Area.values)
-            _AreaChip(
-              label: areaLabel[a]!,
-              selected: _area == a,
-              onTap: () => setState(() => _area = _area == a ? null : a),
+          const SizedBox(height: space2),
+          TextField(
+            onChanged: (v) => setState(() => _q = v),
+            style: GpText.body.copyWith(color: g.ink),
+            decoration: InputDecoration(
+              hintText: 'Search ${all.length} exercises',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: g.surface,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(radiusMd),
+                borderSide: BorderSide(color: g.lineStrong, width: 1.5),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(radiusMd),
+                borderSide: BorderSide(color: g.focus, width: 2),
+              ),
             ),
-        ]),
-        if (shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: space12),
-            child: Column(children: [
-              Icon(Icons.search, size: 32, color: g.inkMuted),
-              const SizedBox(height: space3),
-              Text('No match', style: GpText.title.copyWith(color: g.ink)),
-              if (_q.trim().isNotEmpty) ...[
-                const SizedBox(height: space4),
-                GpButton('Create “${_q.trim()}”', kind: BtnKind.secondary, icon: Icons.add, onPressed: () async {
-                  final e = await showCreateExercise(context, _q.trim(), area: _area);
-                  if (e != null && context.mounted) showGpSnack(context, '${e.name} added');
-                }),
-              ],
-            ]),
-          )
-        else if (browsing) ...[
-          if (done.isNotEmpty) group('Done before', done),
-          if (rest.isNotEmpty) group('All, A–Z', rest),
-        ] else
-          group('${_area == null ? 'Results' : areaLabel[_area]!} · ${shown.length}', [...done, ...rest]),
-      ]),
+          ),
+          const SizedBox(height: space3),
+          Wrap(
+            spacing: space2,
+            runSpacing: space2,
+            children: [
+              for (final a in Area.values)
+                _AreaChip(
+                  label: areaLabel[a]!,
+                  selected: _area == a,
+                  onTap: () => setState(() => _area = _area == a ? null : a),
+                ),
+            ],
+          ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: space12),
+              child: Column(
+                children: [
+                  Icon(Icons.search, size: 32, color: g.inkMuted),
+                  const SizedBox(height: space3),
+                  Text('No match', style: GpText.title.copyWith(color: g.ink)),
+                  if (_q.trim().isNotEmpty) ...[
+                    const SizedBox(height: space4),
+                    GpButton(
+                      'Create “${_q.trim()}”',
+                      kind: BtnKind.secondary,
+                      icon: Icons.add,
+                      onPressed: () async {
+                        final e = await showCreateExercise(context, _q.trim(), area: _area);
+                        if (e != null && context.mounted) showGpSnack(context, '${e.name} added');
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            )
+          else if (browsing) ...[
+            if (done.isNotEmpty) group('Done before', done),
+            if (rest.isNotEmpty) group('All, A–Z', rest),
+          ] else
+            group('${_area == null ? 'Results' : areaLabel[_area]!} · ${shown.length}', [...done, ...rest]),
+        ],
+      ),
     );
   }
 }
@@ -211,7 +243,10 @@ class _AreaChip extends StatelessWidget {
             border: Border.all(color: g.ink, width: 1.5),
           ),
           // widthFactor keeps the chip its own width (a plain alignment would fill the row).
-          child: Align(widthFactor: 1, child: Text(label, style: GpText.label.copyWith(color: selected ? g.bg : g.ink))),
+          child: Align(
+            widthFactor: 1,
+            child: Text(label, style: GpText.label.copyWith(color: selected ? g.bg : g.ink)),
+          ),
         ),
       ),
     );
@@ -247,7 +282,9 @@ class _DetailState extends State<_Detail> {
 
     Widget session(int i) {
       final (w, we) = h[i];
-      final diff = i + 1 < h.length ? _cmp(_score(e, _top(e, we.logged)), _score(e, _top(e, h[i + 1].$2.logged))) : null;
+      final diff = i + 1 < h.length
+          ? _cmp(_score(e, _top(e, we.logged)), _score(e, _top(e, h[i + 1].$2.logged)))
+          : null;
       final mark = switch (diff) {
         null || < 0 => null,
         0 => Icon(Icons.drag_handle, size: 20, color: g.ink, semanticLabel: 'Same as the time before'),
@@ -257,12 +294,25 @@ class _DetailState extends State<_Detail> {
         constraints: const BoxConstraints(minHeight: tapGym),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: space4, vertical: space2),
-          child: Row(children: [
-            Expanded(child: Text(_dayLabel(st.today, w.localDate), style: GpText.bodyStrong.copyWith(color: g.ink))),
-            const SizedBox(width: space2),
-            Flexible(child: Text(_sessionText(e, we, u), textAlign: TextAlign.end, style: GpText.numMd.copyWith(color: g.ink))),
-            SizedBox(width: space6, child: Align(alignment: Alignment.centerRight, child: mark)),
-          ]),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(_dayLabel(st.today, w.localDate), style: GpText.bodyStrong.copyWith(color: g.ink)),
+              ),
+              const SizedBox(width: space2),
+              Flexible(
+                child: Text(
+                  _sessionText(e, we, u),
+                  textAlign: TextAlign.end,
+                  style: GpText.numMd.copyWith(color: g.ink),
+                ),
+              ),
+              SizedBox(
+                width: space6,
+                child: Align(alignment: Alignment.centerRight, child: mark),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -284,142 +334,177 @@ class _DetailState extends State<_Detail> {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Overline(equipmentLabel[e.equipment]!),
-                Text(e.name, style: GpText.title.copyWith(color: g.ink)),
-              ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Overline(equipmentLabel[e.equipment]!),
+                      Text(e.name, style: GpText.title.copyWith(color: g.ink)),
+                    ],
+                  ),
+                ),
+                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
+              ],
             ),
-            GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
-          ]),
-          Center(child: FormPreview(e, size: 200)),
-          const SizedBox(height: space3),
-          if (e.cues.isNotEmpty) ...[
-            const Overline('How to'),
-            const SizedBox(height: space2),
-            for (final (i, cue) in e.cues.take(3).indexed)
-              Padding(padding: const EdgeInsets.only(bottom: space2), child: Text('${i + 1}. $cue', style: body)),
-            if (e.mistake != null)
-              Text.rich(TextSpan(style: body, children: [
-                const TextSpan(text: 'Common mistake: ', style: TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: e.mistake),
-              ])),
-            if (musclesOf(e.id) case final ms when ms.isNotEmpty) ...[
-              const SizedBox(height: space3),
-              Semantics(
-                label: 'Works: ${ms.join(', ')}',
-                excludeSemantics: true,
-                child: Row(children: [
-                  FocusThumb(ms, size: 64),
-                  const SizedBox(width: space3),
-                  Expanded(
-                    child: Wrap(spacing: space2, runSpacing: space2, children: [
-                      for (final m in ms)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: space2, vertical: space1),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: g.lineStrong, width: 1.5),
-                            borderRadius: BorderRadius.circular(radiusSm),
-                          ),
-                          child: Text(m, style: GpText.caption.copyWith(color: g.ink)),
+            Center(child: FormPreview(e, size: 200)),
+            const SizedBox(height: space3),
+            if (e.cues.isNotEmpty) ...[
+              const Overline('How to'),
+              const SizedBox(height: space2),
+              for (final (i, cue) in e.cues.take(3).indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: space2),
+                  child: Text('${i + 1}. $cue', style: body),
+                ),
+              if (e.mistake != null)
+                Text.rich(
+                  TextSpan(
+                    style: body,
+                    children: [
+                      const TextSpan(
+                        text: 'Common mistake: ',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: e.mistake),
+                    ],
+                  ),
+                ),
+              if (musclesOf(e.id) case final ms when ms.isNotEmpty) ...[
+                const SizedBox(height: space3),
+                Semantics(
+                  label: 'Works: ${ms.join(', ')}',
+                  excludeSemantics: true,
+                  child: Row(
+                    children: [
+                      FocusThumb(ms, size: 64),
+                      const SizedBox(width: space3),
+                      Expanded(
+                        child: Wrap(
+                          spacing: space2,
+                          runSpacing: space2,
+                          children: [
+                            for (final m in ms)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: space2, vertical: space1),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: g.lineStrong, width: 1.5),
+                                  borderRadius: BorderRadius.circular(radiusSm),
+                                ),
+                                child: Text(m, style: GpText.caption.copyWith(color: g.ink)),
+                              ),
+                          ],
                         ),
-                    ]),
-                  ),
-                ]),
-              ),
-            ],
-          ],
-          if (e.type != SetType.timeDistance) ...[
-            const SizedBox(height: space4),
-            if (!_editing)
-              Semantics(
-                button: true,
-                label: '$settings. Edit',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: () => setState(() => _editing = true),
-                  borderRadius: BorderRadius.circular(radiusMd),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: tapMin),
-                    padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
-                    decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-                    child: Row(children: [
-                      Expanded(child: Text(settings, style: GpText.body.copyWith(color: g.ink))),
-                      Icon(Icons.edit_outlined, color: g.inkMuted, size: 20),
-                    ]),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            else ...[
-              GpStepper(
-                value: formatSeconds(e.restSec),
-                unit: 'rest',
-                semantic: 'rest',
-                onMinus: e.restSec > 15 ? () => st.setOverride(e.id, restSec: e.restSec - 15) : null,
-                onPlus: e.restSec < 600 ? () => st.setOverride(e.id, restSec: e.restSec + 15) : null,
-              ),
-              if (weighted) ...[
-                const SizedBox(height: space2),
-                GpStepper(
-                  value: '+${formatKg(inc)}',
-                  unit: '$u step',
-                  semantic: 'weight step',
-                  onMinus: k > 0 ? () => st.setOverride(e.id, increment: steps[k - 1]) : null,
-                  onPlus: k < steps.length - 1 ? () => st.setOverride(e.id, increment: steps[k + 1]) : null,
-                ),
               ],
-              if (bar != null) ...[
-                const SizedBox(height: space2),
-                GpStepper(
-                  value: formatWeight(bar, u),
-                  unit: '$u bar',
-                  semantic: 'bar weight',
-                  onMinus: barDisp > barStep * 2 ? () => st.setOverride(e.id, barKg: fromDisplay(barDisp - barStep, u)) : null,
-                  onPlus: barDisp < barStep * 13 ? () => st.setOverride(e.id, barKg: fromDisplay(barDisp + barStep, u)) : null,
-                ),
-              ],
-              Align(
-                alignment: Alignment.centerRight,
-                child: GpButton('Done', kind: BtnKind.ghost, onPressed: () => setState(() => _editing = false)),
-              ),
             ],
-          ],
-          const SizedBox(height: space6),
-          if (h.isEmpty) ...[
-            Center(child: Text('Not done yet', style: GpText.titleSm.copyWith(color: g.ink))),
-          ] else ...[
-            // The last session's slot and plan, so this matches what the workout prefills.
-            if (st.targetFor(e.id, slot: st.slotFor(h.first.$1, e.id), planId: h.first.$1.planId) case final t when e.type != SetType.timeDistance) ...[
-              const Overline('Next target'),
-              Text(
-                switch (e.type) {
+            if (e.type != SetType.timeDistance) ...[
+              const SizedBox(height: space4),
+              if (!_editing)
+                Semantics(
+                  button: true,
+                  label: '$settings. Edit',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => setState(() => _editing = true),
+                    borderRadius: BorderRadius.circular(radiusMd),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: tapMin),
+                      padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
+                      decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(settings, style: GpText.body.copyWith(color: g.ink)),
+                          ),
+                          Icon(Icons.edit_outlined, color: g.inkMuted, size: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                GpStepper(
+                  value: formatSeconds(e.restSec),
+                  unit: 'rest',
+                  semantic: 'rest',
+                  onMinus: e.restSec > 15 ? () => st.setOverride(e.id, restSec: e.restSec - 15) : null,
+                  onPlus: e.restSec < 600 ? () => st.setOverride(e.id, restSec: e.restSec + 15) : null,
+                ),
+                if (weighted) ...[
+                  const SizedBox(height: space2),
+                  GpStepper(
+                    value: '+${formatKg(inc)}',
+                    unit: '$u step',
+                    semantic: 'weight step',
+                    onMinus: k > 0 ? () => st.setOverride(e.id, increment: steps[k - 1]) : null,
+                    onPlus: k < steps.length - 1 ? () => st.setOverride(e.id, increment: steps[k + 1]) : null,
+                  ),
+                ],
+                if (bar != null) ...[
+                  const SizedBox(height: space2),
+                  GpStepper(
+                    value: formatWeight(bar, u),
+                    unit: '$u bar',
+                    semantic: 'bar weight',
+                    onMinus: barDisp > barStep * 2
+                        ? () => st.setOverride(e.id, barKg: fromDisplay(barDisp - barStep, u))
+                        : null,
+                    onPlus: barDisp < barStep * 13
+                        ? () => st.setOverride(e.id, barKg: fromDisplay(barDisp + barStep, u))
+                        : null,
+                  ),
+                ],
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GpButton('Done', kind: BtnKind.ghost, onPressed: () => setState(() => _editing = false)),
+                ),
+              ],
+            ],
+            const SizedBox(height: space6),
+            if (h.isEmpty) ...[
+              Center(
+                child: Text('Not done yet', style: GpText.titleSm.copyWith(color: g.ink)),
+              ),
+            ] else ...[
+              // The last session's slot and plan, so this matches what the workout prefills.
+              if (st.targetFor(e.id, slot: st.slotFor(h.first.$1, e.id), planId: h.first.$1.planId) case final t
+                  when e.type != SetType.timeDistance) ...[
+                const Overline('Next target'),
+                Text(switch (e.type) {
                   SetType.weightReps => '${formatWeightWithUnit(t.weight ?? 0, u)} × ${t.reps}',
                   SetType.repsOnly => '${t.reps} reps',
                   _ => formatSeconds(t.seconds ?? 0),
-                },
-                style: GpText.numMd.copyWith(color: g.ink),
-              ),
+                }, style: GpText.numMd.copyWith(color: g.ink)),
+                const SizedBox(height: space4),
+              ],
+              const Overline('Best set'),
+              Text(formatSet(e, _top(e, h.expand((x) => x.$2.logged)), u), style: GpText.numMd.copyWith(color: g.ink)),
               const SizedBox(height: space4),
+              const Overline('Last sessions'),
+              const SizedBox(height: space2),
+              // Sheets are already surface, so the list sits on surface2.
+              Container(
+                decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusLg)),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < h.length && i < 5; i++) ...[
+                      if (i > 0) Divider(height: 1, thickness: 1, color: g.line),
+                      session(i),
+                    ],
+                  ],
+                ),
+              ),
             ],
-            const Overline('Best set'),
-            Text(formatSet(e, _top(e, h.expand((x) => x.$2.logged)), u), style: GpText.numMd.copyWith(color: g.ink)),
-            const SizedBox(height: space4),
-            const Overline('Last sessions'),
-            const SizedBox(height: space2),
-            // Sheets are already surface, so the list sits on surface2.
-            Container(
-              decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(radiusLg)),
-              child: Column(children: [
-                for (var i = 0; i < h.length && i < 5; i++) ...[
-                  if (i > 0) Divider(height: 1, thickness: 1, color: g.line),
-                  session(i),
-                ],
-              ]),
-            ),
           ],
-        ]),
+        ),
       ),
     );
   }

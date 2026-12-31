@@ -83,14 +83,18 @@ void main() {
   test('a backup naming an unknown exercise restores without a crash', () {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
-    st.debugAddWorkout(Workout(
-      id: 'w1',
-      routineNameSnapshot: 'Old',
-      localDate: '2026-12-01',
-      startedAt: DateTime(2026, 12, 1, 10),
-      finishedAt: DateTime(2026, 12, 1, 11),
-      exercises: [WorkoutExercise('gone-lift', logged: [LoggedSet(weight: 20, reps: 5)])],
-    ));
+    st.debugAddWorkout(
+      Workout(
+        id: 'w1',
+        routineNameSnapshot: 'Old',
+        localDate: '2026-12-01',
+        startedAt: DateTime(2026, 12, 1, 10),
+        finishedAt: DateTime(2026, 12, 1, 11),
+        exercises: [
+          WorkoutExercise('gone-lift', logged: [LoggedSet(weight: 20, reps: 5)]),
+        ],
+      ),
+    );
     final j = jsonDecode(st.backupJson()) as Map<String, Object?>;
     final routine = (j['routines'] as List).first as Map;
     (routine['exercises'] as List).add({'exerciseId': 'gone-lift', 'sets': 3});
@@ -146,15 +150,30 @@ void main() {
     final st = AppState(MemoryStorage());
     final p = st.createPlan('My routines');
     st.saveAsRoutine(
-      Workout(id: 'w', routineNameSnapshot: 'x', localDate: '2026-12-01', startedAt: DateTime(2026, 12, 1), exercises: [WorkoutExercise('plank')]),
+      Workout(
+        id: 'w',
+        routineNameSnapshot: 'x',
+        localDate: '2026-12-01',
+        startedAt: DateTime(2026, 12, 1),
+        exercises: [WorkoutExercise('plank')],
+      ),
       p,
       'R1',
     );
     late BuildContext ctx;
-    await t.pumpWidget(_app(st, Scaffold(body: Builder(builder: (c) {
-      ctx = c;
-      return const SizedBox();
-    }))));
+    await t.pumpWidget(
+      _app(
+        st,
+        Scaffold(
+          body: Builder(
+            builder: (c) {
+              ctx = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
     openPlanSheet(ctx, p);
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Close'));

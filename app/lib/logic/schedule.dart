@@ -95,7 +95,7 @@ String ruleLabel(Plan p, {int weekFirstDay = 0}) {
     case When.setDays:
       return [
         for (var i = 0; i < 7; i++)
-          if (p.days & (1 << ((weekFirstDay + i) % 7)) != 0) weekdayShort[(weekFirstDay + i) % 7]
+          if (p.days & (1 << ((weekFirstDay + i) % 7)) != 0) weekdayShort[(weekFirstDay + i) % 7],
       ].join(' ');
     case When.everyN:
       return everyNLabel(p.everyN);
@@ -104,7 +104,11 @@ String ruleLabel(Plan p, {int weekFirstDay = 0}) {
   }
 }
 
-String everyNLabel(int n) => n == 1 ? 'Every day' : n == 2 ? 'Every other day' : 'Every $n days';
+String everyNLabel(int n) => n == 1
+    ? 'Every day'
+    : n == 2
+    ? 'Every other day'
+    : 'Every $n days';
 
 /// Weekly count line for Finish: "2 of 3 this week" or "3 this week".
 String weekCountLabel(Plan p, List<Workout> ws, DateTime day, {int weekFirstDay = 0}) {

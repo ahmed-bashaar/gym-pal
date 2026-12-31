@@ -12,10 +12,12 @@ void main() {
     final p = st.addStarter(starters.first);
     st.startWorkout(plan: p, routine: st.nextRoutine(p));
 
-    await tester.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const WorkoutScreen()),
-    ));
+    await tester.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(theme: gpTheme(Brightness.light), home: const WorkoutScreen()),
+      ),
+    );
     await tester.pump();
 
     expect(find.text('LOG SET 1 OF 3'), findsOneWidget);

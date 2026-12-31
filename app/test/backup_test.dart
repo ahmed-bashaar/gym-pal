@@ -49,7 +49,13 @@ void main() {
   test('invalid and newer files are rejected without changing state', () {
     final st = _filled();
     final before = _data(st);
-    for (final raw in ['not json', '[]', '{}', '{"schemaVersion": 2}', '{"schemaVersion": 2, "workouts": [{"id": 1}]}']) {
+    for (final raw in [
+      'not json',
+      '[]',
+      '{}',
+      '{"schemaVersion": 2}',
+      '{"schemaVersion": 2, "workouts": [{"id": 1}]}',
+    ]) {
       expect(() => AppState.parseBackup(raw), throwsA(isNot(isA<NewerVersionException>())), reason: raw);
     }
     expect(() => AppState.parseBackup('{"schemaVersion": 99, "workouts": []}'), throwsA(isA<NewerVersionException>()));
@@ -82,10 +88,12 @@ void main() {
 
   testWidgets('settings: units switch, newer file dialog, restore confirm, typed reset', (t) async {
     final st = _filled();
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
+      ),
+    );
     await t.tap(find.text('lb'));
     await t.pump();
     expect(st.units, 'lb');
@@ -104,7 +112,10 @@ void main() {
     final other = AppState(MemoryStorage(), clock: _clock)..addStarter(starters.last);
     unawaited(restoreFlow(ctx, 'gympal-2026-12-18.json', other.backupJson()));
     await t.pumpAndSettle();
-    expect(find.textContaining('has 0 workouts and 1 plan (${starters.last.name}), from 18 Dec.', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('has 0 workouts and 1 plan (${starters.last.name}), from 18 Dec.', findRichText: true),
+      findsOneWidget,
+    );
     await t.tap(find.text('Restore'));
     await t.pumpAndSettle();
     expect(st.workouts, isEmpty);

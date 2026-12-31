@@ -15,9 +15,11 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
 /// Pushes Settings (gear in the top bar of all three tabs).
-Future<void> openSettings(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+Future<void> openSettings(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
 
-String formatTimeOfDay(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+String formatTimeOfDay(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -95,10 +97,7 @@ class SettingsScreen extends StatelessWidget {
                         ('big', 'Big lifts'),
                         ('small', 'Small lifts'),
                         ('bodyweight', 'Bodyweight and holds'),
-                      ].indexed) ...[
-                        if (i > 0) divider(),
-                        _RestRow(category: k, label: l),
-                      ],
+                      ].indexed) ...[if (i > 0) divider(), _RestRow(category: k, label: l)],
                     ],
                   ),
                   section('During a workout'),
@@ -243,10 +242,13 @@ class _RestRowState extends State<_RestRow> {
           excludeSemantics: true,
           child: _Row(
             label: widget.label,
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(formatSeconds(v), style: GpText.numMd.copyWith(color: g.ink)),
-              Icon(_open ? Icons.expand_less : Icons.expand_more, color: g.inkMuted),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(formatSeconds(v), style: GpText.numMd.copyWith(color: g.ink)),
+                Icon(_open ? Icons.expand_less : Icons.expand_more, color: g.inkMuted),
+              ],
+            ),
             onTap: () => setState(() => _open = !_open),
           ),
         ),
@@ -291,7 +293,10 @@ class _Choice extends StatelessWidget {
                 child: Container(
                   constraints: const BoxConstraints(minHeight: tapMin, minWidth: tapMin),
                   padding: const EdgeInsets.symmetric(horizontal: space3),
-                  decoration: BoxDecoration(color: v == value ? g.ink : null, borderRadius: BorderRadius.circular(radiusSm)),
+                  decoration: BoxDecoration(
+                    color: v == value ? g.ink : null,
+                    borderRadius: BorderRadius.circular(radiusSm),
+                  ),
                   // widthFactor keeps each segment its own width (a plain alignment would fill the row).
                   child: Align(
                     widthFactor: 1,
@@ -349,7 +354,9 @@ class _ReminderRow extends StatelessWidget {
           title: Text(plan.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
           // While on, the Remind at row below is the one place the time shows.
           subtitle: Text(
-            plan.reminderOn ? ruleLabel(plan, weekFirstDay: st.weekFirstDay) : '${ruleLabel(plan, weekFirstDay: st.weekFirstDay)} · $time',
+            plan.reminderOn
+                ? ruleLabel(plan, weekFirstDay: st.weekFirstDay)
+                : '${ruleLabel(plan, weekFirstDay: st.weekFirstDay)} · $time',
             style: GpText.caption.copyWith(color: g.inkMuted),
           ),
           activeTrackColor: g.ink,
@@ -403,7 +410,9 @@ Future<void> _backup(BuildContext context) async {
 List<InlineSpan> restoreSummary(String name, Backup b, TextStyle bold, {bool dropsActive = false}) {
   final d = b.data;
   String n(int k, String one) => '$k $one${k == 1 ? '' : 's'}';
-  final plans = d.plans.isEmpty ? 'no plans' : '${n(d.plans.length, 'plan')} (${d.plans.map((p) => p.name).join(', ')})';
+  final plans = d.plans.isEmpty
+      ? 'no plans'
+      : '${n(d.plans.length, 'plan')} (${d.plans.map((p) => p.name).join(', ')})';
   final from = b.exportedAt == null ? '' : ', from ${_shortDay(b.exportedAt!)}';
   return [
     TextSpan(text: '$name has '),
@@ -434,18 +443,29 @@ Future<void> restoreFlow(BuildContext context, String name, String raw) async {
   try {
     b = AppState.parseBackup(raw);
   } on NewerVersionException {
-    return _ok(context, 'Can’t restore this file yet',
-        '$name was made by a newer Gym Pal. Update the app, then restore it. Nothing on this phone has changed.');
+    return _ok(
+      context,
+      'Can’t restore this file yet',
+      '$name was made by a newer Gym Pal. Update the app, then restore it. Nothing on this phone has changed.',
+    );
   } catch (e) {
     debugPrint('Not a backup: $e');
-    return _ok(context, 'That file isn’t a Gym Pal backup',
-        'Choose a file named like gympal-2026-12-18.json. Nothing on this phone has changed.');
+    return _ok(
+      context,
+      'That file isn’t a Gym Pal backup',
+      'Choose a file named like gympal-2026-12-18.json. Nothing on this phone has changed.',
+    );
   }
   final g = context.gp;
   final body = Text.rich(
     TextSpan(
       children: [
-        ...restoreSummary(name, b, GpText.bodyStrong.copyWith(color: g.ink), dropsActive: AppScope.read(context).active != null),
+        ...restoreSummary(
+          name,
+          b,
+          GpText.bodyStrong.copyWith(color: g.ink),
+          dropsActive: AppScope.read(context).active != null,
+        ),
         if (AppScope.read(context).savesBlocked) const TextSpan(text: _replacesUnreadable),
       ],
     ),
@@ -502,8 +522,12 @@ Future<void> _reset(BuildContext context) async {
       ValueListenableBuilder(
         valueListenable: typed,
         // Disabled shows as the muted primary: GpButton's danger fill has no disabled look.
-        builder: (_, ok, _) => GpButton('Reset',
-            kind: ok ? BtnKind.danger : BtnKind.primary, block: true, onPressed: ok ? () => Navigator.pop(c, true) : null),
+        builder: (_, ok, _) => GpButton(
+          'Reset',
+          kind: ok ? BtnKind.danger : BtnKind.primary,
+          block: true,
+          onPressed: ok ? () => Navigator.pop(c, true) : null,
+        ),
       ),
     ],
   );
@@ -514,8 +538,12 @@ Future<void> _reset(BuildContext context) async {
 }
 
 /// Same frame as showGpConfirm, with a widget body and any buttons (one or two, side by side).
-Future<T?> _dialog<T>(BuildContext context,
-    {required String title, required Widget body, required List<Widget> Function(BuildContext) actions}) {
+Future<T?> _dialog<T>(
+  BuildContext context, {
+  required String title,
+  required Widget body,
+  required List<Widget> Function(BuildContext) actions,
+}) {
   final g = context.gp;
   return showDialog<T>(
     context: context,
@@ -525,15 +553,24 @@ Future<T?> _dialog<T>(BuildContext context,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(space6),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: GpText.title.copyWith(color: g.ink)),
-          const SizedBox(height: space3),
-          body,
-          const SizedBox(height: space6),
-          Row(children: [
-            for (final (i, a) in actions(c).indexed) ...[if (i > 0) const SizedBox(width: space2), Expanded(child: a)],
-          ]),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: GpText.title.copyWith(color: g.ink)),
+            const SizedBox(height: space3),
+            body,
+            const SizedBox(height: space6),
+            Row(
+              children: [
+                for (final (i, a) in actions(c).indexed) ...[
+                  if (i > 0) const SizedBox(width: space2),
+                  Expanded(child: a),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

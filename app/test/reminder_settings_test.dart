@@ -12,10 +12,12 @@ void main() {
     final st = AppState(MemoryStorage());
     st.addStarter(starters.firstWhere((s) => s.name == 'Core at home'));
     st.addStarter(starters.first);
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
+      ),
+    );
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.byType(Switch), findsOneWidget);
     expect(find.text('Every other day · 18:00'), findsOneWidget);
@@ -37,10 +39,15 @@ void main() {
 
   testWidgets('exercises: search with no match, then detail sheet', (t) async {
     final st = AppState(MemoryStorage());
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: ExercisesScreen())),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: ExercisesScreen()),
+        ),
+      ),
+    );
     await t.enterText(find.byType(TextField), 'zzz');
     await t.pump();
     expect(find.text('No match'), findsOneWidget);
@@ -56,13 +63,18 @@ void main() {
     final st = AppState(MemoryStorage());
     st.addStarter(starters.firstWhere((s) => s.name == 'Core at home'));
     for (final home in [const SettingsScreen(), const Scaffold(body: ExercisesScreen())]) {
-      await t.pumpWidget(AppScope(
-        state: st,
-        child: MaterialApp(
-          theme: gpTheme(Brightness.dark),
-          home: MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(2)), child: home),
+      await t.pumpWidget(
+        AppScope(
+          state: st,
+          child: MaterialApp(
+            theme: gpTheme(Brightness.dark),
+            home: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: home,
+            ),
+          ),
         ),
-      ));
+      );
       expect(t.takeException(), isNull);
     }
     await st.flush();

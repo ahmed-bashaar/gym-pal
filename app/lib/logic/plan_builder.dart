@@ -32,17 +32,25 @@ class BuilderAnswers {
     experience: Experience.newbie,
   );
 
-  BuilderAnswers copyWith({Set<Gear>? gear, int? daysPerWeek, int? sessionMinutes, Goal? goal, Experience? experience}) =>
-      BuilderAnswers(
-        gear: gear ?? this.gear,
-        daysPerWeek: daysPerWeek ?? this.daysPerWeek,
-        sessionMinutes: sessionMinutes ?? this.sessionMinutes,
-        goal: goal ?? this.goal,
-        experience: experience ?? this.experience,
-      );
+  BuilderAnswers copyWith({
+    Set<Gear>? gear,
+    int? daysPerWeek,
+    int? sessionMinutes,
+    Goal? goal,
+    Experience? experience,
+  }) => BuilderAnswers(
+    gear: gear ?? this.gear,
+    daysPerWeek: daysPerWeek ?? this.daysPerWeek,
+    sessionMinutes: sessionMinutes ?? this.sessionMinutes,
+    goal: goal ?? this.goal,
+    experience: experience ?? this.experience,
+  );
 
   Map<String, Object?> toJson() => {
-    'gear': [for (final g in Gear.values) if (gear.contains(g)) g.name],
+    'gear': [
+      for (final g in Gear.values)
+        if (gear.contains(g)) g.name,
+    ],
     'daysPerWeek': daysPerWeek,
     'sessionMinutes': sessionMinutes,
     'goal': goal.name,
@@ -64,7 +72,15 @@ class BuilderAnswers {
   }
 }
 
-const _compound = {Move.squat, Move.hinge, Move.lunge, Move.horizontalPush, Move.verticalPush, Move.horizontalPull, Move.verticalPull};
+const _compound = {
+  Move.squat,
+  Move.hinge,
+  Move.lunge,
+  Move.horizontalPush,
+  Move.verticalPush,
+  Move.horizontalPull,
+  Move.verticalPull,
+};
 
 const _hp = Move.horizontalPush, _vp = Move.verticalPush, _hl = Move.horizontalPull, _vl = Move.verticalPull;
 
@@ -87,9 +103,25 @@ const _slots = <String, List<Move>>{
 const _splits = <int, (String, List<(String, String, int)>)>{
   2: ('Full body', [('Full body A', 'fullA', 0), ('Full body B', 'fullB', 1)]),
   3: ('Full body', [('Full body A', 'fullA', 0), ('Full body B', 'fullB', 1), ('Full body C', 'fullC', 2)]),
-  4: ('Upper / Lower', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1)]),
-  5: ('Upper / Lower + Push / Pull / Legs', [('Upper', 'upperA', 0), ('Lower', 'lowerA', 0), ('Push', 'push', 1), ('Pull', 'pull', 1), ('Legs', 'legs', 1)]),
-  6: ('Push / Pull / Legs', [('Push A', 'push', 0), ('Pull A', 'pull', 0), ('Legs A', 'legs', 0), ('Push B', 'push', 1), ('Pull B', 'pull', 1), ('Legs B', 'legs', 1)]),
+  4: (
+    'Upper / Lower',
+    [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1)],
+  ),
+  5: (
+    'Upper / Lower + Push / Pull / Legs',
+    [('Upper', 'upperA', 0), ('Lower', 'lowerA', 0), ('Push', 'push', 1), ('Pull', 'pull', 1), ('Legs', 'legs', 1)],
+  ),
+  6: (
+    'Push / Pull / Legs',
+    [
+      ('Push A', 'push', 0),
+      ('Pull A', 'pull', 0),
+      ('Legs A', 'legs', 0),
+      ('Push B', 'push', 1),
+      ('Pull B', 'pull', 1),
+      ('Legs B', 'legs', 1),
+    ],
+  ),
 };
 
 /// Full-body days fall back on these before core work when their own patterns run out.
@@ -98,8 +130,27 @@ const _fullFallback = [Move.squat, Move.hinge, Move.lunge, _hp, _hl, _vp, Move.l
 /// For 5 and 6 days when the gear can't fill the split's days (they would fall
 /// through to extra core work): upper and lower days instead. Still thin: full body.
 const _thinSplits = <int, (String, List<(String, String, int)>)>{
-  5: ('Upper / Lower + Full body', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Full body', 'fullA', 2)]),
-  6: ('Upper / Lower', [('Upper A', 'upperA', 0), ('Lower A', 'lowerA', 0), ('Upper B', 'upperB', 1), ('Lower B', 'lowerB', 1), ('Upper C', 'upperA', 2), ('Lower C', 'lowerB', 2)]),
+  5: (
+    'Upper / Lower + Full body',
+    [
+      ('Upper A', 'upperA', 0),
+      ('Lower A', 'lowerA', 0),
+      ('Upper B', 'upperB', 1),
+      ('Lower B', 'lowerB', 1),
+      ('Full body', 'fullA', 2),
+    ],
+  ),
+  6: (
+    'Upper / Lower',
+    [
+      ('Upper A', 'upperA', 0),
+      ('Lower A', 'lowerA', 0),
+      ('Upper B', 'upperB', 1),
+      ('Lower B', 'lowerB', 1),
+      ('Upper C', 'upperA', 2),
+      ('Lower C', 'lowerB', 2),
+    ],
+  ),
 };
 
 /// Hold start seconds, like the starters use.
@@ -107,9 +158,20 @@ const _holdStart = {'side-plank': 20.0, 'hollow-hold': 20.0};
 
 /// First-session kg where the equipment default below is off, like the starters use.
 const _kgStart = {
-  'leg-press': 60.0, 'lat-pulldown': 25.0, 'seated-row': 25.0, 'machine-row': 25.0, 'face-pull': 15.0,
-  'triceps-pushdown': 15.0, 'goblet-squat': 10.0, 'db-row': 10.0, 'db-rdl': 10.0, 'db-curl': 6.0,
-  'hammer-curl': 6.0, 'kb-swing': 12.0, 'kb-goblet-squat': 12.0, 'calf-raise': 20.0,
+  'leg-press': 60.0,
+  'lat-pulldown': 25.0,
+  'seated-row': 25.0,
+  'machine-row': 25.0,
+  'face-pull': 15.0,
+  'triceps-pushdown': 15.0,
+  'goblet-squat': 10.0,
+  'db-row': 10.0,
+  'db-rdl': 10.0,
+  'db-curl': 6.0,
+  'hammer-curl': 6.0,
+  'kb-swing': 12.0,
+  'kb-goblet-squat': 12.0,
+  'calf-raise': 20.0,
 };
 
 /// First-session kg for a weighted pick; null for barbells (they start at the bar).
@@ -201,7 +263,8 @@ Starter buildPlan(BuilderAnswers a) {
   final splits = [
     _splits[days]!,
     ?_thinSplits[days],
-    if (days > 3) ('Full body', [for (var i = 0; i < days; i++) ('Full body ${'ABCDEF'[i]}', 'full${'ABC'[i % 3]}', i)]),
+    if (days > 3)
+      ('Full body', [for (var i = 0; i < days; i++) ('Full body ${'ABCDEF'[i]}', 'full${'ABC'[i % 3]}', i)]),
   ];
   final built = splits.map(build); // lazy: stops at the first split that fills
   final (planName, out, _) = built.firstWhere((b) => !b.$3, orElse: () => built.last);

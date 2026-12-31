@@ -30,8 +30,15 @@ void main() {
 
   Future<Plan> openSheet(WidgetTester t, AppState st) async {
     final plan = st.addStarter(starters.first);
-    await t.pumpWidget(AppScope(
-        state: st, child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen()))));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: TrainScreen()),
+        ),
+      ),
+    );
     await t.tap(find.text('Full Body'));
     await t.pumpAndSettle();
     return plan;
@@ -82,8 +89,15 @@ void main() {
     final plan = st.addStarter(starters.first);
     st.setWhen(plan, When.everyN, everyN: 2);
     plan.weeklyAim = null;
-    await t.pumpWidget(AppScope(
-        state: st, child: MaterialApp(theme: gpTheme(Brightness.light), home: const Scaffold(body: TrainScreen()))));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: TrainScreen()),
+        ),
+      ),
+    );
     await t.tap(find.text('Full Body'));
     await t.pumpAndSettle();
     await t.tap(find.text('In order'));
@@ -113,8 +127,12 @@ void main() {
   testWidgets('TRAIN-3: system Back on History goes to Train, then leaves', (t) async {
     final st = AppState(MemoryStorage());
     st.addStarter(starters.first);
-    await t.pumpWidget(AppScope(
-        state: st, child: MaterialApp(theme: gpTheme(Brightness.light), home: const Shell())));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(theme: gpTheme(Brightness.light), home: const Shell()),
+      ),
+    );
     await t.pump();
     await t.tap(find.text('History'));
     await t.pumpAndSettle();

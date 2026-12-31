@@ -18,7 +18,8 @@ import 'workout.dart' show showKeypad;
 /// "Gym · " only when 2+ plans exist (Session detail always shows the plan).
 String? _planName(AppState st, Workout w) => st.plan(w.planId)?.name ?? w.planNameSnapshot;
 
-int _minutes(Workout w) => ((w.finishedAt ?? w.startedAt).difference(w.startedAt).inSeconds / 60).round().clamp(1, 1 << 20);
+int _minutes(Workout w) =>
+    ((w.finishedAt ?? w.startedAt).difference(w.startedAt).inSeconds / 60).round().clamp(1, 1 << 20);
 
 /// "Today", "Wed" (within the last 6 days) or "Fri 4 Dec".
 String historyDay(DateTime day, DateTime today) {
@@ -238,7 +239,8 @@ class _SessionScreenState extends State<SessionScreen> {
                     icon: Icon(Icons.more_vert, color: g.ink),
                     onSelected: (v) async {
                       if (v == 0) return _delete(st);
-                      if (await saveAsRoutineFlow(context, st, () => w) && context.mounted) showGpSnack(context, 'Saved as a routine');
+                      if (await saveAsRoutineFlow(context, st, () => w) && context.mounted)
+                        showGpSnack(context, 'Saved as a routine');
                     },
                     itemBuilder: (_) => [
                       const PopupMenuItem(value: 1, child: Text('Save as routine')),
@@ -270,7 +272,10 @@ class _SessionScreenState extends State<SessionScreen> {
                                   constraints: const BoxConstraints(minHeight: tapMin),
                                   child: Align(
                                     alignment: Alignment.centerLeft,
-                                    child: Text(st.exercise(e.exerciseId).name, style: GpText.titleSm.copyWith(color: g.ink)),
+                                    child: Text(
+                                      st.exercise(e.exerciseId).name,
+                                      style: GpText.titleSm.copyWith(color: g.ink),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -349,13 +354,23 @@ class _SetRow extends StatelessWidget {
                   Container(
                     constraints: const BoxConstraints(minWidth: 28),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Text('$n', textAlign: TextAlign.center, style: GpText.numMd.copyWith(color: g.ink, fontSize: 18)),
+                    child: Text(
+                      '$n',
+                      textAlign: TextAlign.center,
+                      style: GpText.numMd.copyWith(color: g.ink, fontSize: 18),
+                    ),
                   ),
                   const SizedBox(width: space3),
                   Expanded(
-                    child: Text(formatSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: g.ink)),
+                    child: Text(
+                      formatSet(ex, s, AppScope.of(context).units),
+                      style: GpText.numMd.copyWith(color: g.ink),
+                    ),
                   ),
-                  if (s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: space2)],
+                  if (s.pr) ...[
+                    const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined),
+                    const SizedBox(width: space2),
+                  ],
                   Icon(Icons.check, color: g.done),
                 ],
               ),
@@ -415,7 +430,9 @@ class _SetEditor extends StatelessWidget {
           if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: space2)],
           GpStepper(
             value: formatWeight(weightKg, u),
-            unit: ex.type == SetType.repsOnly ? '+ $u (optional)' : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
+            unit: ex.type == SetType.repsOnly
+                ? '+ $u (optional)'
+                : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
             semantic: 'weight',
             onMinus: weightKg > minKg ? () => edit(weight: stepWeight(weightKg, -1, inc, u, minKg: minKg)) : null,
             onPlus: () => edit(weight: stepWeight(weightKg, 1, inc, u)),

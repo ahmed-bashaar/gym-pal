@@ -89,18 +89,18 @@ class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => AppScope(
-        state: widget.state,
-        // Rebuilt on state changes so the theme choice applies at once.
-        child: ListenableBuilder(
-          listenable: widget.state,
-          builder: (context, _) => MaterialApp(
-            title: 'Gym Pal',
-            debugShowCheckedModeBanner: false,
-            theme: gpTheme(Brightness.light),
-            darkTheme: gpTheme(Brightness.dark),
-            themeMode: ThemeMode.values.asNameMap()[widget.state.theme] ?? ThemeMode.system,
-            home: const Shell(),
-          ),
-        ),
-      );
+    state: widget.state,
+    // Rebuilt on state changes so the theme choice applies at once.
+    child: ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) => MaterialApp(
+        title: 'Gym Pal',
+        debugShowCheckedModeBanner: false,
+        theme: gpTheme(Brightness.light),
+        darkTheme: gpTheme(Brightness.dark),
+        themeMode: ThemeMode.values.asNameMap()[widget.state.theme] ?? ThemeMode.system,
+        home: const Shell(),
+      ),
+    ),
+  );
 }

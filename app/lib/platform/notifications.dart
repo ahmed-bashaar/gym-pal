@@ -85,7 +85,8 @@ tz.Location resolveZone(String id, Duration offset) {
 const iosMaxReminders = 60;
 
 /// The soonest [max] reminders, for iOS.
-List<Reminder> soonestReminders(List<Reminder> list, int max) => (list.toList()..sort((a, b) => a.at.compareTo(b.at))).take(max).toList();
+List<Reminder> soonestReminders(List<Reminder> list, int max) =>
+    (list.toList()..sort((a, b) => a.at.compareTo(b.at))).take(max).toList();
 
 /// The app's one reminder scheduler (local notifications, no backend).
 final reminderSync = ReminderSync();
@@ -215,26 +216,26 @@ class ReminderSync {
   /// fires while the workout is minimized, the app is in the background or the
   /// phone is locked. [alert] is 'vibrate', 'sound' or 'both'.
   Future<void> scheduleRest(DateTime at, String alert) => _last = _last.then((_) async {
-        if (!_ready) return;
-        final details = _restDetails(alert);
-        // Exact needs the exact-alarm permission; without it fall back to inexact (can be late).
-        for (final mode in const [AndroidScheduleMode.exactAllowWhileIdle, AndroidScheduleMode.inexactAllowWhileIdle]) {
-          try {
-            await _plugin.cancel(id: restId);
-            await _plugin.zonedSchedule(
-              id: restId,
-              title: 'Rest over',
-              body: 'Time for your next set.',
-              scheduledDate: tz.TZDateTime.from(at, tz.local),
-              notificationDetails: details,
-              androidScheduleMode: mode,
-            );
-            return;
-          } catch (e) {
-            debugPrint('Rest alert ($mode) failed: $e');
-          }
-        }
-      });
+    if (!_ready) return;
+    final details = _restDetails(alert);
+    // Exact needs the exact-alarm permission; without it fall back to inexact (can be late).
+    for (final mode in const [AndroidScheduleMode.exactAllowWhileIdle, AndroidScheduleMode.inexactAllowWhileIdle]) {
+      try {
+        await _plugin.cancel(id: restId);
+        await _plugin.zonedSchedule(
+          id: restId,
+          title: 'Rest over',
+          body: 'Time for your next set.',
+          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: mode,
+        );
+        return;
+      } catch (e) {
+        debugPrint('Rest alert ($mode) failed: $e');
+      }
+    }
+  });
 
   // Android fixes sound and vibration per channel, so one channel per choice.
   // onlyAlertOnce: the in-app "rest over now" and the scheduled one never alert twice.
@@ -267,7 +268,12 @@ class ReminderSync {
         alerted = true;
         if ((await _plugin.getActiveNotifications()).any((n) => n.id == restId)) return;
         await _plugin.cancel(id: restId);
-        await _plugin.show(id: restId, title: 'Rest over', body: 'Time for your next set.', notificationDetails: _restDetails(alert));
+        await _plugin.show(
+          id: restId,
+          title: 'Rest over',
+          body: 'Time for your next set.',
+          notificationDetails: _restDetails(alert),
+        );
       } catch (e) {
         alerted = false;
         debugPrint('Rest alert failed: $e');
@@ -277,38 +283,39 @@ class ReminderSync {
   }
 
   Future<void> cancelRest() => _last = _last.then((_) async {
-        if (!_ready) return;
-        try {
-          await _plugin.cancel(id: restId);
-        } catch (_) {}
-      });
+    if (!_ready) return;
+    try {
+      await _plugin.cancel(id: restId);
+    } catch (_) {}
+  });
 
   /// Fixed id of the ongoing workout notification.
   static const ongoingId = 9998;
   String? _ongoingKey;
   bool _ongoingPending = false;
 
-  static NotificationDetails _ongoingDetails(DateTime when, {required bool countDown, required String sub}) => NotificationDetails(
-    android: AndroidNotificationDetails(
-      'workout',
-      'Workout in progress',
-      channelDescription: 'Your rest timer while you work out',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      autoCancel: false,
-      onlyAlertOnce: true,
-      playSound: false,
-      enableVibration: false,
-      visibility: NotificationVisibility.public,
-      category: AndroidNotificationCategory.workout,
-      subText: sub,
-      when: when.millisecondsSinceEpoch,
-      usesChronometer: true,
-      chronometerCountDown: countDown,
-    ),
-    iOS: const DarwinNotificationDetails(presentSound: false, presentBanner: false, presentList: true),
-  );
+  static NotificationDetails _ongoingDetails(DateTime when, {required bool countDown, required String sub}) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'workout',
+          'Workout in progress',
+          channelDescription: 'Your rest timer while you work out',
+          importance: Importance.low,
+          priority: Priority.low,
+          ongoing: true,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          playSound: false,
+          enableVibration: false,
+          visibility: NotificationVisibility.public,
+          category: AndroidNotificationCategory.workout,
+          subText: sub,
+          when: when.millisecondsSinceEpoch,
+          usesChronometer: true,
+          chronometerCountDown: countDown,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: false, presentBanner: false, presentList: true),
+      );
 
   /// Shows or updates the ongoing workout notification: counting down to
   /// [restEnd] while resting, else counting up from [startedAt]. Repeated calls
@@ -439,7 +446,9 @@ class ReminderSync {
   Future<void> requestOnTimeAlerts() async {
     if (!_ready) return;
     try {
-      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestExactAlarmsPermission();
     } catch (_) {}
   }
 

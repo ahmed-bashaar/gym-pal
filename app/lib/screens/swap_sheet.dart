@@ -46,7 +46,10 @@ List<Exercise> swapAlternatives(AppState st, Workout w, Exercise ex) {
   final taken = {for (final e in w.exercises) e.exerciseId};
   final xs =
       st.exercises.values
-          .where((x) => x.area == ex.area && _family(x.type) == _family(ex.type) && fits(x.equipment) && !taken.contains(x.id))
+          .where(
+            (x) =>
+                x.area == ex.area && _family(x.type) == _family(ex.type) && fits(x.equipment) && !taken.contains(x.id),
+          )
           .toList()
         // "Same muscles, different equipment": most shared muscles first, then other equipment,
         // then names sharing a word (bench press → dumbbell bench press).
@@ -62,7 +65,8 @@ List<Exercise> swapAlternatives(AppState st, Workout w, Exercise ex) {
 }
 
 const _kitWords = {'barbell', 'dumbbell', 'cable', 'machine'};
-Set<String> _words(String n) => n.toLowerCase().split(RegExp(r'[^a-z]+')).where((x) => x.length > 2 && !_kitWords.contains(x)).toSet();
+Set<String> _words(String n) =>
+    n.toLowerCase().split(RegExp(r'[^a-z]+')).where((x) => x.length > 2 && !_kitWords.contains(x)).toSet();
 int _shared(String a, String b) => _words(a).intersection(_words(b)).length;
 int _sharedMuscles(String a, String b) => musclesOf(a).toSet().intersection(musclesOf(b).toSet()).length;
 
@@ -130,7 +134,10 @@ class _SwapSheetState extends State<_SwapSheet> {
                 child: Chip(
                   label: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [Flexible(child: Text(kitLabel[swapKit(st, w)]!)), const Icon(Icons.arrow_drop_down, size: 20)],
+                    children: [
+                      Flexible(child: Text(kitLabel[swapKit(st, w)]!)),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
                   ),
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                 ),
@@ -182,7 +189,8 @@ class _SwapSheetState extends State<_SwapSheet> {
                               'Use',
                               semantic: 'Use ${a.name}',
                               kind: BtnKind.secondary,
-                              onPressed: () => Navigator.pop(context, (skip: false, exerciseId: a.id, always: _always && inRoutine)),
+                              onPressed: () =>
+                                  Navigator.pop(context, (skip: false, exerciseId: a.id, always: _always && inRoutine)),
                             ),
                           ],
                         ),

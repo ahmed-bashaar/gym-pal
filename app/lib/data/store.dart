@@ -124,7 +124,8 @@ class AppState extends ChangeNotifier {
   static const restBaseline = {'big': 120, 'small': 90, 'bodyweight': 60};
 
   /// Big lifts are the library's 2-minute lifts; reps-only, holds and bodyweight share one.
-  static String restCategory(Exercise e) => e.type == SetType.hold || e.type == SetType.repsOnly || e.equipment == Equipment.bodyweight
+  static String restCategory(Exercise e) =>
+      e.type == SetType.hold || e.type == SetType.repsOnly || e.equipment == Equipment.bodyweight
       ? 'bodyweight'
       : e.restSec >= 120
       ? 'big'
@@ -295,7 +296,9 @@ class AppState extends ChangeNotifier {
   void _fromJson(Map<String, Object?> j) {
     final v = (j['schemaVersion'] as num?)?.toInt() ?? 1;
     if (v > schemaVersion) throw const NewerVersionException();
-    List<Map<String, Object?>> list(String k) => [for (final x in (j[k] as List? ?? const [])) (x as Map).cast<String, Object?>()];
+    List<Map<String, Object?>> list(String k) => [
+      for (final x in (j[k] as List? ?? const [])) (x as Map).cast<String, Object?>(),
+    ];
     for (final e in list('customExercises')) {
       final ex = Exercise.fromJson(e);
       exercises[ex.id] = ex;
@@ -321,7 +324,8 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll({
         for (final MapEntry(:key, :value) in ((j['exerciseOverrides'] as Map?) ?? const {}).entries)
-          if (exercises.containsKey(key)) key as String: {for (final o in (value as Map).entries) o.key as String: o.value as num},
+          if (exercises.containsKey(key))
+            key as String: {for (final o in (value as Map).entries) o.key as String: o.value as num},
       });
     defaultRest
       ..clear()
@@ -425,8 +429,17 @@ class AppState extends ChangeNotifier {
   /// step defaults to 5 lb and the bar to 45 lb.
   Exercise exercise(String id) {
     // An id no longer in the library (an old backup) still shows in History.
-    final e = exercises[id] ??
-        Exercise(id: id, name: 'Removed exercise', type: SetType.weightReps, area: Area.push, equipment: Equipment.machine, restSec: 90, custom: true);
+    final e =
+        exercises[id] ??
+        Exercise(
+          id: id,
+          name: 'Removed exercise',
+          type: SetType.weightReps,
+          area: Area.push,
+          equipment: Equipment.machine,
+          restSec: 90,
+          custom: true,
+        );
     final o = overrides[id] ?? const <String, num>{};
     final lb = units == 'lb';
     final inc = o['inc_$units']?.toDouble();
@@ -590,8 +603,13 @@ class AppState extends ChangeNotifier {
   List<RoutineExercise> _validExercises(List<RoutineExercise> exs) => [
     for (final e in exs)
       if (exercises.containsKey(e.exerciseId))
-        RoutineExercise(e.exerciseId,
-            sets: e.sets.clamp(1, 10), repsMin: e.repsMin.clamp(1, 100), repsMax: e.repsMax.clamp(e.repsMin.clamp(1, 100), 100), start: e.start),
+        RoutineExercise(
+          e.exerciseId,
+          sets: e.sets.clamp(1, 10),
+          repsMin: e.repsMin.clamp(1, 100),
+          repsMax: e.repsMax.clamp(e.repsMin.clamp(1, 100), 100),
+          start: e.start,
+        ),
   ];
 
   /// Saves a whole edited plan in one go: [name] and [edited] routines in order,
@@ -602,7 +620,8 @@ class AppState extends ChangeNotifier {
   /// routine of the workout in progress (like the Plan sheet's Delete).
   bool savePlan(Plan p, String name, List<(String?, String, List<RoutineExercise>)> edited) {
     final n = name.trim();
-    if (n.isEmpty || edited.isEmpty || plans.any((x) => x != p && x.name.toLowerCase() == n.toLowerCase())) return false;
+    if (n.isEmpty || edited.isEmpty || plans.any((x) => x != p && x.name.toLowerCase() == n.toLowerCase()))
+      return false;
     final old = [...p.routineIds];
     final busy = active?.routineId;
     if (old.contains(busy) && !edited.any((e) => e.$1 == busy)) return false;
@@ -643,7 +662,9 @@ class AppState extends ChangeNotifier {
       localDate: dayKey(today),
       startedAt: now,
       repeat: repeat,
-      exercises: [for (final e in routine?.exercises ?? const <RoutineExercise>[]) WorkoutExercise(e.exerciseId, planned: e.sets)],
+      exercises: [
+        for (final e in routine?.exercises ?? const <RoutineExercise>[]) WorkoutExercise(e.exerciseId, planned: e.sets),
+      ],
     );
     active = w;
     _changed();
@@ -652,7 +673,8 @@ class AppState extends ChangeNotifier {
 
   /// Routine slot for an exercise in the active workout (rep range, start weight).
   RoutineExercise slotFor(Workout w, String exerciseId) =>
-      routines[w.routineId]?.exercises.where((e) => e.exerciseId == exerciseId).firstOrNull ?? RoutineExercise(exerciseId);
+      routines[w.routineId]?.exercises.where((e) => e.exerciseId == exerciseId).firstOrNull ??
+      RoutineExercise(exerciseId);
 
   Target activeTarget(WorkoutExercise e) =>
       target(exercise(e.exerciseId), slotFor(active!, e.exerciseId), workouts, planId: active!.planId, units: units);
@@ -688,7 +710,10 @@ class AppState extends ChangeNotifier {
     final ex = exercise(exerciseId);
     final later = from == active
         ? <Workout>[]
-        : ([for (final x in workouts) if (!x.startedAt.isBefore(from.startedAt)) x]..sort((a, b) => _before(a, b) ? -1 : 1));
+        : ([
+            for (final x in workouts)
+              if (!x.startedAt.isBefore(from.startedAt)) x,
+          ]..sort((a, b) => _before(a, b) ? -1 : 1));
     for (final w in [...later, ?active]) {
       _prFor(ex, w);
     }
@@ -826,7 +851,9 @@ class AppState extends ChangeNotifier {
   /// (see [keptExercises]), keeping the settings of the ones it already had.
   void updateRoutine(Routine r, List<WorkoutExercise> kept) {
     final old = {for (final e in r.exercises) e.exerciseId: e};
-    r.exercises = [for (final e in kept) old[e.exerciseId] ?? RoutineExercise(e.exerciseId, sets: e.planned.clamp(1, 10))];
+    r.exercises = [
+      for (final e in kept) old[e.exerciseId] ?? RoutineExercise(e.exerciseId, sets: e.planned.clamp(1, 10)),
+    ];
     _changed();
   }
 

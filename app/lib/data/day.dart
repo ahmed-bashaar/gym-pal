@@ -19,8 +19,7 @@ int daysBetween(DateTime a, DateTime b) => b.difference(a).inDays;
 int weekdayIndex(DateTime d) => d.weekday - 1;
 
 /// Start of the week containing [d]. [firstDay] uses the mask index (Mon = 0, Sun = 6).
-DateTime weekStart(DateTime d, int firstDay) =>
-    addDays(d, -((weekdayIndex(d) - firstDay) % 7));
+DateTime weekStart(DateTime d, int firstDay) => addDays(d, -((weekdayIndex(d) - firstDay) % 7));
 
 const weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

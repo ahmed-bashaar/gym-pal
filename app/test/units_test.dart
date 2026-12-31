@@ -64,9 +64,11 @@ void main() {
 
   test('exercise settings override rest, step (per unit) and bar, persist and reset', () async {
     final mem = MemoryStorage();
-    final st = AppState(mem)
-      ..setOverride('bench-press', restSec: 150, increment: 1.25, barKg: 15);
-    expect([st.exercise('bench-press').restSec, st.exercise('bench-press').increment, st.exercise('bench-press').barKg], [150, 1.25, 15]);
+    final st = AppState(mem)..setOverride('bench-press', restSec: 150, increment: 1.25, barKg: 15);
+    expect(
+      [st.exercise('bench-press').restSec, st.exercise('bench-press').increment, st.exercise('bench-press').barKg],
+      [150, 1.25, 15],
+    );
     st.setUnits('lb');
     expect(toDisplay(st.exercise('bench-press').increment, 'lb'), 5); // the kg step does not carry over
     await st.flush();
@@ -80,13 +82,20 @@ void main() {
   testWidgets('Exercise detail: target, settings row edits, lb display', (t) async {
     final st = AppState(MemoryStorage());
     _done(st, 'bench-press', [for (var i = 0; i < 3; i++) (40, 12)]);
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(
-        theme: gpTheme(Brightness.light),
-        home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => showExerciseDetail(c, 'bench-press'), child: const Text('open')))),
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: Scaffold(
+            body: Builder(
+              builder: (c) =>
+                  TextButton(onPressed: () => showExerciseDetail(c, 'bench-press'), child: const Text('open')),
+            ),
+          ),
+        ),
       ),
-    ));
+    );
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.text('42.5 kg × 8'), findsOneWidget);
@@ -113,10 +122,15 @@ void main() {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     final w = _done(st, 'bench-press', [(40, 10)]);
-    await t.pumpWidget(AppScope(
-      state: st,
-      child: MaterialApp(theme: gpTheme(Brightness.light), home: SessionScreen(workout: w)),
-    ));
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: SessionScreen(workout: w),
+        ),
+      ),
+    );
     await t.tap(find.text('Bench press'));
     await t.pumpAndSettle();
     expect(find.text('BEST SET'), findsOneWidget);

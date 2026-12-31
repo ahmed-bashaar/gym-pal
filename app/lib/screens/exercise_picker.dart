@@ -25,7 +25,10 @@ String formatSet(Exercise ex, LoggedSet s, String units) => switch (ex.type) {
   SetType.weightReps => '${formatWeightWithUnit(s.weight ?? 0, units)} × ${s.reps ?? 0}',
   SetType.repsOnly => '${s.reps ?? 0} reps${(s.weight ?? 0) > 0 ? ' + ${formatWeightWithUnit(s.weight!, units)}' : ''}',
   SetType.hold => formatSeconds(s.seconds ?? 0),
-  SetType.timeDistance => [formatSeconds(s.seconds ?? 0), if ((s.distanceKm ?? 0) > 0) '${formatKg(s.distanceKm!)} km'].join(' · '),
+  SetType.timeDistance => [
+    formatSeconds(s.seconds ?? 0),
+    if ((s.distanceKm ?? 0) > 0) '${formatKg(s.distanceKm!)} km',
+  ].join(' · '),
 };
 
 /// Area for a new exercise when no area chip is selected.
@@ -39,39 +42,49 @@ Area _areaFor(SetType t, Area? chosen) =>
 
 /// Set type chips for a new exercise ("How do you log it?").
 Widget _typeChips(ValueChanged<SetType> onPick) => Wrap(
-      spacing: space2,
-      runSpacing: space2,
-      children: [
-        for (final t in SetType.values)
-          ActionChip(
-            label: Text(typeLabel[t]!),
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            onPressed: () => onPick(t),
-          ),
-      ],
-    );
+  spacing: space2,
+  runSpacing: space2,
+  children: [
+    for (final t in SetType.values)
+      ActionChip(
+        label: Text(typeLabel[t]!),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        onPressed: () => onPick(t),
+      ),
+  ],
+);
 
 /// "How do you log it?" sheet that adds [name] as the user's own exercise.
 /// Returns it, or null when closed.
-Future<Exercise?> showCreateExercise(BuildContext context, String name, {Area? area}) =>
-    showGpSheet<Exercise>(context, builder: (c) {
-      final g = c.gp;
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(child: Text('Create “$name”', style: GpText.title.copyWith(color: g.ink))),
-              GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
-            ]),
+Future<Exercise?> showCreateExercise(BuildContext context, String name, {Area? area}) => showGpSheet<Exercise>(
+  context,
+  builder: (c) {
+    final g = c.gp;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Create “$name”', style: GpText.title.copyWith(color: g.ink)),
+                ),
+                GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
+              ],
+            ),
             const SizedBox(height: space2),
             Text('How do you log it?', style: GpText.body.copyWith(color: g.ink)),
             const SizedBox(height: space2),
             _typeChips((t) => Navigator.pop(c, AppScope.read(c).addCustomExercise(name, t, _areaFor(t, area)))),
-          ]),
+          ],
         ),
-      );
-    });
+      ),
+    );
+  },
+);
 
 class _Picker extends StatefulWidget {
   const _Picker();
@@ -101,7 +114,8 @@ class _PickerState extends State<_Picker> {
     final recent = <String>[];
     for (final w in st.workouts.toList()..sort((a, b) => b.startedAt.compareTo(a.startedAt))) {
       for (final e in w.exercises) {
-        if (recent.length < 8 && !recent.contains(e.exerciseId) && st.exercises.containsKey(e.exerciseId)) recent.add(e.exerciseId);
+        if (recent.length < 8 && !recent.contains(e.exerciseId) && st.exercises.containsKey(e.exerciseId))
+          recent.add(e.exerciseId);
       }
     }
     final browsing = q.isEmpty && _area == null && recent.isNotEmpty;
@@ -124,7 +138,11 @@ class _PickerState extends State<_Picker> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (last != null) Text(formatSet(e, last.$2.logged.first, st.units), style: GpText.caption.copyWith(color: g.inkMuted)),
+                      if (last != null)
+                        Text(
+                          formatSet(e, last.$2.logged.first, st.units),
+                          style: GpText.caption.copyWith(color: g.inkMuted),
+                        ),
                     ],
                   ),
                 ),
@@ -136,7 +154,8 @@ class _PickerState extends State<_Picker> {
       );
     }
 
-    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(space4, space4, space4, space2), child: Overline(t));
+    Widget head(String t) =>
+        Padding(padding: const EdgeInsets.fromLTRB(space4, space4, space4, space2), child: Overline(t));
 
     return Column(
       children: [
@@ -166,7 +185,10 @@ class _PickerState extends State<_Picker> {
               filled: true,
               fillColor: g.surface2,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(radiusMd),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
         ),

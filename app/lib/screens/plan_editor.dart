@@ -26,8 +26,12 @@ String slotLabel(Exercise ex, RoutineExercise e) => switch (ex.type) {
 
 /// Leading widget of an exercise row (editor and built plan): its focus areas.
 /// Hidden from screen readers: the row already reads the name.
-Widget exerciseThumb(BuildContext context, Exercise ex) =>
-    ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(right: space2), child: FocusThumb.exercise(ex.id, size: 44)));
+Widget exerciseThumb(BuildContext context, Exercise ex) => ExcludeSemantics(
+  child: Padding(
+    padding: const EdgeInsets.only(right: space2),
+    child: FocusThumb.exercise(ex.id, size: 44),
+  ),
+);
 
 /// A fresh slot for an exercise picked in the editor.
 RoutineExercise _newSlot(Exercise ex) => switch (ex.type) {

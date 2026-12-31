@@ -64,20 +64,24 @@ class _ShellState extends State<Shell> {
         if (!popped) setState(() => _tab = 0);
       },
       child: Scaffold(
-        body: Column(children: [
-          Expanded(child: IndexedStack(index: _tab, children: pages)),
-          if (st.savesBlocked)
-            Container(
-              width: double.infinity,
-              color: g.dangerFill,
-              padding: const EdgeInsets.all(space3),
-              child: Text(
-                'Can’t read your saved data. Changes aren’t being saved.',
-                style: GpText.caption.copyWith(color: g.onDanger),
-              ),
+        body: Column(
+          children: [
+            Expanded(
+              child: IndexedStack(index: _tab, children: pages),
             ),
-          if (st.active != null && _tab != 0) const ResumeBar(),
-        ]),
+            if (st.savesBlocked)
+              Container(
+                width: double.infinity,
+                color: g.dangerFill,
+                padding: const EdgeInsets.all(space3),
+                child: Text(
+                  'Can’t read your saved data. Changes aren’t being saved.',
+                  style: GpText.caption.copyWith(color: g.onDanger),
+                ),
+              ),
+            if (st.active != null && _tab != 0) const ResumeBar(),
+          ],
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),

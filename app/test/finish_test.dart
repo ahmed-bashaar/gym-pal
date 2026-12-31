@@ -28,7 +28,8 @@ void main() {
       _app(
         st,
         Builder(
-          builder: (c) => TextButton(onPressed: () async => saved = await showFinishSheet(c), child: const Text('open')),
+          builder: (c) =>
+              TextButton(onPressed: () async => saved = await showFinishSheet(c), child: const Text('open')),
         ),
       ),
     );
@@ -95,7 +96,12 @@ void main() {
 
   Future<void> openSheet(WidgetTester tester, AppState st) async {
     await tester.pumpWidget(
-      _app(st, Builder(builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')))),
+      _app(
+        st,
+        Builder(
+          builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')),
+        ),
+      ),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -166,7 +172,14 @@ void main() {
       st.logSet(w.exercises.first, LoggedSet(weight: weight, reps: 10));
       if (weight == 20) st.finishActive();
     }
-    await tester.pumpWidget(_app(st, Builder(builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')))));
+    await tester.pumpWidget(
+      _app(
+        st,
+        Builder(
+          builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')),
+        ),
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     final exerciseRow = find.ancestor(of: find.text('Back squat'), matching: find.byType(Row)).first;

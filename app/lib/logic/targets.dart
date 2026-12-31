@@ -56,7 +56,11 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       case SetType.timeDistance:
         return Target(seconds: (slot.start ?? 600).round(), firstTime: true);
       case SetType.weightReps:
-        return Target(weight: roundToLoadable(slot.start ?? ex.barKg ?? 10, units, ex.increment), reps: slot.repsMax, firstTime: true);
+        return Target(
+          weight: roundToLoadable(slot.start ?? ex.barKg ?? 10, units, ex.increment),
+          reps: slot.repsMax,
+          firstTime: true,
+        );
     }
   }
   final sets = last.$2.logged;
@@ -66,7 +70,12 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       final s = sets.map((x) => x.seconds ?? 0).reduce((a, b) => a < b ? a : b);
       final allHit = sets.length >= slot.sets && s >= (top.seconds ?? 0);
       final next = allHit ? s + 5 : s;
-      return Target(seconds: next, firstTime: false, lastText: '${sets.length} × ${formatSeconds(s)}', upTo: next > s ? formatSeconds(next) : null);
+      return Target(
+        seconds: next,
+        firstTime: false,
+        lastText: '${sets.length} × ${formatSeconds(s)}',
+        upTo: next > s ? formatSeconds(next) : null,
+      );
     case SetType.repsOnly:
       final r = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
       return Target(reps: r + 1, firstTime: false, lastText: '${sets.length} × $r', upTo: '${r + 1} reps');
@@ -82,10 +91,22 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       final lastText = '${work.length} × $minReps @ ${formatWeightWithUnit(w, units)}';
       if (allTop) {
         final heavier = roundToLoadable(w + ex.increment, units, ex.increment);
-        return Target(weight: heavier, reps: slot.repsMin, firstTime: false, lastText: lastText, upTo: formatWeightWithUnit(heavier, units));
+        return Target(
+          weight: heavier,
+          reps: slot.repsMin,
+          firstTime: false,
+          lastText: lastText,
+          upTo: formatWeightWithUnit(heavier, units),
+        );
       }
       final reps = (minReps + 1).clamp(slot.repsMin, slot.repsMax);
-      return Target(weight: roundToLoadable(w, units, ex.increment, down: true), reps: reps, firstTime: false, lastText: lastText, upTo: reps > minReps ? '$reps reps' : null);
+      return Target(
+        weight: roundToLoadable(w, units, ex.increment, down: true),
+        reps: reps,
+        firstTime: false,
+        lastText: lastText,
+        upTo: reps > minReps ? '$reps reps' : null,
+      );
   }
 }
 

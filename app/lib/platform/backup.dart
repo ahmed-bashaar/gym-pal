@@ -17,7 +17,12 @@ Future<String?> shareBackup(AppState st) async {
   final name = backupName(st.today);
   final f = File('${(await getTemporaryDirectory()).path}/$name');
   await f.writeAsString(st.backupJson(), flush: true);
-  final r = await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: name));
+  final r = await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(f.path, mimeType: 'application/json')],
+      title: name,
+    ),
+  );
   if (r.status == ShareResultStatus.dismissed) return null;
   st.markBackedUp();
   return name;
