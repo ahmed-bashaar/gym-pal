@@ -43,7 +43,7 @@ class _GpButtonState extends State<GpButton> {
 
   void _handleTap() {
     final now = DateTime.now();
-    if (_isRepeatTap(now)) return;
+    if (isDoubleTap(firstTapAt: _lastTapAt, now: now)) return;
 
     final isGuardedAfterSheet = widget.xl || widget.kind == BtnKind.primary;
     if (isGuardedAfterSheet && isLeftoverSheetTap(context, now: now, shownAt: _shownAt)) return;
@@ -51,11 +51,6 @@ class _GpButtonState extends State<GpButton> {
     _lastTapAt = now;
     HapticFeedback.selectionClick();
     widget.onPressed?.call();
-  }
-
-  bool _isRepeatTap(DateTime now) {
-    final lastTapAt = _lastTapAt;
-    return lastTapAt != null && now.difference(lastTapAt) < doubleTapWindow;
   }
 
   @override

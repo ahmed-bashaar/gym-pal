@@ -5,6 +5,7 @@ import '../data/starter_plans.dart';
 import '../logic/builder_answers.dart';
 import '../logic/plan_builder.dart';
 import '../ui/app_scope.dart';
+import '../ui/tap_guard.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'build_plan_questions.dart';
@@ -19,8 +20,6 @@ enum _Step { gear, daysPerWeek, sessionMinutes, goal, experience, builtPlan }
 
 /// Every step but the last is a question.
 final _questionCount = _Step.builtPlan.index;
-
-const _doubleTapWindow = Duration(seconds: 1);
 
 class BuildPlanScreen extends StatefulWidget {
   const BuildPlanScreen({super.key});
@@ -38,8 +37,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   void _answer(BuilderAnswers answers) {
     // The next question's options land under the finger: a double tap's second tap is ignored for 1 s, like GpButton.
     final now = DateTime.now();
-    final lastAnsweredAt = _answeredAt;
-    if (lastAnsweredAt != null && now.difference(lastAnsweredAt) < _doubleTapWindow) return;
+    if (isDoubleTap(firstTapAt: _answeredAt, now: now)) return;
     _answeredAt = now;
 
     setState(() {

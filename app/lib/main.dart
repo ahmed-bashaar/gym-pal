@@ -7,6 +7,7 @@ import 'data/store.dart';
 import 'platform/notifications.dart';
 import 'screens/shell.dart';
 import 'ui/app_scope.dart';
+import 'ui/double_tap_guard.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -34,6 +35,8 @@ class GymPalApp extends StatefulWidget {
 /// Keeps "today" current and the state saved while the app comes and goes.
 class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
   AppState get _appState => widget.state;
+
+  final _screenChanges = ScreenChanges();
 
   Timer? _midnightTimer;
   Timer? _dayCheckTimer;
@@ -95,6 +98,8 @@ class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
         theme: gpTheme(Brightness.light),
         darkTheme: gpTheme(Brightness.dark),
         themeMode: ThemeMode.values.asNameMap()[_appState.theme] ?? ThemeMode.system,
+        navigatorObservers: [_screenChanges],
+        builder: (_, child) => DoubleTapGuard(screenChanges: _screenChanges, child: child!),
         home: const Shell(),
       ),
     ),
