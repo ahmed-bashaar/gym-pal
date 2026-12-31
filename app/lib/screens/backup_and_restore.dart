@@ -16,8 +16,13 @@ const replacesUnreadableText = ' Your saved data that can’t be read right now 
 
 Future<void> backUpToFile(BuildContext context) async {
   if (kIsWeb) return showGpSnack(context, _noWeb);
+  final appState = AppScope.read(context);
+  await appState.retryRead();
+  if (!context.mounted) return;
+  if (appState.savesBlocked) return showGpSnack(context, 'Can’t read your saved data, so no backup was made.');
+
   try {
-    final fileName = await shareBackup(AppScope.read(context));
+    final fileName = await shareBackup(appState);
     if (fileName != null && context.mounted) showGpSnack(context, 'Backup saved · $fileName');
   } catch (error) {
     debugPrint('Backup failed: $error');

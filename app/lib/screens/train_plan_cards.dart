@@ -11,6 +11,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'plan_sheet.dart';
 import 'routine_picker.dart';
+import 'session.dart';
 import 'shell.dart';
 
 /// A plan that is due or ready today, or was already trained today.
@@ -140,11 +141,7 @@ class _DoneToday extends StatelessWidget {
 /// "Push day done · 42 min".
 String _doneLabel(Workout? workout) {
   final done = '${workout?.routineNameSnapshot ?? 'Workout'} done';
-  final finishedAt = workout?.finishedAt;
-  if (workout == null || finishedAt == null) return done;
-
-  final minutes = finishedAt.difference(workout.startedAt).inMinutes.clamp(1, 999);
-  return '$done · $minutes min';
+  return workout == null ? done : '$done · ${workoutMinutes(workout)} min';
 }
 
 /// "Bench press 80 kg × 8, +2 more"; null when the workout has no new best.

@@ -8,11 +8,15 @@ import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/main.dart';
 import 'package:gym_pal/screens/exercise_picker.dart';
 import 'package:gym_pal/screens/plan_sheet.dart';
+import 'package:gym_pal/screens/routine_picker.dart';
 import 'package:gym_pal/screens/session_set_editor.dart';
 import 'package:gym_pal/screens/set_steppers.dart';
+import 'package:gym_pal/screens/settings.dart';
 import 'package:gym_pal/ui/app_scope.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'screen_tester.dart';
 
 /// Reading fails until [isLocked] is cleared.
 class _LockedStorage extends MemoryStorage {
@@ -190,6 +194,70 @@ void main() {
 
     expect(reopened.theme, 'dark');
     expect(reopened.restAlert, 'sound');
+  });
+
+  test('an exercise setting changed while the file was unreadable leaves its other settings alone', () async {
+    final saved = AppState(MemoryStorage())..setOverride('bench-press', barKg: 15);
+    final storage = _LockedStorage(jsonEncode(saved.toJson()));
+    final reopened = AppState(storage);
+    await reopened.load();
+    reopened.setOverride('bench-press', restSec: 180);
+
+    storage.isLocked = false;
+    await reopened.retryRead();
+
+    expect(reopened.exercise('bench-press').barKg, 15);
+    expect(reopened.exercise('bench-press').restSec, 180);
+  });
+
+  testWidgets('no backup is made while the saved data can’t be read', (tester) async {
+    setPhone(tester);
+    final storage = _LockedStorage('{}');
+    final appState = AppState(storage);
+    await appState.load();
+    await tester.pumpWidget(
+      AppScope(
+        state: appState,
+        child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
+      ),
+    );
+
+    await tester.scrollUntilVisible(find.text('Back up to file'), 200);
+    await tester.tap(find.text('Back up to file'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Can’t read your saved data, so no backup was made.'), findsOneWidget);
+    expect(appState.lastBackupOn, isNull);
+    await closeApp(tester);
+  });
+
+  test('a routine done in another year says so in the picker', () {
+    var now = DateTime(2025, 12, 3, 10);
+    final appState = AppState(MemoryStorage(), clock: () => now);
+    final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    appState
+      ..logSet(workout.exercises.single, LoggedSet(weight: 60, reps: 5))
+      ..finishActive();
+    now = DateTime(2026, 12, 31, 10);
+
+    expect(lastLabel(appState, appState.routines.values.single), 'last 3 Dec 2025');
+  });
+
+  testWidgets('Train and History give a workout the same minutes', (tester) async {
+    setPhone(tester);
+    var now = DateTime(2026, 12, 3, 10);
+    final appState = AppState(MemoryStorage(), clock: () => now);
+    final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    appState.logSet(workout.exercises.single, LoggedSet(weight: 60, reps: 5));
+    now = now.add(const Duration(minutes: 42, seconds: 40));
+    appState.finishActive();
+
+    await openApp(tester, appState);
+    expect(find.textContaining('43 min'), findsOneWidget);
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('43 min'), findsOneWidget);
+    await closeApp(tester);
   });
 
   testWidgets('a day change in the first minute after opening refreshes "today"', (tester) async {

@@ -157,7 +157,9 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
     _takeActive(saved.active);
     newWorkouts.forEach(remarkPrsOf);
 
-    overrides.addAll({...saved.overrides, ...overrides});
+    for (final MapEntry(key: exerciseId, value: savedSettings) in saved.overrides.entries) {
+      overrides[exerciseId] = {...savedSettings, ...?overrides[exerciseId]};
+    }
     defaultRest.addAll({...saved.defaultRest, ...defaultRest});
     lastBackupOn ??= saved.lastBackupOn;
     _takePreferences(saved, except: _changedWhileBlocked);

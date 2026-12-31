@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/day_labels.dart';
 import '../logic/routine_slots.dart';
 import '../ui/app_scope.dart';
 import '../ui/theme.dart';
@@ -12,7 +13,7 @@ import '../ui/widgets.dart';
 Future<Routine?> showRoutinePicker(BuildContext context, Plan plan) =>
     showGpSheet<Routine>(context, builder: (_) => _RoutinePicker(plan: plan));
 
-/// "last Fri" within the past week, else "last 3 Dec"; null if never done.
+/// "last Fri" within the past week, else "last 3 Dec", with the year if it is another one; null if never done.
 @visibleForTesting
 String? lastLabel(AppState appState, Routine routine) {
   final doneDays = [
@@ -25,7 +26,7 @@ String? lastLabel(AppState appState, Routine routine) {
   final daysAgo = daysBetween(lastDay, appState.today);
   if (daysAgo <= 0) return 'last today';
   if (daysAgo < 7) return 'last ${weekdayShort[weekdayIndex(lastDay)]}';
-  return 'last ${lastDay.day} ${monthShort[lastDay.month - 1]}';
+  return 'last ${shortDay(lastDay, appState.today)}';
 }
 
 class _RoutinePicker extends StatelessWidget {
