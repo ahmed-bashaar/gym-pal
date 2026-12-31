@@ -7,6 +7,7 @@ import '../logic/best_set.dart';
 import '../logic/day_labels.dart';
 import '../logic/exercise_history.dart';
 import '../logic/exercise_labels.dart';
+import '../logic/exercise_search.dart';
 import '../logic/set_text.dart';
 import '../ui/app_scope.dart';
 import '../ui/theme.dart';
@@ -24,23 +25,20 @@ class ExercisesScreen extends StatefulWidget {
 }
 
 class _ExercisesScreenState extends State<ExercisesScreen> {
-  String _searchText = '';
   Area? _area;
 
-  /// Exercises in the selected area whose name holds the search text, by name.
-  List<Exercise> _matches(AppState appState) {
-    final query = _searchText.trim().toLowerCase();
-    final allByName = appState.exercises.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return [
-      for (final exercise in allByName)
-        if ((_area == null || exercise.area == _area) && exercise.name.toLowerCase().contains(query)) exercise,
-    ];
+  /// Kept here: the field itself is dropped when it scrolls out of the list.
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   /// Lives here, not in [_NoMatch]: that one is gone as soon as the new exercise matches the search.
   Future<void> _createExercise() async {
-    final exercise = await showCreateExercise(context, _searchText.trim(), area: _area);
+    final exercise = await showCreateExercise(context, _searchController.text.trim(), area: _area);
     if (exercise != null && mounted) showGpSnack(context, '${exercise.name} added');
   }
 
@@ -54,16 +52,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text('EXERCISES', style: GpText.titleLg.copyWith(color: context.gp.ink)),
-              ),
+              Expanded(child: ScreenTitle('EXERCISES')),
               GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
             ],
           ),
           const SizedBox(height: space2),
           _SearchField(
+            controller: _searchController,
             exerciseCount: appState.exercises.length,
-            onChanged: (text) => setState(() => _searchText = text),
+            onChanged: () => setState(() {}),
           ),
           const SizedBox(height: space3),
           Wrap(
@@ -85,11 +82,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   }
 
   List<Widget> _results(AppState appState) {
-    final matches = [for (final exercise in _matches(appState)) _ListedExercise(exercise, appState)];
+    final area = _area;
+    final searchText = _searchController.text.trim();
+    final matches = [
+      for (final exercise in searchExercises(appState.exercises.values, searchText, area: area))
+        _ListedExercise(exercise, appState),
+    ];
     final doneBefore = matches.where((listed) => listed.isDone).toList();
     final notDone = matches.where((listed) => !listed.isDone).toList();
-    final searchText = _searchText.trim();
-    final area = _area;
 
     if (matches.isEmpty) return [_NoMatch(searchText: searchText, onCreate: _createExercise)];
 
@@ -100,7 +100,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         if (notDone.isNotEmpty) _ExerciseGroup('All, A–Z', notDone),
       ];
     }
-    final title = area == null ? 'Results' : areaLabel[area]!;
+    final isInArea = area != null && matches.first.exercise.area == area;
+    final title = isInArea ? areaLabel[area]! : 'Results';
     return [
       _ExerciseGroup('$title · ${matches.length}', [...doneBefore, ...notDone]),
     ];
@@ -128,10 +129,11 @@ class _ListedExercise {
 }
 
 class _SearchField extends StatelessWidget {
+  final TextEditingController controller;
   final int exerciseCount;
-  final ValueChanged<String> onChanged;
+  final VoidCallback onChanged;
 
-  const _SearchField({required this.exerciseCount, required this.onChanged});
+  const _SearchField({required this.controller, required this.exerciseCount, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +143,8 @@ class _SearchField extends StatelessWidget {
       borderSide: BorderSide(color: color, width: width),
     );
     return TextField(
-      onChanged: onChanged,
+      controller: controller,
+      onChanged: (_) => onChanged(),
       style: GpText.body.copyWith(color: colors.ink),
       decoration: InputDecoration(
         hintText: 'Search $exerciseCount exercises',

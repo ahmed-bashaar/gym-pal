@@ -4,6 +4,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/exercise_history.dart';
 import '../logic/exercise_labels.dart';
+import '../logic/exercise_search.dart';
 import '../logic/set_text.dart';
 import '../ui/app_scope.dart';
 import '../ui/muscle_thumb.dart';
@@ -23,15 +24,31 @@ class _ExercisePicker extends StatefulWidget {
 }
 
 class _ExercisePickerState extends State<_ExercisePicker> {
-  String _searchText = '';
+  /// Both kept here: the field itself is dropped when it scrolls out of the list.
+  final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+
   Area? _area;
   bool _isAskingSetType = false;
   final _pickedIds = <String>[];
 
-  void _search(String text) => setState(() {
-    _searchText = text;
-    _isAskingSetType = false;
-  });
+  String get _searchText => _searchController.text.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    // Not autofocus: that would open the keyboard again each time the field scrolls back into the list.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _searchFocus.requestFocus());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _search() => setState(() => _isAskingSetType = false);
 
   void _toggle(String exerciseId) => setState(() {
     final wasPicked = _pickedIds.remove(exerciseId);
@@ -43,30 +60,25 @@ class _ExercisePickerState extends State<_ExercisePicker> {
     Navigator.pop(context, [..._pickedIds, exercise.id]);
   }
 
-  /// Exercises in the selected area whose name holds the search text, by name.
-  List<Exercise> _matches(AppState appState) {
-    final query = _searchText.trim().toLowerCase();
-    final allByName = appState.exercises.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return [
-      for (final exercise in allByName)
-        if ((_area == null || exercise.area == _area) && exercise.name.toLowerCase().contains(query)) exercise,
-    ];
-  }
-
   @override
   Widget build(BuildContext context) => Column(
     children: [
       const Padding(padding: EdgeInsets.fromLTRB(space4, 0, space2, space2), child: SheetTitleRow('Add exercises')),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: space4),
-        child: _SearchField(onChanged: _search),
+      Expanded(
+        child: ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: space4),
+              child: _SearchField(controller: _searchController, focusNode: _searchFocus, onChanged: _search),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(space4, space3, space4, 0),
+              child: _AreaChips(selected: _area, onChanged: (area) => setState(() => _area = area)),
+            ),
+            ..._results(AppScope.of(context)),
+          ],
+        ),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(space4, space3, space4, 0),
-        child: _AreaChips(selected: _area, onChanged: (area) => setState(() => _area = area)),
-      ),
-      Expanded(child: ListView(children: _listItems(AppScope.of(context)))),
       Padding(
         padding: const EdgeInsets.all(space4),
         child: GpButton(
@@ -78,9 +90,9 @@ class _ExercisePickerState extends State<_ExercisePicker> {
     ],
   );
 
-  List<Widget> _listItems(AppState appState) {
-    final matches = _matches(appState);
-    final newName = _searchText.trim();
+  List<Widget> _results(AppState appState) {
+    final newName = _searchText;
+    final matches = searchExercises(appState.exercises.values, newName, area: _area);
     final recentIds = _recentExerciseIds(appState);
 
     _ExerciseRow row(Exercise exercise) =>
@@ -124,17 +136,20 @@ List<String> _recentExerciseIds(AppState appState) {
 }
 
 class _SearchField extends StatelessWidget {
-  final ValueChanged<String> onChanged;
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onChanged;
 
-  const _SearchField({required this.onChanged});
+  const _SearchField({required this.controller, required this.focusNode, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.gp;
     final border = OutlineInputBorder(borderRadius: BorderRadius.circular(radiusMd), borderSide: BorderSide.none);
     return TextField(
-      autofocus: true,
-      onChanged: onChanged,
+      controller: controller,
+      focusNode: focusNode,
+      onChanged: (_) => onChanged(),
       style: GpText.body.copyWith(color: colors.ink),
       decoration: InputDecoration(
         hintText: 'Search exercises',
@@ -198,7 +213,7 @@ class _ExerciseRow extends StatelessWidget {
     final appState = AppScope.of(context);
     final colors = context.gp;
     final lastSession = history(exercise.id, appState.workouts).firstOrNull?.$2;
-    return InkWell(
+    final row = InkWell(
       onTap: onToggle,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: tapGym),
@@ -227,6 +242,8 @@ class _ExerciseRow extends StatelessWidget {
         ),
       ),
     );
+    // One check box named after the exercise for screen readers.
+    return MergeSemantics(child: row);
   }
 }
 

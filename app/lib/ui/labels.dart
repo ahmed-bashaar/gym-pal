@@ -2,6 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
+/// Capital title at the top of a tab. Scales down instead of breaking in the middle of a word at large text.
+class ScreenTitle extends StatelessWidget {
+  final String text;
+
+  const ScreenTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(text, style: GpText.titleLg.copyWith(color: context.gp.ink)),
+  );
+}
+
 /// Section label: uppercase condensed, muted.
 class Overline extends StatelessWidget {
   final String text;
