@@ -32,6 +32,9 @@ class WorkoutSession {
   WorkoutExercise? _draftOwner;
   LoggedSet? _draft;
 
+  /// The units [_draft] was made in: another unit has other weights that load.
+  String? _draftUnits;
+
   bool get isResting => restEnd != null && restEnd!.isAfter(DateTime.now());
 
   /// Seconds held so far, negative while getting ready; null when no hold is running.
@@ -43,17 +46,19 @@ class WorkoutSession {
 
   /// The values Log set will log for [workoutExercise]: kept while the user stays on it, else started afresh.
   LoggedSet draftFor(AppState appState, WorkoutExercise workoutExercise) {
-    final current = currentDraft(workoutExercise);
+    final current = currentDraft(appState, workoutExercise);
     if (current != null) return current;
 
     final draft = nextDraft(appState, workoutExercise);
     _draftOwner = workoutExercise;
     _draft = draft;
+    _draftUnits = appState.units;
     return draft;
   }
 
   /// The draft already begun for [workoutExercise], if any.
-  LoggedSet? currentDraft(WorkoutExercise workoutExercise) => identical(_draftOwner, workoutExercise) ? _draft : null;
+  LoggedSet? currentDraft(AppState appState, WorkoutExercise workoutExercise) =>
+      identical(_draftOwner, workoutExercise) && _draftUnits == appState.units ? _draft : null;
 
   Map<String, Object?> toJson(Workout workout) => {
     'workoutId': workoutId,
@@ -64,6 +69,7 @@ class WorkoutSession {
     if (_draft != null && _draftOwner != null) ...{
       'draftPos': workout.exercises.indexOf(_draftOwner!),
       'draft': _draft!.toJson(),
+      'draftUnits': _draftUnits,
     },
   };
 
@@ -79,6 +85,7 @@ class WorkoutSession {
     if (hasDraftOwner && draftJson is Map) {
       _draftOwner = workout.exercises[draftIndex];
       _draft = LoggedSet.fromJson(draftJson.cast<String, Object?>());
+      _draftUnits = json['draftUnits'] as String?;
     }
   }
 

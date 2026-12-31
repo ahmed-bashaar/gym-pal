@@ -70,7 +70,7 @@ void syncOngoingNotification(AppState appState, Workout workout) {
 String? _nextUp(AppState appState, Workout workout, int exerciseIndex) {
   final workoutExercise = workout.exercises[exerciseIndex];
   if (!isExerciseDone(workoutExercise)) {
-    final draft = sessionFor(workout).currentDraft(workoutExercise) ?? nextDraft(appState, workoutExercise);
+    final draft = sessionFor(workout).currentDraft(appState, workoutExercise) ?? nextDraft(appState, workoutExercise);
     return formatSet(appState.exercise(workoutExercise.exerciseId), draft, appState.units);
   }
 

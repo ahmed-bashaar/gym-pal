@@ -27,6 +27,11 @@ import 'workout_session.dart';
 /// A hold that ran this far past its target (app in the background) is not logged by itself.
 const _holdGraceSeconds = 30;
 
+const _shortScreenHeight = 480.0;
+
+/// True on a phone held sideways, where the header and the rest band have to give way to the exercise.
+bool _isShortScreen(BuildContext context) => MediaQuery.sizeOf(context).height < _shortScreenHeight;
+
 /// The one confirm for throwing away the workout in progress (Train and Workout).
 Future<bool> confirmDeleteWorkout(BuildContext context) => showGpConfirm(
   context,
@@ -97,23 +102,27 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final isEditingThisExercise = workoutExercise.logged.contains(_editingSet);
     syncOngoingNotification(appState, workout);
 
+    final isShortScreen = _isShortScreen(context);
+    final header = _WorkoutHeader(
+      workout: workout,
+      exerciseIndex: exerciseIndex,
+      onFinish: () => _finish(workout),
+      onDiscard: () => _discard(appState, workout),
+    );
+
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _WorkoutHeader(
-              workout: workout,
-              exerciseIndex: exerciseIndex,
-              onFinish: _finish,
-              onDiscard: () => _discard(appState),
-            ),
+            if (!isShortScreen) header,
             Expanded(
               child: ListView(
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
                 children: [
+                  if (isShortScreen) header,
                   if (workout.loggedSets == 0) ...[
                     GpButton(
                       'Not this one?',
@@ -183,7 +192,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (nextIndex != null) {
       return _MainAction('Next exercise', onPressed: () => _showExercise(workout, nextIndex));
     }
-    return _MainAction('Finish workout', onPressed: _finish);
+    return _MainAction('Finish workout', onPressed: () => _finish(workout));
   }
 
   // Opening the screen
@@ -274,6 +283,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     saveSession(workout);
   }
 
+  /// For what the user opens instead of holding on: the hold must not log itself behind it.
+  void _cancelHold(Workout workout) => setState(() => _setHoldStart(workout, null));
+
   void _startHold(Workout workout) => setState(() {
     _editingSet = null;
     // The hold started early: a "rest over" alert in the middle of it would only disturb.
@@ -289,7 +301,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       // Back from the background past the target, before the next tick noticed.
       _logHold(appState, workout, workoutExercise, math.min(heldSeconds, targetSeconds));
     } else {
-      setState(() => _setHoldStart(workout, null));
+      _cancelHold(workout);
     }
   }
 
@@ -383,6 +395,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   Future<void> _swap(AppState appState, Workout workout, WorkoutExercise workoutExercise) async {
+    _cancelHold(workout);
     final choice = await showSwapSheet(context, workoutExercise);
     if (!mounted || choice == null || appState.active != workout) return;
 
@@ -396,7 +409,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   void _skipExercise(AppState appState, Workout workout, WorkoutExercise workoutExercise) {
     appState.skipExercise(workoutExercise);
-    setState(() => _setHoldStart(workout, null));
 
     final nextIndex = nextOpenExerciseIndex(workout, workout.exercises.indexOf(workoutExercise));
     if (nextIndex != null) {
@@ -425,7 +437,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     required bool always,
   }) {
     appState.swapExercise(workoutExercise, replacementId, always: always);
-    setState(() => _setHoldStart(workout, null));
     saveSession(workout); // the saved draft was for the old exercise
 
     final name = appState.exercise(replacementId).name;
@@ -435,14 +446,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   // Leaving the workout
 
-  Future<void> _finish() async {
+  Future<void> _finish(Workout workout) async {
+    _cancelHold(workout);
     final isSaved = await showFinishSheet(context);
     if (!isSaved || !mounted) return;
     cancelWorkoutNotifications();
     _close();
   }
 
-  Future<void> _discard(AppState appState) async {
+  Future<void> _discard(AppState appState, Workout workout) async {
+    _cancelHold(workout);
     final isConfirmed = await confirmDeleteWorkout(context);
     if (isConfirmed && mounted) _dropWorkout(appState);
   }
@@ -591,6 +604,12 @@ class _PinnedPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final restEnd = sessionFor(workout).restEnd;
+    final restBand = restEnd == null || !isRestBandVisible(restEnd)
+        ? null
+        : SingleChildScrollView(
+            child: RestBand(workout: workout, restEnd: restEnd, onChanged: onRestChanged),
+          );
+    final button = GpButton(mainAction.label, xl: true, icon: mainAction.icon, onPressed: mainAction.onPressed);
 
     return Material(
       color: context.gp.surface,
@@ -602,20 +621,24 @@ class _PinnedPanel extends StatelessWidget {
           // At large text the rest band scrolls inside a capped panel so the set card keeps room.
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .45),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (restEnd != null && isRestBandVisible(restEnd)) ...[
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: RestBand(workout: workout, restEnd: restEnd, onChanged: onRestChanged),
-                    ),
+            child: restBand != null && _isShortScreen(context)
+                ? Row(
+                    children: [
+                      Expanded(child: restBand),
+                      const SizedBox(width: space3),
+                      // The column keeps the button at its own height, not the panel's.
+                      Expanded(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [button]),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (restBand != null) ...[Flexible(child: restBand), const SizedBox(height: space3)],
+                      button,
+                    ],
                   ),
-                  const SizedBox(height: space3),
-                ],
-                GpButton(mainAction.label, xl: true, icon: mainAction.icon, onPressed: mainAction.onPressed),
-              ],
-            ),
           ),
         ),
       ),

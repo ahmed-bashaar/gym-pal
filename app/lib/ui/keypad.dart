@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/number_format.dart';
+import 'large_text.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -55,6 +56,12 @@ class _KeypadState extends State<_Keypad> {
   @override
   Widget build(BuildContext context) {
     final colors = context.gp;
+    final title = Text(widget.title, style: GpText.title.copyWith(color: colors.ink));
+    final value = Text(
+      _typed.isEmpty ? formatKg(widget.initial) : _typed,
+      style: GpText.numLg.copyWith(color: _typed.isEmpty ? colors.inkMuted : colors.ink),
+    );
+    final unit = Text(widget.unit, style: GpText.body.copyWith(color: colors.inkMuted));
 
     // Scrolls on a phone held sideways and at large text.
     return SingleChildScrollView(
@@ -64,20 +71,34 @@ class _KeypadState extends State<_Keypad> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: space1),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Text(widget.title, style: GpText.title.copyWith(color: colors.ink)),
-                ),
-                Text(
-                  _typed.isEmpty ? formatKg(widget.initial) : _typed,
-                  style: GpText.numLg.copyWith(color: _typed.isEmpty ? colors.inkMuted : colors.ink),
-                ),
-                const SizedBox(width: space1),
-                Text(widget.unit, style: GpText.body.copyWith(color: colors.inkMuted)),
-              ],
-            ),
+            // At large text the title gets its own line; beside the value it would break within the word.
+            child: usesLargeText(context)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      title,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Flexible(
+                            child: FittedBox(fit: BoxFit.scaleDown, child: value),
+                          ),
+                          const SizedBox(width: space1),
+                          unit,
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: title),
+                      value,
+                      const SizedBox(width: space1),
+                      unit,
+                    ],
+                  ),
           ),
           const SizedBox(height: space3),
           for (final keys in _keyRows)

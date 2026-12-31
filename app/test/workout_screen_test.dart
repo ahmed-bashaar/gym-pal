@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
+import 'package:gym_pal/logic/units.dart';
 import 'package:gym_pal/screens/workout.dart';
 import 'package:gym_pal/screens/workout_session.dart';
 import 'package:gym_pal/ui/app_scope.dart';
@@ -113,6 +114,80 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sessionFor(workout).restEnd, isNull);
+    await closeApp(tester);
+  });
+
+  for (final leave in ['Swap', 'Finish', 'Discard']) {
+    testWidgets('$leave ends a running hold, so nothing is logged behind it', (tester) async {
+      setPhone(tester);
+      final workout = startWorkoutWith(appState, const [RoutineExercise('plank', start: 45)]);
+      sessionFor(workout).holdStart = DateTime.now();
+      await openWorkout(tester);
+
+      switch (leave) {
+        case 'Swap':
+          await tester.tap(find.byTooltip('Can’t do this? Swap'));
+        case 'Finish':
+          await tester.tap(find.text('Finish'));
+        default:
+          await tester.tap(find.byTooltip('More'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Discard workout'));
+      }
+      await tester.pumpAndSettle();
+
+      expect(sessionFor(workout).holdStart, isNull);
+      await closeApp(tester);
+    });
+  }
+
+  testWidgets('changing units gives the next set a weight that loads in the new unit', (tester) async {
+    setPhone(tester);
+    appState.setUnits('lb');
+    final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+    await openWorkout(tester);
+    expect(find.text('45 lb × 12'), findsWidgets);
+
+    appState.setUnits('kg');
+    await tester.pump();
+
+    expect(find.text('20 kg × 12'), findsWidgets);
+    expect(sessionFor(workout).draftFor(appState, workout.exercises.single).weight, 20);
+    await closeApp(tester);
+  });
+
+  for (final size in [const Size(800, 360), const Size(844, 390)]) {
+    for (final textScale in [1.0, 1.6, 2.0]) {
+      testWidgets('held sideways at $size and $textScale x text, a rest leaves room for the exercise', (tester) async {
+        setPhone(tester, size: size, bottomInset: 24, textScale: textScale);
+        final workout = startWorkoutWith(appState, const [RoutineExercise('back-squat')]);
+        startResting(workout);
+        await openWorkout(tester);
+
+        final logSetButton = find.widgetWithText(GpButton, 'LOG SET 1 OF 3');
+        expect(logSetButton.hitTestable(), findsOneWidget);
+        expect(tester.getSize(logSetButton).height, lessThan(80));
+        expect(tester.getSize(find.byType(ListView).first).height, greaterThan(100));
+        await closeApp(tester);
+      });
+    }
+  }
+
+  testWidgets('the keypad keeps its title whole and its number on screen at 200% text', (tester) async {
+    setPhone(tester, size: const Size(320, 720), textScale: 2);
+    appState.setUnits('lb');
+    startWorkoutWith(appState, [RoutineExercise('back-squat', start: fromDisplay(1102.5, 'lb'))]);
+    await openWorkout(tester);
+
+    await tester.ensureVisible(find.text('1102.5').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1102.5').first);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final title = find.descendant(of: find.byType(BottomSheet), matching: find.text('Weight'));
+    final unit = find.descendant(of: find.byType(BottomSheet), matching: find.text('lb'));
+    expect(tester.getSize(title).height, lessThan(tester.getSize(unit).height * 1.5));
     await closeApp(tester);
   });
 
