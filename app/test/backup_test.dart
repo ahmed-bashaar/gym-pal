@@ -3,12 +3,14 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
-import 'package:gym_pal/data/seed.dart';
+import 'package:gym_pal/data/starter_plans.dart';
+import 'package:gym_pal/data/state_json.dart';
+import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
-import 'package:gym_pal/main.dart';
 import 'package:gym_pal/platform/backup.dart';
 import 'package:gym_pal/screens/backup_and_restore.dart';
 import 'package:gym_pal/screens/settings.dart';
+import 'package:gym_pal/ui/app_scope.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,5 +1,5 @@
 import '../data/models.dart';
-import '../data/seed.dart' show musclesOf;
+import '../data/muscle_map.dart';
 import '../data/store.dart';
 
 const _maxAlternatives = 3;

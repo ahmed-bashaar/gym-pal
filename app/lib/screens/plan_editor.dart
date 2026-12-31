@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import '../data/seed.dart';
+import '../data/starter_plans.dart';
 import '../data/store.dart';
 import '../logic/routine_slots.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/name_dialog.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';

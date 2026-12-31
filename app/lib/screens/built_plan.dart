@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import '../data/seed.dart';
+import '../data/starter_plans.dart';
 import '../logic/routine_slots.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/exercise_thumb.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';

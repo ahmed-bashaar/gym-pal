@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../logic/exercise_history.dart';
 import '../logic/exercise_labels.dart';
 import '../logic/set_text.dart';
-import '../logic/targets.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/muscle_thumb.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';

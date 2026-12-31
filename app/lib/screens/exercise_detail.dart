@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/day.dart';
 import '../data/models.dart';
-import '../data/seed.dart' show musclesOf;
+import '../data/muscle_map.dart';
 import '../logic/best_set.dart';
 import '../logic/day_labels.dart';
+import '../logic/exercise_history.dart';
 import '../logic/exercise_labels.dart';
+import '../logic/number_format.dart';
 import '../logic/set_text.dart';
-import '../logic/targets.dart';
 import '../logic/units.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/form_preview.dart';
 import '../ui/muscle_thumb.dart';
 import '../ui/theme.dart';

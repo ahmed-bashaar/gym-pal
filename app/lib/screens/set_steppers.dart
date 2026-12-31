@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import '../logic/targets.dart' show formatKg, formatSeconds;
+import '../logic/number_format.dart';
 import '../logic/units.dart';
 import '../ui/keypad.dart';
 import '../ui/theme.dart';

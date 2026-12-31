@@ -5,7 +5,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/day_labels.dart';
 import '../logic/set_text.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'exercise_detail.dart';

@@ -11,10 +11,9 @@ enum Area { legs, push, pull, core, cardio }
 
 enum Equipment { barbell, dumbbell, kettlebell, cable, machine, bodyweight }
 
-T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
-    values.firstWhere((v) => v.name == name, orElse: () => fallback);
-
 class Exercise {
+  static const _defaultIncrement = 2.5;
+
   final String id;
   final String name;
   final SetType type;
@@ -40,7 +39,7 @@ class Exercise {
     required this.area,
     required this.equipment,
     required this.restSec,
-    this.increment = 2.5,
+    this.increment = _defaultIncrement,
     this.barKg,
     this.cues = const [],
     this.mistake,
@@ -74,21 +73,25 @@ class Exercise {
     'custom': custom,
   };
 
-  factory Exercise.fromJson(Map<String, Object?> j) => Exercise(
-    id: j['id'] as String,
-    name: j['name'] as String,
-    type: _enum(SetType.values, j['type'], SetType.weightReps),
-    area: _enum(Area.values, j['area'], Area.push),
-    equipment: _enum(Equipment.values, j['equipment'], Equipment.bodyweight),
-    restSec: (j['restSec'] as num?)?.toInt() ?? 90,
-    increment: (j['increment'] as num?)?.toDouble() ?? 2.5,
-    barKg: (j['barKg'] as num?)?.toDouble(),
-    custom: j['custom'] as bool? ?? true,
+  factory Exercise.fromJson(Map<String, Object?> json) => Exercise(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    type: _enumByName(SetType.values, json['type'], SetType.weightReps),
+    area: _enumByName(Area.values, json['area'], Area.push),
+    equipment: _enumByName(Equipment.values, json['equipment'], Equipment.bodyweight),
+    restSec: (json['restSec'] as num?)?.toInt() ?? 90,
+    increment: (json['increment'] as num?)?.toDouble() ?? _defaultIncrement,
+    barKg: (json['barKg'] as num?)?.toDouble(),
+    custom: json['custom'] as bool? ?? true,
   );
 }
 
 /// One exercise slot in a routine: how many sets and the rep range.
 class RoutineExercise {
+  static const _defaultSets = 3;
+  static const _defaultRepsMin = 8;
+  static const _defaultRepsMax = 12;
+
   final String exerciseId;
   final int sets;
   final int repsMin;
@@ -97,7 +100,13 @@ class RoutineExercise {
   /// First-ever starting weight suggestion (kg) or hold seconds.
   final double? start;
 
-  const RoutineExercise(this.exerciseId, {this.sets = 3, this.repsMin = 8, this.repsMax = 12, this.start});
+  const RoutineExercise(
+    this.exerciseId, {
+    this.sets = _defaultSets,
+    this.repsMin = _defaultRepsMin,
+    this.repsMax = _defaultRepsMax,
+    this.start,
+  });
 
   Map<String, Object?> toJson() => {
     'exerciseId': exerciseId,
@@ -107,12 +116,12 @@ class RoutineExercise {
     'start': start,
   };
 
-  factory RoutineExercise.fromJson(Map<String, Object?> j) => RoutineExercise(
-    j['exerciseId'] as String,
-    sets: (j['sets'] as num?)?.toInt() ?? 3,
-    repsMin: (j['repsMin'] as num?)?.toInt() ?? 8,
-    repsMax: (j['repsMax'] as num?)?.toInt() ?? 12,
-    start: (j['start'] as num?)?.toDouble(),
+  factory RoutineExercise.fromJson(Map<String, Object?> json) => RoutineExercise(
+    json['exerciseId'] as String,
+    sets: (json['sets'] as num?)?.toInt() ?? _defaultSets,
+    repsMin: (json['repsMin'] as num?)?.toInt() ?? _defaultRepsMin,
+    repsMax: (json['repsMax'] as num?)?.toInt() ?? _defaultRepsMax,
+    start: (json['start'] as num?)?.toDouble(),
   );
 }
 
@@ -128,21 +137,24 @@ class Routine {
     'id': id,
     'planId': planId,
     'name': name,
-    'exercises': [for (final e in exercises) e.toJson()],
+    'exercises': [for (final exercise in exercises) exercise.toJson()],
   };
 
-  factory Routine.fromJson(Map<String, Object?> j) => Routine(
-    id: j['id'] as String,
-    planId: j['planId'] as String,
-    name: j['name'] as String,
+  factory Routine.fromJson(Map<String, Object?> json) => Routine(
+    id: json['id'] as String,
+    planId: json['planId'] as String,
+    name: json['name'] as String,
     exercises: [
-      for (final e in (j['exercises'] as List? ?? const []))
-        RoutineExercise.fromJson((e as Map).cast<String, Object?>()),
+      for (final slot in (json['exercises'] as List? ?? const []))
+        RoutineExercise.fromJson((slot as Map).cast<String, Object?>()),
     ],
   );
 }
 
 class Plan {
+  static const _defaultEveryN = 2;
+  static const _defaultReminderMinutes = 18 * 60;
+
   final String id;
   String name;
   Kit kit;
@@ -150,6 +162,8 @@ class Plan {
 
   /// 7-bit mask, bit i = weekday i with Monday = 0. Never 0 when when == setDays.
   int days;
+
+  /// Days between workouts when when == everyN.
   int everyN;
   int? weeklyAim;
   List<String> routineIds;
@@ -167,14 +181,14 @@ class Plan {
     required this.kit,
     required this.when,
     this.days = 0,
-    this.everyN = 2,
+    this.everyN = _defaultEveryN,
     this.weeklyAim,
     required this.routineIds,
     required this.nextRoutineId,
     required this.createdOn,
     required this.whenChangedOn,
     this.reminderOn = false,
-    this.reminderMinutes = 18 * 60,
+    this.reminderMinutes = _defaultReminderMinutes,
   });
 
   Map<String, Object?> toJson() => {
@@ -193,28 +207,31 @@ class Plan {
     'reminderMinutes': reminderMinutes,
   };
 
-  factory Plan.fromJson(Map<String, Object?> j) => Plan(
-    id: j['id'] as String,
-    name: j['name'] as String,
-    kit: _enum(Kit.values, j['kit'], Kit.gym),
-    when: _enum(When.values, j['when'], When.inOrder),
-    days: (j['days'] as num?)?.toInt() ?? 0,
-    everyN: (j['everyN'] as num?)?.toInt() ?? 2,
-    weeklyAim: (j['weeklyAim'] as num?)?.toInt(),
-    routineIds: [for (final r in (j['routineIds'] as List? ?? const [])) r as String],
-    nextRoutineId: j['nextRoutineId'] as String? ?? '',
-    createdOn: j['createdOn'] as String,
-    whenChangedOn: j['whenChangedOn'] as String? ?? j['createdOn'] as String,
-    reminderOn: j['reminderOn'] as bool? ?? false,
-    reminderMinutes: (j['reminderMinutes'] as num?)?.toInt() ?? 18 * 60,
+  factory Plan.fromJson(Map<String, Object?> json) => Plan(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    kit: _enumByName(Kit.values, json['kit'], Kit.gym),
+    when: _enumByName(When.values, json['when'], When.inOrder),
+    days: (json['days'] as num?)?.toInt() ?? 0,
+    everyN: (json['everyN'] as num?)?.toInt() ?? _defaultEveryN,
+    weeklyAim: (json['weeklyAim'] as num?)?.toInt(),
+    routineIds: [for (final id in (json['routineIds'] as List? ?? const [])) id as String],
+    nextRoutineId: json['nextRoutineId'] as String? ?? '',
+    createdOn: json['createdOn'] as String,
+    whenChangedOn: json['whenChangedOn'] as String? ?? json['createdOn'] as String,
+    reminderOn: json['reminderOn'] as bool? ?? false,
+    reminderMinutes: (json['reminderMinutes'] as num?)?.toInt() ?? _defaultReminderMinutes,
   );
 }
 
 class LoggedSet {
+  /// In kg, whatever unit is shown.
   double? weight;
   int? reps;
   int? seconds;
   double? distanceKm;
+
+  /// Personal record: the best ever when it was logged.
   bool pr;
 
   LoggedSet({this.weight, this.reps, this.seconds, this.distanceKm, this.pr = false});
@@ -227,16 +244,18 @@ class LoggedSet {
     'pr': pr,
   };
 
-  factory LoggedSet.fromJson(Map<String, Object?> j) => LoggedSet(
-    weight: (j['weight'] as num?)?.toDouble(),
-    reps: (j['reps'] as num?)?.toInt(),
-    seconds: (j['seconds'] as num?)?.toInt(),
-    distanceKm: (j['distanceKm'] as num?)?.toDouble(),
-    pr: j['pr'] as bool? ?? false,
+  factory LoggedSet.fromJson(Map<String, Object?> json) => LoggedSet(
+    weight: (json['weight'] as num?)?.toDouble(),
+    reps: (json['reps'] as num?)?.toInt(),
+    seconds: (json['seconds'] as num?)?.toInt(),
+    distanceKm: (json['distanceKm'] as num?)?.toDouble(),
+    pr: json['pr'] as bool? ?? false,
   );
 }
 
 class WorkoutExercise {
+  static const _defaultPlanned = 3;
+
   final String exerciseId;
 
   /// Planned number of sets (logged may exceed it via "+ Add set").
@@ -244,23 +263,24 @@ class WorkoutExercise {
   List<LoggedSet> logged;
   bool skipped;
 
-  WorkoutExercise(this.exerciseId, {this.planned = 3, List<LoggedSet>? logged, this.skipped = false})
+  WorkoutExercise(this.exerciseId, {this.planned = _defaultPlanned, List<LoggedSet>? logged, this.skipped = false})
     : logged = logged ?? [];
 
   Map<String, Object?> toJson() => {
     'exerciseId': exerciseId,
     'planned': planned,
-    'logged': [for (final s in logged) s.toJson()],
+    'logged': [for (final loggedSet in logged) loggedSet.toJson()],
     'skipped': skipped,
   };
 
-  factory WorkoutExercise.fromJson(Map<String, Object?> j) => WorkoutExercise(
-    j['exerciseId'] as String,
-    planned: (j['planned'] as num?)?.toInt() ?? 3,
+  factory WorkoutExercise.fromJson(Map<String, Object?> json) => WorkoutExercise(
+    json['exerciseId'] as String,
+    planned: (json['planned'] as num?)?.toInt() ?? _defaultPlanned,
     logged: [
-      for (final s in (j['logged'] as List? ?? const [])) LoggedSet.fromJson((s as Map).cast<String, Object?>()),
+      for (final loggedSet in (json['logged'] as List? ?? const []))
+        LoggedSet.fromJson((loggedSet as Map).cast<String, Object?>()),
     ],
-    skipped: j['skipped'] as bool? ?? false,
+    skipped: json['skipped'] as bool? ?? false,
   );
 }
 
@@ -293,7 +313,7 @@ class Workout {
     this.repeat = false,
   });
 
-  int get loggedSets => exercises.fold(0, (n, e) => n + e.logged.length);
+  int get loggedSets => exercises.fold(0, (count, exercise) => count + exercise.logged.length);
 
   /// A workout with 0 logged sets never counts.
   bool get counts => loggedSets > 0;
@@ -307,23 +327,26 @@ class Workout {
     'localDate': localDate,
     'startedAt': startedAt.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
-    'exercises': [for (final e in exercises) e.toJson()],
+    'exercises': [for (final exercise in exercises) exercise.toJson()],
     if (repeat) 'repeat': true,
   };
 
-  factory Workout.fromJson(Map<String, Object?> j) => Workout(
-    id: j['id'] as String,
-    planId: j['planId'] as String?,
-    routineId: j['routineId'] as String?,
-    planNameSnapshot: j['planNameSnapshot'] as String?,
-    routineNameSnapshot: j['routineNameSnapshot'] as String? ?? 'Workout',
-    localDate: j['localDate'] as String,
-    startedAt: DateTime.parse(j['startedAt'] as String),
-    finishedAt: j['finishedAt'] == null ? null : DateTime.parse(j['finishedAt'] as String),
+  factory Workout.fromJson(Map<String, Object?> json) => Workout(
+    id: json['id'] as String,
+    planId: json['planId'] as String?,
+    routineId: json['routineId'] as String?,
+    planNameSnapshot: json['planNameSnapshot'] as String?,
+    routineNameSnapshot: json['routineNameSnapshot'] as String? ?? 'Workout',
+    localDate: json['localDate'] as String,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    finishedAt: json['finishedAt'] == null ? null : DateTime.parse(json['finishedAt'] as String),
     exercises: [
-      for (final e in (j['exercises'] as List? ?? const []))
-        WorkoutExercise.fromJson((e as Map).cast<String, Object?>()),
+      for (final exercise in (json['exercises'] as List? ?? const []))
+        WorkoutExercise.fromJson((exercise as Map).cast<String, Object?>()),
     ],
-    repeat: j['repeat'] == true,
+    repeat: json['repeat'] == true,
   );
 }
+
+T _enumByName<T extends Enum>(List<T> values, Object? name, T fallback) =>
+    values.firstWhere((value) => value.name == name, orElse: () => fallback);

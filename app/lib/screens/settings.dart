@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day.dart';
 import '../data/store.dart';
 import '../logic/day_labels.dart';
-import '../logic/targets.dart' show formatSeconds;
-import '../main.dart';
+import '../logic/number_format.dart';
 import '../platform/notifications.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'backup_and_restore.dart';
@@ -138,7 +138,7 @@ class _DefaultRestSettings extends StatelessWidget {
 }
 
 /// One Default rest line; tapping it opens a stepper in place.
-/// [category] is one of AppState.restCategory.
+/// [category] is a key of restBaseline.
 class _DefaultRestRow extends StatefulWidget {
   final String category, label;
 

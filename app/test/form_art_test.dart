@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_pal/data/exercise_library.dart';
 import 'package:gym_pal/data/models.dart';
-import 'package:gym_pal/data/seed.dart';
+import 'package:gym_pal/data/muscle_map.dart';
 import 'package:gym_pal/ui/form_art.dart';
 import 'package:gym_pal/ui/form_preview.dart';
 import 'package:gym_pal/ui/muscle_thumb.dart';

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import '../data/seed.dart';
-import '../main.dart';
+import '../data/starter_plans.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'build_plan.dart';

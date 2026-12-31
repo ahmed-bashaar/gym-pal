@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/state_json.dart';
 import '../data/store.dart';
 import '../logic/day_labels.dart';
-import '../main.dart';
 import '../platform/backup.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 

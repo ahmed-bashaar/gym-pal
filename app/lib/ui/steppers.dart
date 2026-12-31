@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/targets.dart' show formatSeconds;
+import '../logic/number_format.dart';
 import 'theme.dart';
 
 /// − value + stepper, 64dp. Tapping the value calls [onTapValue] (keypad).

@@ -1,4 +1,4 @@
-import 'targets.dart' show formatSeconds;
+import 'number_format.dart';
 
 const _maxClockSeconds = 1 << 31;
 

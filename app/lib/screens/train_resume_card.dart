@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
 import '../platform/notifications.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'resume_bar.dart';

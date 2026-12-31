@@ -5,7 +5,7 @@ import '../data/store.dart';
 import '../logic/set_text.dart';
 import '../logic/workout_clock.dart';
 import '../logic/workout_progress.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'workout_alerts.dart';

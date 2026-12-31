@@ -5,7 +5,7 @@ import '../data/store.dart';
 import '../logic/routine_slots.dart';
 import '../logic/schedule.dart';
 import '../logic/set_text.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/large_text.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';

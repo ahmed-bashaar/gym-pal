@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
-import 'package:gym_pal/data/seed.dart';
+import 'package:gym_pal/data/starter_plans.dart';
+import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
-import 'package:gym_pal/platform/notifications.dart';
+import 'package:gym_pal/platform/notification_content.dart';
 import 'package:gym_pal/screens/swap_alternatives.dart';
 
 void main() {

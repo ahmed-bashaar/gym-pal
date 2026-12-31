@@ -2,33 +2,25 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'data/storage.dart';
 import 'data/store.dart';
 import 'platform/notifications.dart';
 import 'screens/shell.dart';
+import 'ui/app_scope.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState(defaultStorage());
-  await state.load();
+  final appState = AppState(defaultStorage());
+  await appState.load();
   // Reminders are optional: a failure here must never block app start.
   try {
     await reminderSync.init();
-    reminderSync.attach(state);
+    reminderSync.attach(appState);
   } catch (e) {
     debugPrint('Reminders off: $e');
   }
-  runApp(GymPalApp(state: state));
-}
-
-/// Makes the store reachable from any widget.
-class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
-
-  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
-
-  /// Read without rebuilding on change (for callbacks).
-  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  runApp(GymPalApp(state: appState));
 }
 
 class GymPalApp extends StatefulWidget {
@@ -39,66 +31,69 @@ class GymPalApp extends StatefulWidget {
   State<GymPalApp> createState() => _GymPalAppState();
 }
 
+/// Keeps "today" current and the state saved while the app comes and goes.
 class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
-  Timer? _midnight;
-  Timer? _dayCheck;
-  late DateTime _shownDay = widget.state.today;
+  AppState get _appState => widget.state;
+
+  Timer? _midnightTimer;
+  Timer? _dayCheckTimer;
+  late DateTime _shownDay = _appState.today;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _scheduleMidnight();
+    _scheduleMidnightRefresh();
     // A clock or time zone change while open would leave the midnight timer on the old day.
-    _dayCheck = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (widget.state.today != _shownDay) _refreshDay();
+    _dayCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_appState.today != _shownDay) _refreshDay();
     });
   }
 
-  void _refreshDay() {
-    _shownDay = widget.state.today;
-    widget.state.tick();
-    _scheduleMidnight();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshDay();
+      _appState.retryRead();
+    } else if (state == AppLifecycleState.paused) {
+      _appState.flush();
+    }
   }
 
   // "Today" refreshes at local midnight, on resume and when the day changes under it.
-  void _scheduleMidnight() {
-    _midnight?.cancel();
-    final now = DateTime.now();
-    final next = DateTime(now.year, now.month, now.day + 1);
-    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), _refreshDay);
+  void _refreshDay() {
+    _shownDay = _appState.today;
+    _appState.tick();
+    _scheduleMidnightRefresh();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) {
-      _refreshDay();
-      widget.state.retryRead();
-    } else if (s == AppLifecycleState.paused) {
-      widget.state.flush();
-    }
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(midnight.difference(now) + const Duration(seconds: 1), _refreshDay);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _midnight?.cancel();
-    _dayCheck?.cancel();
+    _midnightTimer?.cancel();
+    _dayCheckTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AppScope(
-    state: widget.state,
+    state: _appState,
     // Rebuilt on state changes so the theme choice applies at once.
     child: ListenableBuilder(
-      listenable: widget.state,
+      listenable: _appState,
       builder: (context, _) => MaterialApp(
         title: 'Gym Pal',
         debugShowCheckedModeBanner: false,
         theme: gpTheme(Brightness.light),
         darkTheme: gpTheme(Brightness.dark),
-        themeMode: ThemeMode.values.asNameMap()[widget.state.theme] ?? ThemeMode.system,
+        themeMode: ThemeMode.values.asNameMap()[_appState.theme] ?? ThemeMode.system,
         home: const Shell(),
       ),
     ),

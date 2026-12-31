@@ -1,9 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_pal/data/builder_exercises.dart';
+import 'package:gym_pal/data/exercise_library.dart';
 import 'package:gym_pal/data/models.dart';
-import 'package:gym_pal/data/seed.dart';
+import 'package:gym_pal/data/muscle_map.dart';
+import 'package:gym_pal/data/starter_plans.dart';
+import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
+import 'package:gym_pal/logic/builder_answers.dart';
 import 'package:gym_pal/logic/plan_builder.dart';
 
 const _gearSets = <String, Set<Gear>>{
@@ -83,8 +88,9 @@ void main() {
                 // Weighted picks start at a weight that suits the lift; barbells start at the bar.
                 for (final e in exs) {
                   final ex = library.firstWhere((x) => x.id == e.exerciseId);
-                  if (ex.type == SetType.weightReps)
+                  if (ex.type == SetType.weightReps) {
                     expect(e.start == null, ex.equipment == Equipment.barbell, reason: '$why ${ex.id}');
+                  }
                 }
                 // Compounds before isolation in the slots that were filled from the plan's own patterns.
                 expect(builderMeta[exs.first.exerciseId]!.move, isNot(Move.core), reason: why);

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
-import '../logic/targets.dart';
+import '../logic/number_format.dart';
 import '../logic/units.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 

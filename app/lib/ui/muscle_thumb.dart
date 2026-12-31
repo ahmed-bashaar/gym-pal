@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/seed.dart' show musclesOf;
+import '../data/muscle_map.dart';
 import 'form_art.dart';
 import 'theme.dart';
 

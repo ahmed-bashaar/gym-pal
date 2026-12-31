@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day.dart';
 import '../data/models.dart';
 import '../data/store.dart';
-import '../main.dart';
+import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/seed.dart';
-import '../logic/plan_builder.dart';
+import '../data/builder_exercises.dart';
+import '../logic/builder_answers.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 

@@ -2,7 +2,7 @@ import 'dart:math';
 
 import '../data/models.dart';
 import 'best_set.dart';
-import 'targets.dart';
+import 'number_format.dart';
 import 'units.dart';
 
 /// One set: "60 kg × 8", "135 lb × 8", "12 reps", "12 reps + 10 kg", "0:45", "20:00 · 3.2 km".
