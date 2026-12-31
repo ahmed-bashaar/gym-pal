@@ -4,7 +4,7 @@ import '../data/muscle_map.dart';
 import 'form_art.dart';
 import 'theme.dart';
 
-/// Plain-language muscle names (seed.dart) to muscles.json layer keys.
+/// Plain-language muscle names (muscle_map.dart) to muscles.json layer keys.
 const muscleLayer = {
   'Front of thighs': 'thighF',
   'Back of thighs': 'thighB',
