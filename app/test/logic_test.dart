@@ -298,7 +298,7 @@ void main() {
       final r = plannedReminders([p], [], now, routineName: rn, horizon: 7);
       expect(r.map((x) => x.at.day), [18, 20, 22]);
       expect(r.first.at.hour, 18);
-      expect(r.first.title, 'Gym: Push day today');
+      expect(r.first.title, 'Gym: Push day');
       final done = plannedReminders([p], [mkW('2026-12-18')], now, routineName: rn, horizon: 7);
       expect(done.map((x) => x.at.day), [20, 22]);
     });

@@ -9,7 +9,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'settings_rows.dart';
 
-const _notificationsOff = 'Notifications are off. Turn them on in system settings.';
+const notificationsOff = 'Notifications are off. Turn them on in system settings.';
 
 /// Shows while a reminder is on but the phone blocks notifications.
 class NotificationsOffHint extends StatelessWidget {
@@ -22,7 +22,7 @@ class NotificationsOffHint extends StatelessWidget {
       if (!isBlocked) return const SizedBox.shrink();
       return const Padding(
         padding: EdgeInsets.only(bottom: space2),
-        child: HintLine(icon: Icons.notifications_off_outlined, text: Text(_notificationsOff)),
+        child: HintLine(icon: Icons.notifications_off_outlined, text: Text(notificationsOff)),
       );
     },
   );
@@ -53,7 +53,7 @@ class _PlanReminder extends StatelessWidget {
   Future<void> _toggle(BuildContext context, bool turnOn) async {
     final appState = AppScope.read(context);
     if (turnOn && !await reminderSync.requestPermission()) {
-      if (context.mounted) showGpSnack(context, _notificationsOff);
+      if (context.mounted) showGpSnack(context, notificationsOff);
       return;
     }
     appState.setReminder(plan, on: turnOn);
@@ -90,6 +90,7 @@ class _PlanReminder extends StatelessWidget {
             button: true,
             label: 'Reminder time for ${plan.name}, $time. Change',
             excludeSemantics: true,
+            onTap: () => _pickTime(context),
             child: SettingsRow(
               label: 'Remind at',
               trailing: Text(time, style: GpText.numMd.copyWith(color: context.gp.ink)),

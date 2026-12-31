@@ -56,7 +56,8 @@ List<Reminder> plannedReminders(
           id: _reminderId(planIndex, dayOffset),
           planId: plan.id,
           at: at,
-          title: '${plan.name}: ${routineName(plan)} today',
+          // No "today": a phone that was off shows it when it is back on, maybe a day later.
+          title: '${plan.name}: ${routineName(plan)}',
           body: 'Tap to start when you’re ready.',
         ),
       );

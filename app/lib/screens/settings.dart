@@ -31,9 +31,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
                 const SizedBox(width: space2),
-                Expanded(
-                  child: Text('SETTINGS', style: GpText.titleLg.copyWith(color: context.gp.ink)),
-                ),
+                Expanded(child: ScreenTitle('SETTINGS')),
               ],
             ),
           ),
@@ -151,6 +149,8 @@ class _DefaultRestRow extends StatefulWidget {
 class _DefaultRestRowState extends State<_DefaultRestRow> {
   bool _isOpen = false;
 
+  void _toggle() => setState(() => _isOpen = !_isOpen);
+
   @override
   Widget build(BuildContext context) {
     final appState = AppScope.of(context);
@@ -164,6 +164,7 @@ class _DefaultRestRowState extends State<_DefaultRestRow> {
           button: true,
           label: '${widget.label}, rest $restText. ${_isOpen ? 'Close' : 'Change'}',
           excludeSemantics: true,
+          onTap: _toggle,
           child: SettingsRow(
             label: widget.label,
             trailing: Row(
@@ -173,7 +174,7 @@ class _DefaultRestRowState extends State<_DefaultRestRow> {
                 Icon(_isOpen ? Icons.expand_less : Icons.expand_more, color: colors.inkMuted),
               ],
             ),
-            onTap: () => setState(() => _isOpen = !_isOpen),
+            onTap: _toggle,
           ),
         ),
         if (_isOpen)
@@ -199,7 +200,8 @@ class _WorkoutSettings extends StatelessWidget {
 
     Future<void> setRestAlert(String restAlert) async {
       appState.setWorkoutPrefs(alert: restAlert);
-      if (!await reminderSync.canAlertOnTime()) reminderSync.requestOnTimeAlerts();
+      final isAllowed = await reminderSync.requestPermission();
+      if (!isAllowed && context.mounted) showGpSnack(context, notificationsOff);
     }
 
     return RowGroup(

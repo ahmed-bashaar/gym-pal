@@ -3,15 +3,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/store.dart';
 import '../logic/reminders.dart';
 import 'notification_content.dart';
-import 'time_zone.dart';
 
 /// iOS keeps only the 64 most recently scheduled notifications; leave room for
 /// the rest alert and the ongoing workout one.
@@ -42,8 +39,6 @@ class ReminderSync {
   Future<void> init() async {
     if (kIsWeb) return;
     try {
-      tzdata.initializeTimeZones();
-      await _refreshZone();
       await _plugin.initialize(
         settings: const InitializationSettings(
           // A white-on-transparent drawable: the status bar draws small icons from alpha only.
@@ -63,16 +58,9 @@ class ReminderSync {
     }
   }
 
-  /// Re-reads the phone's time zone (on every sync, so resume and midnight pick up a change).
-  Future<void> _refreshZone() async {
-    var id = '';
-    try {
-      id = (await FlutterTimezone.getLocalTimezone()).identifier;
-    } catch (_) {
-      // Unknown name: resolveZone goes by the offset.
-    }
-    tz.setLocalLocation(resolveZone(id, DateTime.now().timeZoneOffset));
-  }
+  /// The plugin wants a time zone with every time. Always UTC: the phone may not know its own zone by the name
+  /// the app uses, and the moment is the same.
+  static tz.TZDateTime _moment(DateTime at) => tz.TZDateTime.from(at, tz.UTC);
 
   Future<void> _lastJob = Future.value();
 
@@ -97,16 +85,17 @@ class ReminderSync {
 
   /// Reschedules on every state change (debounced), including resume and midnight ticks.
   void attach(AppState appState) {
-    var hadActiveWorkout = appState.active != null;
+    var activeWorkoutId = appState.active?.id;
     // No workout at start: clear what a killed process may have left showing.
-    if (!hadActiveWorkout) _cancelWorkoutNotifications();
+    if (activeWorkoutId == null) _cancelWorkoutNotifications();
 
     appState.addListener(() {
-      final hasActiveWorkout = appState.active != null;
+      final newActiveWorkoutId = appState.active?.id;
       // Finished, discarded, restored over or reset from anywhere: the workout
       // notification and the rest alert go too.
-      if (hadActiveWorkout && !hasActiveWorkout) _cancelWorkoutNotifications();
-      hadActiveWorkout = hasActiveWorkout;
+      final hasEnded = activeWorkoutId != null && newActiveWorkoutId != activeWorkoutId;
+      if (hasEnded) _cancelWorkoutNotifications();
+      activeWorkoutId = newActiveWorkoutId;
 
       _syncTimer?.cancel();
       _syncTimer = Timer(_syncDelay, () => sync(appState));
@@ -122,8 +111,7 @@ class ReminderSync {
   Future<void> sync(AppState appState) => _enqueue(() async {
     if (!_ready) return;
     try {
-      await _refreshZone();
-      final wantsReminders = appState.plans.any((plan) => plan.reminderOn);
+      final wantsReminders = appState.plans.any((plan) => plan.reminderOn && canRemind(plan));
       blocked.value = wantsReminders && !(await _areNotificationsOn() ?? true);
       await _cancelPendingReminders();
       for (final reminder in _remindersFor(appState)) {
@@ -155,14 +143,13 @@ class ReminderSync {
 
   /// One reminder whose minute passed mid-sync (the plugin throws for past dates) skips only itself.
   Future<void> _scheduleReminder(Reminder reminder) async {
-    final at = reminder.at;
-    if (!at.isAfter(DateTime.now())) return;
+    if (!reminder.at.isAfter(DateTime.now())) return;
     try {
       await _plugin.zonedSchedule(
         id: reminder.id,
         title: reminder.title,
         body: reminder.body,
-        scheduledDate: tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute),
+        scheduledDate: _moment(reminder.at),
         notificationDetails: reminderDetails,
         // Inexact: no exact-alarm permission needed; a few minutes late is fine.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -189,7 +176,7 @@ class ReminderSync {
           id: restId,
           title: restOverTitle,
           body: restOverBody,
-          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          scheduledDate: _moment(at),
           notificationDetails: restOverDetails(alert),
           androidScheduleMode: mode,
         );
@@ -205,14 +192,15 @@ class ReminderSync {
   /// id as the scheduled one. onlyAlertOnce is Android-only, so: skipped when
   /// that one already showed, else it is cancelled first so it can't alert again
   /// later. True when the notification carried the alert (the caller then adds
-  /// no vibration of its own).
+  /// no vibration of its own); never for 'vibrate' on iOS, where a notification
+  /// vibrates only along with a sound.
   Future<bool> restOverNow(String alert) async {
     var alerted = false;
     await _enqueue(() async {
       if (!_ready) return;
       try {
         if (!(await _areNotificationsOn() ?? false)) return;
-        alerted = true;
+        alerted = _iosPlugin == null || alert != 'vibrate';
         final showing = await _plugin.getActiveNotifications();
         if (showing.any((notification) => notification.id == restId)) return;
         await _plugin.cancel(id: restId);
@@ -284,7 +272,8 @@ class ReminderSync {
           body: text.body,
           notificationDetails: ongoingDetails(clockTime, countDown: isResting, sub: text.sub),
         );
-        if (isResting) {
+        // iOS has no clock on the notification to turn over; a second one there would only come with "Rest over".
+        if (isResting && _androidPlugin != null) {
           await _scheduleAfterRest(ongoingText(routine, exercise, total), restEnd: restEnd, startedAt: startedAt);
         }
       } catch (e) {
@@ -300,7 +289,7 @@ class ReminderSync {
           id: ongoingId,
           title: text.title,
           body: text.body,
-          scheduledDate: tz.TZDateTime.from(restEnd, tz.local),
+          scheduledDate: _moment(restEnd),
           notificationDetails: ongoingDetails(startedAt, countDown: false, sub: text.sub),
           androidScheduleMode: mode,
         );
@@ -340,6 +329,7 @@ class ReminderSync {
   /// init failed on a phone, so the switch does not show reminders that never fire.
   Future<bool> requestPermission() async {
     if (!_ready) return !_initFailed;
+    _ongoingContent = null; // what was shown while notifications were off never appeared
     try {
       final android = _androidPlugin;
       if (android != null) return await android.requestNotificationsPermission() ?? false;
