@@ -174,6 +174,11 @@ String resumeMeta(Workout w) {
   ].join(' · ');
 }
 
+bool _isResting(Workout w) {
+  final restEnd = _sessionFor(w).restEnd;
+  return restEnd != null && restEnd.isAfter(DateTime.now());
+}
+
 bool _done(WorkoutExercise e) => e.skipped || e.logged.length >= e.planned;
 
 /// Next unfinished exercise after [i], wrapping round; null when all are done.
@@ -925,7 +930,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
               ),
               // Small looping form; tap opens the detail sheet with the big one.
-              FormPreview(ex, size: 72, onTap: () => showExerciseDetail(context, ex.id)),
+              FormPreview(ex, size: 72, paused: _isResting(w), onTap: () => showExerciseDetail(context, ex.id)),
             ],
           ),
           const SizedBox(height: s3),

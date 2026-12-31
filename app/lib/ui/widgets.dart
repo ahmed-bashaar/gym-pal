@@ -246,9 +246,9 @@ class HintLine extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: target ? s3 : 0, vertical: target ? s2 : s1),
       decoration: target ? BoxDecoration(color: g.accentSoft, borderRadius: BorderRadius.circular(rSm)) : null,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 18, color: g.ink)),
+        Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 18, color: g.ink)),
         const SizedBox(width: s2),
-        Expanded(child: DefaultTextStyle.merge(style: GpText.body.copyWith(fontSize: 15, color: g.ink), child: text)),
+        Expanded(child: DefaultTextStyle.merge(style: GpText.body.copyWith(color: g.ink), child: text)),
       ]),
     );
   }

@@ -95,7 +95,10 @@ class FormPreview extends StatefulWidget {
 
   /// Replaces the default tap (step frames when animations are off).
   final VoidCallback? onTap;
-  const FormPreview(this.exercise, {super.key, this.size = 200, this.onTap});
+
+  /// Rests on the start position, so nothing competes with a running rest timer.
+  final bool paused;
+  const FormPreview(this.exercise, {super.key, this.size = 200, this.onTap, this.paused = false});
 
   @override
   State<FormPreview> createState() => _FormPreviewState();
@@ -127,6 +130,10 @@ class _FormPreviewState extends State<FormPreview> with WidgetsBindingObserver {
   void didUpdateWidget(FormPreview old) {
     super.didUpdateWidget(old);
     if (old.exercise.id != widget.exercise.id) _fetch();
+    if (old.paused != widget.paused) {
+      _frame = 0;
+      _sync();
+    }
   }
 
   void _fetch() {
@@ -157,7 +164,7 @@ class _FormPreviewState extends State<FormPreview> with WidgetsBindingObserver {
   }
 
   void _sync() {
-    final run = !_still && !_away && (_art?.frames.length ?? 0) > 1;
+    final run = !_still && !_away && !widget.paused && (_art?.frames.length ?? 0) > 1;
     if (run && _timer == null) {
       _timer = Timer.periodic(const Duration(milliseconds: 700), (_) => setState(() => _frame = (_frame + 1) % _art!.frames.length));
     } else if (!run) {

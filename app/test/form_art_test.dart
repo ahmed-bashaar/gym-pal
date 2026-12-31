@@ -79,6 +79,29 @@ void main() {
     await t.pumpWidget(const SizedBox()); // stop the timer
   });
 
+  testWidgets('FormPreview rests on the start position while paused and plays again after', (t) async {
+    final squat = library.firstWhere((e) => e.id == 'goblet-squat');
+    await t.runAsync(() => loadFormArt('goblet-squat'));
+    Widget preview({required bool paused}) =>
+        MaterialApp(theme: gpTheme(Brightness.light), home: Scaffold(body: FormPreview(squat, paused: paused)));
+    CustomPainter painter() =>
+        t.widget<CustomPaint>(find.descendant(of: find.byType(FormPreview), matching: find.byType(CustomPaint))).painter!;
+
+    await t.pumpWidget(preview(paused: false));
+    final start = painter();
+    await t.pump(const Duration(milliseconds: 700));
+    expect(painter().shouldRepaint(start), isTrue); // on the end position
+
+    await t.pumpWidget(preview(paused: true));
+    await t.pump(const Duration(seconds: 1));
+    expect(painter().shouldRepaint(start), isFalse);
+
+    await t.pumpWidget(preview(paused: false));
+    await t.pump(const Duration(milliseconds: 700));
+    expect(painter().shouldRepaint(start), isTrue);
+    await t.pumpWidget(const SizedBox()); // stop the timer
+  });
+
   testWidgets('FocusThumb: nothing for unknown muscles; the heart never matches a worked chest', (t) async {
     await t.runAsync(() => loadMuscleArt());
     await t.pumpWidget(MaterialApp(
