@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../logic/number_format.dart';
+import '../logic/set_limits.dart';
 import '../logic/units.dart';
 import '../ui/app_scope.dart';
 import '../ui/keypad.dart';
@@ -61,7 +64,7 @@ class SessionSetEditor extends StatelessWidget {
       children: [
         ...switch (exercise.type) {
           SetType.weightReps => [weightStepper, gap, repsStepper],
-          SetType.repsOnly => [repsStepper, gap, weightStepper, gap],
+          SetType.repsOnly => [repsStepper, gap, weightStepper],
           SetType.hold || SetType.timeDistance => [timeStepper],
         },
         gap,
@@ -80,8 +83,6 @@ class SessionSetEditor extends StatelessWidget {
 }
 
 class _WeightStepper extends StatelessWidget {
-  static const _maxKg = 999.0;
-
   final Exercise exercise;
   final double weightKg;
   final ValueChanged<double> onChanged;
@@ -100,7 +101,7 @@ class _WeightStepper extends StatelessWidget {
 
     Future<void> typeWeight() async {
       final typed = await showKeypad(context, 'Weight', toDisplay(weightKg, units), units, decimal: true);
-      if (typed != null) onChanged(fromDisplay(typed, units).clamp(minKg, _maxKg));
+      if (typed != null) onChanged(fromDisplay(typed, units).clamp(minKg, maxWeightKg));
     }
 
     return GpStepper(
@@ -108,7 +109,9 @@ class _WeightStepper extends StatelessWidget {
       unit: _unitLabel(units),
       semantic: 'weight',
       onMinus: weightKg > minKg ? () => onChanged(stepWeight(weightKg, -1, stepKg, units, minKg: minKg)) : null,
-      onPlus: () => onChanged(stepWeight(weightKg, 1, stepKg, units)),
+      onPlus: weightKg < maxWeightKg
+          ? () => onChanged(math.min(stepWeight(weightKg, 1, stepKg, units), maxWeightKg))
+          : null,
       onTapValue: typeWeight,
     );
   }
@@ -121,8 +124,6 @@ class _WeightStepper extends StatelessWidget {
 }
 
 class _RepsStepper extends StatelessWidget {
-  static const _maxReps = 999;
-
   final int reps;
   final ValueChanged<int> onChanged;
 
@@ -132,7 +133,7 @@ class _RepsStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     Future<void> typeReps() async {
       final typed = await showKeypad(context, 'Reps', reps.toDouble(), 'reps');
-      if (typed != null) onChanged(typed.round().clamp(1, _maxReps));
+      if (typed != null) onChanged(typed.round().clamp(1, maxReps));
     }
 
     return GpStepper(
@@ -140,7 +141,7 @@ class _RepsStepper extends StatelessWidget {
       unit: 'reps',
       semantic: 'reps',
       onMinus: reps > 1 ? () => onChanged(reps - 1) : null,
-      onPlus: () => onChanged(reps + 1),
+      onPlus: reps < maxReps ? () => onChanged(reps + 1) : null,
       onTapValue: typeReps,
     );
   }
@@ -148,7 +149,6 @@ class _RepsStepper extends StatelessWidget {
 
 class _TimeStepper extends StatelessWidget {
   static const _cardioStepSec = 30;
-  static const _maxSec = 24 * 3600;
 
   final Exercise exercise;
   final int seconds;
@@ -159,10 +159,11 @@ class _TimeStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stepSec = exercise.type == SetType.hold ? exercise.increment.round() : _cardioStepSec;
+    final maxSec = maxSeconds(exercise.type);
 
     Future<void> typeSeconds() async {
       final typed = await showKeypad(context, 'Seconds', seconds.toDouble(), 's');
-      if (typed != null) onChanged(typed.round().clamp(1, _maxSec));
+      if (typed != null) onChanged(typed.round().clamp(1, maxSec));
     }
 
     return GpStepper(
@@ -170,7 +171,7 @@ class _TimeStepper extends StatelessWidget {
       unit: 'min:sec',
       semantic: 'time',
       onMinus: seconds > stepSec ? () => onChanged(seconds - stepSec) : null,
-      onPlus: () => onChanged(seconds + stepSec),
+      onPlus: seconds < maxSec ? () => onChanged(math.min(seconds + stepSec, maxSec)) : null,
       onTapValue: typeSeconds,
     );
   }

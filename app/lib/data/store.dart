@@ -13,6 +13,8 @@ import 'state_json.dart';
 import 'storage.dart';
 import 'workout_actions.dart';
 
+enum _Preference { theme, restAlert, keepScreenOn, units, builderAnswers }
+
 /// A parsed backup file, not yet applied (see [AppState.parseBackup]).
 typedef Backup = ({AppState data, DateTime? exportedAt});
 
@@ -44,6 +46,9 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
   /// written until [retryRead] succeeds (or restore/reset replace it), so the real
   /// file is never overwritten.
   bool savesBlocked = false;
+
+  /// Changed by the user while [savesBlocked]: [retryRead] keeps these over the file's.
+  final _changedWhileBlocked = <_Preference>{};
 
   /// Never throws: main() awaits it before runApp.
   Future<void> load() async {
@@ -144,15 +149,15 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
     overrides.addAll({...saved.overrides, ...overrides});
     defaultRest.addAll({...saved.defaultRest, ...defaultRest});
     lastBackupOn ??= saved.lastBackupOn;
-    _takePreferences(saved);
+    _takePreferences(saved, except: _changedWhileBlocked);
   }
 
-  void _takePreferences(AppState other) {
-    theme = other.theme;
-    restAlert = other.restAlert;
-    keepScreenOn = other.keepScreenOn;
-    units = other.units;
-    builderAnswers = other.builderAnswers;
+  void _takePreferences(AppState other, {Set<_Preference> except = const {}}) {
+    if (!except.contains(_Preference.theme)) theme = other.theme;
+    if (!except.contains(_Preference.restAlert)) restAlert = other.restAlert;
+    if (!except.contains(_Preference.keepScreenOn)) keepScreenOn = other.keepScreenOn;
+    if (!except.contains(_Preference.units)) units = other.units;
+    if (!except.contains(_Preference.builderAnswers)) builderAnswers = other.builderAnswers;
   }
 
   /// Parsing into a throwaway state keeps this one untouched when [json] is bad.
@@ -250,26 +255,36 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
 
   // ---------- preferences ----------
 
+  void _preferenceChanged(_Preference preference) {
+    if (savesBlocked) _changedWhileBlocked.add(preference);
+    changed();
+  }
+
   void setTheme(String theme) {
     this.theme = theme;
-    changed();
+    _preferenceChanged(_Preference.theme);
   }
 
   void setUnits(String units) {
     assert(units == 'kg' || units == 'lb');
     this.units = units;
-    changed();
+    _preferenceChanged(_Preference.units);
   }
 
   void setWorkoutPrefs({String? alert, bool? screenOn}) {
-    if (alert != null) restAlert = alert;
-    if (screenOn != null) keepScreenOn = screenOn;
-    changed();
+    if (alert != null) {
+      restAlert = alert;
+      _preferenceChanged(_Preference.restAlert);
+    }
+    if (screenOn != null) {
+      keepScreenOn = screenOn;
+      _preferenceChanged(_Preference.keepScreenOn);
+    }
   }
 
   void setBuilderAnswers(BuilderAnswers answers) {
     builderAnswers = answers;
-    changed();
+    _preferenceChanged(_Preference.builderAnswers);
   }
 
   // ---------- workouts ----------

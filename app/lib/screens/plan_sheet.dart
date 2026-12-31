@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/day.dart';
 import '../data/models.dart';
+import '../logic/routine_slots.dart';
 import '../logic/schedule.dart';
 import '../ui/app_scope.dart';
 import '../ui/name_dialog.dart';
@@ -346,7 +347,7 @@ class _RoutineRow extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '${routine.exercises.length} exercises · ~$minutes min',
+                  '${exerciseCountLabel(routine)} · ~$minutes min',
                   style: GpText.caption.copyWith(color: colors.ink),
                 ),
               ],

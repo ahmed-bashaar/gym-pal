@@ -46,7 +46,8 @@ class _ExercisePickerState extends State<_ExercisePicker> {
   /// Exercises in the selected area whose name holds the search text, by name.
   List<Exercise> _matches(AppState appState) {
     final query = _searchText.trim().toLowerCase();
-    final allByName = appState.exercises.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+    final allByName = appState.exercises.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return [
       for (final exercise in allByName)
         if ((_area == null || exercise.area == _area) && exercise.name.toLowerCase().contains(query)) exercise,

@@ -37,11 +37,12 @@ class _GymPalAppState extends State<GymPalApp> with WidgetsBindingObserver {
 
   Timer? _midnightTimer;
   Timer? _dayCheckTimer;
-  late DateTime _shownDay = _appState.today;
+  late DateTime _shownDay;
 
   @override
   void initState() {
     super.initState();
+    _shownDay = _appState.today;
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnightRefresh();
     // A clock or time zone change while open would leave the midnight timer on the old day.

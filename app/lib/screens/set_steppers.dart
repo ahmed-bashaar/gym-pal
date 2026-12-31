@@ -1,20 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../logic/number_format.dart';
+import '../logic/set_limits.dart';
 import '../logic/units.dart';
 import '../ui/keypad.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-const _maxWeightKg = 999.0;
-const _maxReps = 999;
 const _minHoldSeconds = 5;
-const _maxHoldSeconds = 3600;
 const _timeStepSeconds = 60;
-const _maxTimeSeconds = 24 * 3600;
 const _distanceStepKm = .5;
-const _maxDistanceKm = 999.0;
 
 /// Sets one or more values of a set.
 typedef SetChange = void Function(LoggedSet loggedSet);
@@ -57,10 +55,10 @@ class SetSteppers extends StatelessWidget {
       unit: isDumbbell ? '$units per hand' : units,
       semantic: 'weight',
       onMinus: () => _stepWeight(-1, exercise.increment, minKg: minKg),
-      onPlus: () => _stepWeight(1, exercise.increment),
+      onPlus: weightKg < maxWeightKg ? () => _stepWeight(1, exercise.increment) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Weight', toDisplay(weightKg, units), units, decimal: true);
-        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(minKg, _maxWeightKg));
+        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(minKg, maxWeightKg));
       },
     );
   }
@@ -75,16 +73,18 @@ class SetSteppers extends StatelessWidget {
       unit: '+ $units (optional)',
       semantic: 'added weight',
       onMinus: () => _stepWeight(-1, stepKg),
-      onPlus: () => _stepWeight(1, stepKg),
+      onPlus: weightKg < maxWeightKg ? () => _stepWeight(1, stepKg) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Added weight', toDisplay(weightKg, units), units, decimal: true);
-        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(0.0, _maxWeightKg));
+        if (typed != null) onChange((set) => set.weight = fromDisplay(typed, units).clamp(0.0, maxWeightKg));
       },
     );
   }
 
-  void _stepWeight(int direction, double stepKg, {double minKg = 0}) =>
-      onChange((set) => set.weight = stepWeight(set.weight ?? 0, direction, stepKg, units, minKg: minKg));
+  void _stepWeight(int direction, double stepKg, {double minKg = 0}) => onChange((set) {
+    final stepped = stepWeight(set.weight ?? 0, direction, stepKg, units, minKg: minKg);
+    set.weight = math.min(stepped, maxWeightKg);
+  });
 
   Widget _reps(BuildContext context) {
     final reps = values.reps ?? 0;
@@ -93,11 +93,11 @@ class SetSteppers extends StatelessWidget {
       value: '$reps',
       unit: 'reps',
       semantic: 'reps',
-      onMinus: () => onChange((set) => set.reps = ((set.reps ?? 0) - 1).clamp(1, _maxReps)),
-      onPlus: () => onChange((set) => set.reps = (set.reps ?? 0) + 1),
+      onMinus: () => onChange((set) => set.reps = ((set.reps ?? 0) - 1).clamp(1, maxReps)),
+      onPlus: reps < maxReps ? () => onChange((set) => set.reps = (set.reps ?? 0) + 1) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Reps', reps.toDouble(), 'reps');
-        if (typed != null) onChange((set) => set.reps = typed.round().clamp(1, _maxReps));
+        if (typed != null) onChange((set) => set.reps = typed.round().clamp(1, maxReps));
       },
     );
   }
@@ -105,36 +105,41 @@ class SetSteppers extends StatelessWidget {
   Widget _holdTime(BuildContext context) {
     final seconds = values.seconds ?? 0;
     final stepSeconds = exercise.increment.round();
+    final maxHold = maxSeconds(SetType.hold);
 
     return GpStepper(
       value: formatSeconds(seconds),
       unit: 'hold',
       semantic: 'hold time',
       onMinus: () =>
-          onChange((set) => set.seconds = ((set.seconds ?? 0) - stepSeconds).clamp(_minHoldSeconds, _maxHoldSeconds)),
-      onPlus: () => onChange((set) => set.seconds = (set.seconds ?? 0) + stepSeconds),
+          onChange((set) => set.seconds = ((set.seconds ?? 0) - stepSeconds).clamp(_minHoldSeconds, maxHold)),
+      onPlus: seconds < maxHold
+          ? () => onChange((set) => set.seconds = math.min((set.seconds ?? 0) + stepSeconds, maxHold))
+          : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Hold seconds', seconds.toDouble(), 's');
-        if (typed != null) onChange((set) => set.seconds = typed.round().clamp(_minHoldSeconds, _maxHoldSeconds));
+        if (typed != null) onChange((set) => set.seconds = typed.round().clamp(_minHoldSeconds, maxHold));
       },
     );
   }
 
   Widget _time(BuildContext context) {
     final seconds = values.seconds ?? 0;
+    final maxTime = maxSeconds(SetType.timeDistance);
 
     return GpStepper(
       value: formatSeconds(seconds),
       unit: 'time',
       semantic: 'time',
-      onMinus: () => onChange(
-        (set) => set.seconds = ((set.seconds ?? 0) - _timeStepSeconds).clamp(_timeStepSeconds, _maxTimeSeconds),
-      ),
-      onPlus: () => onChange((set) => set.seconds = (set.seconds ?? 0) + _timeStepSeconds),
+      onMinus: () =>
+          onChange((set) => set.seconds = ((set.seconds ?? 0) - _timeStepSeconds).clamp(_timeStepSeconds, maxTime)),
+      onPlus: seconds < maxTime
+          ? () => onChange((set) => set.seconds = math.min((set.seconds ?? 0) + _timeStepSeconds, maxTime))
+          : null,
       onTapValue: () async {
         // Decimal minutes, so 20.5 logs 20:30.
         final minutes = await showKeypad(context, 'Minutes', seconds / 60, 'min', decimal: true);
-        if (minutes != null) onChange((set) => set.seconds = (minutes * 60).round().clamp(1, _maxTimeSeconds));
+        if (minutes != null) onChange((set) => set.seconds = (minutes * 60).round().clamp(1, maxTime));
       },
     );
   }
@@ -147,11 +152,13 @@ class SetSteppers extends StatelessWidget {
       unit: 'km (optional)',
       semantic: 'distance',
       onMinus: () =>
-          onChange((set) => set.distanceKm = ((set.distanceKm ?? 0) - _distanceStepKm).clamp(0.0, _maxDistanceKm)),
-      onPlus: () => onChange((set) => set.distanceKm = (set.distanceKm ?? 0) + _distanceStepKm),
+          onChange((set) => set.distanceKm = ((set.distanceKm ?? 0) - _distanceStepKm).clamp(0.0, maxDistanceKm)),
+      onPlus: distanceKm < maxDistanceKm
+          ? () => onChange((set) => set.distanceKm = math.min((set.distanceKm ?? 0) + _distanceStepKm, maxDistanceKm))
+          : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Distance', distanceKm, 'km', decimal: true);
-        if (typed != null) onChange((set) => set.distanceKm = typed);
+        if (typed != null) onChange((set) => set.distanceKm = typed.clamp(0.0, maxDistanceKm));
       },
     );
   }
