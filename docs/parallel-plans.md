@@ -14,7 +14,7 @@
 - **No Pause, no manual ordering, no "Other routines".** Plans are ranked by when they were created. To stop using a plan, remove it; its workouts stay in History.
 
 ## Data model
-- **Plan** { id, name (unique: a duplicate gets "Gym 2", and a rename to an existing name is refused), kit: GYM|DUMBBELLS|NONE (hidden; set by the starter, setup Q2 or the source workout), when: IN_ORDER|SET_DAYS|EVERY_N, days: 7-bit mask (bit i = java.time.DayOfWeek ordinal, MON = 0; fixed in storage and backup; never saved as 0), everyN: 1..7 (default 2), weeklyAim: Int? (IN_ORDER only), routineIds: ordered list of at least 1, nextRoutineId, createdOn, whenChangedOn (starts as createdOn) }.
+- **Plan** { id, name (unique: a duplicate gets "Gym 2", and a rename to an existing name is refused), kit: GYM|DUMBBELLS|NONE (hidden; set by the starter or the source workout), when: IN_ORDER|SET_DAYS|EVERY_N, days: 7-bit mask (bit i = java.time.DayOfWeek ordinal, MON = 0; fixed in storage and backup; never saved as 0), everyN: 1..7 (default 2), weeklyAim: Int? (IN_ORDER only), routineIds: ordered list of at least 1, nextRoutineId, createdOn, whenChangedOn (starts as createdOn) }.
 - **Routine** { id, planId (never null), name, exercises (unchanged) }. Starters copy their routines.
 - **Workout** { unchanged, routineId?, planId?, planNameSnapshot, routineNameSnapshot, localDate (the local date at start, exported as an ISO string) }.
 - **Counting rule:** a workout with 0 logged sets never counts and never changes anything.
@@ -69,7 +69,6 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Add a home core plan:** Add a plan (1) → "Add plan" on Core at home (2). You return to Train with the snackbar "Core at home added · Set days". The plan is due today, every other day, with kit No equipment.
   - The PPL starter is added as In order with an aim of 3. The same snackbar action "Set days" opens the When section. No starter makes up weekdays.
   - If the new plan is the same kind as an existing one, the snackbar reads "Upper/Lower added · Remove Full Body". That action opens the Remove confirm dialog.
-- **First-run setup:** unchanged, 2 taps. The result card adds the plain line "In order, about 3 a week".
 - **Start gym:** 1 tap.
 - **Start core on its due day:** 1 tap (its Today card).
 - **Start core early:** "Start early" on its Coming up card (1). The early session counts. It moves the next date for an every-few-days plan; set days stay fixed.
@@ -81,7 +80,6 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Swap:** 3 taps, unchanged. The label reads "Always in Push day".
 
 ## Changes to each screen
-- **Setup:** no new question. Q2 sets the first plan's kit. The result card gets the When line. No hint and no inline editor.
 - **Train:** as specified above. "Your routines" moves to the routine picker and the Plan sheet. "Starter plans" becomes **Add a plan**.
 - **Add a plan** (push; replaces Starter plans): 7 starters, adding "Push / Pull / Legs · 3 days" and "Core at home · 10 min · no equipment". Each expands inline and has an "Add plan" button. There is no Replace sheet.
 - **Plan sheet** (new, full height):
@@ -128,21 +126,17 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **When changed mid-week:** the ratio counts only from whenChangedOn. Workouts already done still count.
 - **Two in-order plans:** both are Ready, so both get Today cards.
 - **3 or more plans due:** 3 equal Today cards. Design and test with up to 3.
-- **No plans** (setup skipped, or all removed): the v1 "No plan yet" empty state.
+- **No plans** (none added yet, or all removed): the v1 "No plan yet" empty state.
 - **Same exercise in 2 plans:** one best, separate targets.
 - **Weekly count, week start:** a Sun Tue Fri plan is tested for weekCount in both en_US and en_GB.
 - **200% text:** chips wrap to 2 rows, and plan lines and rows wrap instead of truncating.
 
 ## Artboards & states
-- **Setup.dc.html:**
-  - 1 · Days per week
-  - 2 · Where you train
-  - 3 · Your plan (adds the When line)
 - **Main.dc.html:**
   - Up next (single in-order plan, regression check)
   - Done today
   - Workout minimized (2 plans, Starts hidden)
-  - No plan (setup skipped)
+  - No plan
   - Gym + Core due (2 Today cards)
   - Gym done, Core still due
   - Both done + Coming up

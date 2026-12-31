@@ -277,21 +277,23 @@ class _SessionScreenState extends State<SessionScreen> {
                             ),
                             for (final (i, s) in e.logged.indexed) ...[
                               const SizedBox(height: s2),
-                              _editing == s
-                                  ? _SetEditor(
-                                      w: w,
-                                      e: e,
-                                      s: s,
-                                      n: i + 1,
-                                      onClose: () => setState(() => _editing = null),
-                                      onDeleteWorkout: () => _delete(st),
-                                    )
-                                  : _SetRow(
-                                      ex: st.exercise(e.exerciseId),
-                                      s: s,
-                                      n: i + 1,
-                                      onTap: () => setState(() => _editing = s),
-                                    ),
+                              _SetRow(
+                                ex: st.exercise(e.exerciseId),
+                                s: s,
+                                n: i + 1,
+                                editing: _editing == s,
+                                onTap: () => setState(() => _editing = _editing == s ? null : s),
+                              ),
+                              if (_editing == s) ...[
+                                const SizedBox(height: s2),
+                                _SetEditor(
+                                  w: w,
+                                  e: e,
+                                  s: s,
+                                  onClose: () => setState(() => _editing = null),
+                                  onDeleteWorkout: () => _delete(st),
+                                ),
+                              ],
                             ],
                           ],
                         ),
@@ -316,33 +318,40 @@ class _SetRow extends StatelessWidget {
   final Exercise ex;
   final LoggedSet s;
   final int n;
+  final bool editing;
   final VoidCallback onTap;
-  const _SetRow({required this.ex, required this.s, required this.n, required this.onTap});
+  const _SetRow({required this.ex, required this.s, required this.n, required this.editing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final g = context.gp;
     return Semantics(
       button: true,
+      selected: editing,
       label: 'Set $n, ${fmtSet(ex, s, AppScope.of(context).units)}${s.pr ? ', new best' : ''}. Edit',
       excludeSemantics: true,
       child: Material(
         color: g.doneSoft,
-        borderRadius: BorderRadius.circular(rMd),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(rSm),
+          side: editing ? BorderSide(color: g.ink, width: 2) : BorderSide.none,
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(rMd),
+          borderRadius: BorderRadius.circular(rSm),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: tapGym),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
+              padding: const EdgeInsets.symmetric(horizontal: s3, vertical: s2),
               child: Row(
                 children: [
                   // minWidth, not width: at 200% text "10" must not split in two.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: s6),
-                    child: Text('$n', style: GpText.label.copyWith(color: g.done)),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 28),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text('$n', textAlign: TextAlign.center, style: GpText.numMd.copyWith(color: g.ink, fontSize: 18)),
                   ),
+                  const SizedBox(width: s3),
                   Expanded(
                     child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: g.ink)),
                   ),
@@ -358,12 +367,11 @@ class _SetRow extends StatelessWidget {
   }
 }
 
-/// In-place editor for one logged set: steppers, Delete set, Done.
+/// Under the row of the set being changed: steppers, Delete set, Done.
 class _SetEditor extends StatelessWidget {
   final Workout w;
   final WorkoutExercise e;
   final LoggedSet s;
-  final int n;
   final VoidCallback onClose;
 
   /// Deleting the last set deletes the workout (a 0-set workout never stays).
@@ -372,7 +380,6 @@ class _SetEditor extends StatelessWidget {
     required this.w,
     required this.e,
     required this.s,
-    required this.n,
     required this.onClose,
     required this.onDeleteWorkout,
   });
@@ -380,7 +387,6 @@ class _SetEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    final g = context.gp;
     final ex = st.exercise(e.exerciseId);
     void edit({double? weight, int? reps, int? seconds}) =>
         st.editSet(e, s, weight: weight, reps: reps, seconds: seconds, inWorkout: w);
@@ -402,66 +408,57 @@ class _SetEditor extends StatelessWidget {
       },
     );
 
-    return Container(
-      padding: const EdgeInsets.all(s3),
-      decoration: BoxDecoration(
-        border: Border.all(color: g.lineStrong, width: 1.5),
-        borderRadius: BorderRadius.circular(rMd),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Overline('Set $n'),
-          const SizedBox(height: s2),
-          if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly) ...[
-            if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: s2)],
-            GpStepper(
-              value: fmtW(wt, u),
-              unit: ex.type == SetType.repsOnly ? '+ $u (optional)' : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
-              semantic: 'weight',
-              onMinus: wt > minKg ? () => edit(weight: stepW(wt, -1, inc, u, minKg: minKg)) : null,
-              onPlus: () => edit(weight: stepW(wt, 1, inc, u)),
-              onTapValue: () async {
-                final v = await showKeypad(context, 'Weight', toDisplay(wt, u), u, decimal: true);
-                if (v != null) edit(weight: fromDisplay(v, u).clamp(minKg, 999.0));
-              },
-            ),
-            const SizedBox(height: s2),
-          ],
-          if (ex.type == SetType.weightReps) repsStepper(),
-          if (ex.type == SetType.hold || ex.type == SetType.timeDistance)
-            GpStepper(
-              value: fmtSec(secs),
-              unit: 'min:sec',
-              semantic: 'time',
-              onMinus: secs > secStep ? () => edit(seconds: secs - secStep) : null,
-              onPlus: () => edit(seconds: secs + secStep),
-              onTapValue: () async {
-                final v = await showKeypad(context, 'Seconds', secs.toDouble(), 's');
-                if (v != null) edit(seconds: v.round().clamp(1, 24 * 3600));
-              },
-            ),
-          const SizedBox(height: s2),
-          // Wrap: at large text Done drops below Delete set instead of overflowing.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: s2,
-            runSpacing: s2,
-            children: [
-              GpButton(
-                'Delete set',
-                kind: BtnKind.dangerGhost,
-                onPressed: () {
-                  onClose();
-                  if (w.loggedSets == 1) return onDeleteWorkout();
-                  st.deleteSet(e, s, inWorkout: w);
-                },
-              ),
-              GpButton('Done', kind: BtnKind.secondary, onPressed: onClose),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ex.type == SetType.weightReps || ex.type == SetType.repsOnly) ...[
+          if (ex.type == SetType.repsOnly) ...[repsStepper(), const SizedBox(height: s2)],
+          GpStepper(
+            value: fmtW(wt, u),
+            unit: ex.type == SetType.repsOnly ? '+ $u (optional)' : (ex.equipment == Equipment.dumbbell ? '$u per hand' : u),
+            semantic: 'weight',
+            onMinus: wt > minKg ? () => edit(weight: stepW(wt, -1, inc, u, minKg: minKg)) : null,
+            onPlus: () => edit(weight: stepW(wt, 1, inc, u)),
+            onTapValue: () async {
+              final v = await showKeypad(context, 'Weight', toDisplay(wt, u), u, decimal: true);
+              if (v != null) edit(weight: fromDisplay(v, u).clamp(minKg, 999.0));
+            },
           ),
+          const SizedBox(height: s2),
         ],
-      ),
+        if (ex.type == SetType.weightReps) repsStepper(),
+        if (ex.type == SetType.hold || ex.type == SetType.timeDistance)
+          GpStepper(
+            value: fmtSec(secs),
+            unit: 'min:sec',
+            semantic: 'time',
+            onMinus: secs > secStep ? () => edit(seconds: secs - secStep) : null,
+            onPlus: () => edit(seconds: secs + secStep),
+            onTapValue: () async {
+              final v = await showKeypad(context, 'Seconds', secs.toDouble(), 's');
+              if (v != null) edit(seconds: v.round().clamp(1, 24 * 3600));
+            },
+          ),
+        const SizedBox(height: s2),
+        // Wrap: at large text Done drops below Delete set instead of overflowing.
+        Wrap(
+          spacing: s2,
+          runSpacing: s2,
+          children: [
+            GpButton(
+              'Delete set',
+              kind: BtnKind.dangerGhost,
+              icon: Icons.delete_outline,
+              onPressed: () {
+                onClose();
+                if (w.loggedSets == 1) return onDeleteWorkout();
+                st.deleteSet(e, s, inWorkout: w);
+              },
+            ),
+            GpButton('Done', kind: BtnKind.ghost, onPressed: onClose),
+          ],
+        ),
+      ],
     );
   }
 }

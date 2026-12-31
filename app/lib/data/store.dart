@@ -137,7 +137,7 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  /// Set by the shell to show first-run setup again after [resetData].
+  /// Set by the shell to go back to Train after [resetData].
   void Function()? onReset;
 
   DateTime get now => _clock();

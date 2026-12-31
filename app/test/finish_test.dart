@@ -158,6 +158,21 @@ void main() {
     expect(p.days, 1 << 1);
   });
 
+  testWidgets('A new best shows as a badge on its exercise', (tester) async {
+    final st = AppState(MemoryStorage());
+    final p = st.addStarter(starters.first);
+    for (final weight in [20.0, 30.0]) {
+      final w = st.startWorkout(plan: p, routine: st.routinesOf(p).first);
+      st.logSet(w.exercises.first, LoggedSet(weight: weight, reps: 10));
+      if (weight == 20) st.finishActive();
+    }
+    await tester.pumpWidget(_app(st, Builder(builder: (c) => TextButton(onPressed: () => showFinishSheet(c), child: const Text('open')))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final exerciseRow = find.ancestor(of: find.text('Back squat'), matching: find.byType(Row)).first;
+    expect(find.descendant(of: exerciseRow, matching: find.text('PR')), findsOneWidget);
+  });
+
   testWidgets('Deleting the last set in History deletes the workout', (tester) async {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);

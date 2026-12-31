@@ -368,7 +368,7 @@ Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Wrap(spacing: s2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                         Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                        if (r.id == next.id) const GpBadge('Next'),
+                        if (r.id == next.id) const GpBadge('Next', inset: true),
                       ]),
                       Text(['${r.exercises.length} exercise${r.exercises.length == 1 ? '' : 's'}', ?lastLabel(st, r)].join(' · '),
                           style: GpText.caption.copyWith(color: g.ink)),

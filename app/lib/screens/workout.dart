@@ -946,7 +946,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     setState(() => _editing = null);
                   },
                 ),
-                GpButton('Done editing', kind: BtnKind.ghost, onPressed: () => setState(() => _editing = null)),
+                GpButton('Done', kind: BtnKind.ghost, onPressed: () => setState(() => _editing = null)),
               ],
             ),
           ],
@@ -1000,7 +1000,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
                 const SizedBox(width: s3),
                 Expanded(child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg))),
-                if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events), const SizedBox(width: s2)],
+                if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,
                   color: logged ? g.done : g.lineStrong,

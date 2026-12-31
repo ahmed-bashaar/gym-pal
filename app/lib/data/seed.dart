@@ -250,7 +250,7 @@ final starters = <Starter>[
     ('Bodyweight A', [RoutineExercise('bw-squat'), RoutineExercise('push-up', repsMin: 5), RoutineExercise('glute-bridge'), RoutineExercise('plank', start: 30)]),
     ('Bodyweight B', [RoutineExercise('bw-squat'), RoutineExercise('pull-up', repsMin: 3, repsMax: 8), RoutineExercise('bird-dog'), RoutineExercise('side-plank', start: 20)]),
   ]),
-  Starter('Core at home', '10 min', Kit.none, when: When.everyN, everyN: 2, family: 'core', [
+  Starter('Core at home', 'Every other day', Kit.none, when: When.everyN, everyN: 2, family: 'core', [
     ('Core A', [_hold('plank', start: 30), RoutineExercise('dead-bug'), RoutineExercise('bird-dog'), _hold('hollow-hold', start: 20)]),
     ('Core B', [_hold('side-plank', start: 20), RoutineExercise('crunch'), RoutineExercise('glute-bridge'), _hold('plank', start: 30)]),
   ]),

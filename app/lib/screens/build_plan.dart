@@ -222,8 +222,6 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
       const Overline('Your plan'),
       const SizedBox(height: s2),
       Text(s.name.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-      const SizedBox(height: s2),
-      Text(s.who, style: GpText.body.copyWith(color: g.inkMuted)),
       const SizedBox(height: s4),
       for (final (i, (name, exs)) in s.routines.indexed) ...[
         GpCard(

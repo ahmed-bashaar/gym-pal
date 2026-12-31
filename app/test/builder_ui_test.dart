@@ -86,7 +86,7 @@ void main() {
     await t.tap(find.text('Lifted before'));
     await t.pumpAndSettle();
     expect(find.text('UPPER / LOWER · 4 DAYS'), findsOneWidget);
-    expect(find.text('~60 min each'), findsOneWidget);
+    expect(st.builderAnswers.sessionMinutes, 60);
     expect(st.builderAnswers.gear, {Gear.dumbbells});
     expect(st.builderAnswers.experience, Experience.experienced);
     await t.tap(find.text('SAVE PLAN'));

@@ -100,11 +100,6 @@ class _FinishSheet extends StatelessWidget {
       next = nextLine(after, s, st.today, st.routines[after.nextRoutineId]!.name);
     }
 
-    final bests = [
-      for (final e in done)
-        for (final s in e.logged)
-          if (s.pr) '${st.exercise(e.exerciseId).name} ${fmtSet(st.exercise(e.exerciseId), s, st.units)}',
-    ];
     final rows = [for (final e in done) (e, compareToLast(st.exercise(e.exerciseId), e.logged, _last(st, e.exerciseId, w.planId)))];
     final routine = st.routines[w.routineId];
     final kept = AppState.keptExercises(w);
@@ -190,22 +185,6 @@ class _FinishSheet extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: s4),
-                if (bests.isNotEmpty) ...[
-                  for (final b in bests)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: s2),
-                      child: Row(
-                        children: [
-                          const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined),
-                          const SizedBox(width: s2),
-                          Expanded(
-                            child: Text(b, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: s2),
-                ],
                 if (rows.isNotEmpty)
                   Container(
                     decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
@@ -220,6 +199,7 @@ class _FinishSheet extends StatelessWidget {
                               if (vsLast == VsLast.first) 'First time',
                             ].join(' · '),
                             vsLast: vsLast,
+                            isBest: e.logged.any((s) => s.pr),
                           ),
                         ],
                       ],
@@ -314,7 +294,8 @@ Future<bool> saveAsRoutineFlow(BuildContext context, AppState st, Workout? Funct
 class _ExerciseRow extends StatelessWidget {
   final String name, sub;
   final VsLast vsLast;
-  const _ExerciseRow({required this.name, required this.sub, required this.vsLast});
+  final bool isBest;
+  const _ExerciseRow({required this.name, required this.sub, required this.vsLast, required this.isBest});
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +313,7 @@ class _ExerciseRow extends StatelessWidget {
               ],
             ),
           ),
+          if (isBest) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events_outlined), const SizedBox(width: s2)],
           // The icon's label carries the comparison for screen readers.
           if (vsLast == VsLast.better) Icon(Icons.arrow_upward, color: g.ink, semanticLabel: 'Better than last time'),
           if (vsLast == VsLast.same) Icon(Icons.drag_handle, color: g.ink, semanticLabel: 'Same as last time'),

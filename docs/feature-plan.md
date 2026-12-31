@@ -23,7 +23,6 @@
 
 | Screen | Purpose | Key elements |
 |---|---|---|
-| **First-run setup** (one-time, skippable) | Give a newcomer a plan in under 30 s with no account | Q1 "Days per week?" (2/3/4 chips, auto-advance). Q2 "Where do you train?" (Full gym / Dumbbells / No equipment, auto-advance). kg/lb toggle (defaults from locale). Result card "Your plan: Full Body A/B, 3 days" → **Start using it**. "Skip, I'll log my own" text button. |
 | **TRAIN** (home tab) | Answer "what do I do today?" | Hero **Up next** card: routine name, 5 exercise names, ~45 min, full-width **Start** in thumb zone. "Last workout: Mon · Full Body A" (a fact, not a streak). "Your routines" list, each with Start and an overflow (Rename, Delete). Secondary **Free workout**. "Browse starter plans" link. While a workout is active, the **Resume card** replaces the hero ("3 of 5 exercises · Resume / Discard") and routine Start buttons are hidden. |
 | **Starter plans** (push from TRAIN) | Switch or add curated plans | 5 plans (Full Body 2x, Full Body 3x, Upper/Lower 4x, Dumbbell 3x, Bodyweight 3x), each with a "Who it's for" line and its days and exercises (expand inline). **Use this plan** adds its routines and sets Up next. |
 | **Active workout** (focus mode) | Log sets with sweaty hands; guidance one tap away | Top bar: workout name, elapsed time, minimize chevron, **Finish**; overflow holds Discard. **Current exercise card** (expanded): name (tap → Exercise detail sheet), **How to** chip (→ same sheet at How-to) and **Can't do this?** chip (→ Swap sheet). Passive lines, at most two. **Target**: first time "Start light: a weight you could lift ~15 times, do 10"; after that "Last time 3×10 @ 20 kg → today 22.5 kg". **Load**, barbell only: "Per side: 20 + 1.25" and, before the first set of a heavy lift, "Warm-up (not logged): bar × 10 · 40 kg × 5". Set rows prefilled with today's target and typed per exercise. Weight × reps: kg × reps steppers (dumbbells labelled "per hand"). Reps only: reps stepper + optional "+ kg". Time + distance: time plus optional distance. Hold: ▶ → 3 s get-ready → countdown. Tapping a value opens the numeric keypad sheet. Logged rows show a check and a quiet **PR** chip when earned. Tapping a logged row edits it in place (steppers + Delete set). Pinned full-width button: **Log set 2 of 3**, then **Next exercise** after the last set, then **Finish** after the last set of the last exercise. Completed and remaining exercises appear as collapsed rows ("Row · 0/3 sets"); tap one to jump. **+ Add set**, **+ Add exercise**. Screen stays awake. |
@@ -41,7 +40,6 @@
 
 | Feature | Why | Friction rule |
 |---|---|---|
-| Two-question setup → starter plan | A beginner's main blocker is not knowing what to do | Skippable, 2 auto-advancing questions plus units, no profile or body stats; can be changed later in Starter plans |
 | 5 curated starter plans | Expert templates beat a blank builder for newcomers | No plan builder; users customize via Swap and Save/Update routine |
 | Up next rotation + per-plan When | Removes the "what today?" decision | Order picks which routine; each plan's When (in order / set days / every few days) picks which day. A missed day never shows as "missed" (see parallel-plans.md) |
 | Open on Train, crash-safe resume | Losing a half-logged workout is the worst failure in a local-only app | Every input is written immediately; a cold open with an active workout lands on the current set |
@@ -85,7 +83,7 @@
 | Streaks, badges, XP, achievements | Create guilt and noise; quiet PRs cover motivation |
 | Push notifications from a server, and reminders on by default | Notification noise is an anti-goal; besides the ongoing workout timer, the only notification is the opt-in per-plan reminder (see Settings) |
 | Accounts, login, our own cloud sync or backend | No backend to deploy; Android Auto Backup and the file backup cover data safety |
-| Onboarding questionnaire beyond 2 questions | Delays the first logged set |
+| Onboarding | Delays the first logged set |
 | AI coach / chatbot / generated programs | Needs a network, is unpredictable and adds another surface; one transparent rule is enough |
 | Video library / streamed demos | Bloats the bundle, needs a network, is a rabbit hole mid-set |
 | 1000+ exercise database | Choice overload; about 70 curated exercises plus custom ones covers the need |
@@ -98,7 +96,6 @@
 | Music controls, wearable heart-rate pairing | The OS handles music; pairing adds friction (Health Connect may come later) |
 
 ## UI states the design must cover
-**First run:** setup Q1, setup Q2, plan result card; skipped → TRAIN with Free workout as primary and "Pick a starter plan" as secondary.
 **TRAIN:** Up next ready; just finished today ("Nice work today. Next up: Full Body A", Start still available); workout active (Resume card, routine Starts hidden); Starter plans screen.
 **Active workout:**
 - Weight × reps set ready (prefilled with target, "Log set 1 of 3")

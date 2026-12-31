@@ -509,7 +509,7 @@ Future<void> _reset(BuildContext context) async {
   );
   typed.dispose();
   if (yes != true || !context.mounted) return;
-  // No snackbar: setup comes back (shell's onReset), and a snackbar would cover its Skip button.
+  // No snackbar: the shell goes to Train, whose empty state shows it worked.
   AppScope.read(context).resetData();
 }
 

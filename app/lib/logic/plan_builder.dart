@@ -214,7 +214,7 @@ Starter buildPlan(BuilderAnswers a) {
       : Kit.none;
   return Starter(
     '$planName · $days days',
-    '~${a.sessionMinutes == 75 ? '75+' : a.sessionMinutes} min each',
+    '$days days · ${a.sessionMinutes == 75 ? '75+' : a.sessionMinutes} min',
     kit,
     out,
     family: 'builder',

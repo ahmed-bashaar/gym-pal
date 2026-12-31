@@ -164,15 +164,23 @@ class GpBadge extends StatelessWidget {
   final String text;
   final bool pr;
   final IconData? icon;
-  const GpBadge(this.text, {super.key, this.pr = false, this.icon});
+
+  /// On a surface2 list, where the normal fill would not show.
+  final bool inset;
+  const GpBadge(this.text, {super.key, this.pr = false, this.icon, this.inset = false});
 
   @override
   Widget build(BuildContext context) {
     final g = context.gp;
     final fg = pr ? g.onPr : g.ink;
+    final fill = pr
+        ? g.pr
+        : inset
+        ? g.surface
+        : g.surface2;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: pr ? g.pr : g.surface2, borderRadius: BorderRadius.circular(rSm)),
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(rSm)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 2)],
         Flexible(child: Text(text.toUpperCase(), style: GpText.overline.copyWith(color: fg, fontSize: 13))),

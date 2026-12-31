@@ -247,7 +247,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Wrap(spacing: s2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                            if (r.id == p.nextRoutineId) const GpBadge('Next'),
+                            if (r.id == p.nextRoutineId) const GpBadge('Next', inset: true),
                           ]),
                           Text('${r.exercises.length} exercises · ~${st.estimateMinutes(r)} min',
                               style: GpText.caption.copyWith(color: g.ink)),
