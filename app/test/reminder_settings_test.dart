@@ -19,7 +19,7 @@ void main() {
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.byType(Switch), findsOneWidget);
     expect(find.text('Every other day · 18:00'), findsOneWidget);
-    expect(find.text('In-order plans have no set day, so there’s nothing to remind'), findsOneWidget);
+    expect(find.text('No set days'), findsOneWidget);
 
     // Off by default; the whole row toggles it (permission is a no-op in tests).
     final core = st.plans.firstWhere((p) => p.name == 'Core at home');
@@ -48,7 +48,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Bench press'));
     await t.pumpAndSettle();
-    expect(find.text('You haven’t done this one yet'), findsOneWidget);
+    expect(find.text('Not done yet'), findsOneWidget);
     expect(find.textContaining('Common mistake'), findsOneWidget);
   });
 

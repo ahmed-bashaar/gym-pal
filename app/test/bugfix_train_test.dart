@@ -50,7 +50,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Keep this change?'), findsNothing);
     expect(find.text('Every few days'), findsOneWidget, reason: 'sheet still open');
-    expect(find.textContaining('days after each workout'), findsOneWidget, reason: 'unsaved edit kept');
+    expect(find.byTooltip('More days between workouts'), findsOneWidget, reason: 'unsaved edit kept');
     expect(plan.when, before);
     // Discard still closes.
     await t.tap(find.byTooltip('Close'));
@@ -72,7 +72,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Keep'));
     await t.pumpAndSettle();
-    expect(find.text('Pick the days you’ll train.'), findsOneWidget);
+    expect(find.text('Pick your days'), findsOneWidget);
     expect(plan.when, before);
     await st.flush();
   });

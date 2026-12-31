@@ -216,7 +216,7 @@ class _PlanEditorState extends State<PlanEditor> {
                 padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
                 child: Row(
                   children: [
-                    GpIconButton(Icons.chevron_left, label: 'Back', onPressed: () => Navigator.maybePop(context)),
+                    GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.maybePop(context)),
                     const SizedBox(width: s2),
                     Expanded(
                       child: Text(
@@ -244,7 +244,7 @@ class _PlanEditorState extends State<PlanEditor> {
                           decoration: InputDecoration(labelText: 'Plan name', errorText: _nameError, errorMaxLines: 3),
                         ),
                         const SizedBox(height: s6),
-                        const Overline('Routines, in order'),
+                        const Overline('Routines'),
                       ],
                     ),
                   ),
@@ -337,11 +337,6 @@ class _PlanEditorState extends State<PlanEditor> {
                 ),
               ],
             ),
-            if (r.exs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(s2, s1, s2, s2),
-                child: Text('No exercises yet.', style: GpText.body.copyWith(color: g.inkMuted)),
-              ),
             ReorderableListView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

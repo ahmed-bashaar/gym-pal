@@ -110,6 +110,8 @@ void main() {
     expect(st.workouts, isEmpty);
     expect(st.plans.single.name, starters.last.name);
 
+    await t.pump(const Duration(seconds: 6)); // let the snackbar go
+    await t.pumpAndSettle();
     await t.tap(find.text('Reset all data'));
     await t.pumpAndSettle();
     await t.tap(find.text('Reset'));

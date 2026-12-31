@@ -8,13 +8,15 @@ class Target {
   final int? seconds;
   final bool firstTime;
 
-  /// "Last time 3 × 8 @ 80 kg" (null on first time).
+  /// Last session's sets, "3 × 8 @ 80 kg" (null on first time).
   final String? lastText;
 
-  /// True when today's target is up from last time (shows "→ today …").
-  final bool up;
+  /// What goes up today, "82.5 kg" or "9 reps" (null when nothing does).
+  final String? upTo;
 
-  const Target({this.weight, this.reps, this.seconds, required this.firstTime, this.lastText, this.up = false});
+  bool get up => upTo != null;
+
+  const Target({this.weight, this.reps, this.seconds, required this.firstTime, this.lastText, this.upTo});
 }
 
 /// "82.5", "20", "1.25": at most two decimals, no trailing zeros.
@@ -64,12 +66,12 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       final s = sets.map((x) => x.seconds ?? 0).reduce((a, b) => a < b ? a : b);
       final allHit = sets.length >= slot.sets && s >= (top.seconds ?? 0);
       final next = allHit ? s + 5 : s;
-      return Target(seconds: next, firstTime: false, lastText: 'Last time ${fmtSec(s)}', up: next > s);
+      return Target(seconds: next, firstTime: false, lastText: '${sets.length} × ${fmtSec(s)}', upTo: next > s ? fmtSec(next) : null);
     case SetType.repsOnly:
       final r = sets.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
-      return Target(reps: r + 1, firstTime: false, lastText: 'Last time ${sets.length} × $r', up: true);
+      return Target(reps: r + 1, firstTime: false, lastText: '${sets.length} × $r', upTo: '${r + 1} reps');
     case SetType.timeDistance:
-      return Target(seconds: top.seconds, firstTime: false, lastText: 'Last time ${fmtSec(top.seconds ?? 0)}');
+      return Target(seconds: top.seconds, firstTime: false, lastText: fmtSec(top.seconds ?? 0));
     case SetType.weightReps:
       // One rule: every set at the top of the range → +1 increment; else aim +1 rep.
       final w = topWeight(sets);
@@ -77,12 +79,13 @@ Target target(Exercise ex, RoutineExercise slot, List<Workout> ws, {String? plan
       final work = sets.where((x) => (x.weight ?? 0) >= w).toList();
       final minReps = work.map((x) => x.reps ?? 0).reduce((a, b) => a < b ? a : b);
       final allTop = work.length >= slot.sets && work.every((x) => (x.reps ?? 0) >= slot.repsMax);
-      final lastText = 'Last time ${work.length} × $minReps @ ${wt(w, units)}';
+      final lastText = '${work.length} × $minReps @ ${wt(w, units)}';
       if (allTop) {
-        return Target(weight: loadable(w + ex.increment, units, ex.increment), reps: slot.repsMin, firstTime: false, lastText: lastText, up: true);
+        final heavier = loadable(w + ex.increment, units, ex.increment);
+        return Target(weight: heavier, reps: slot.repsMin, firstTime: false, lastText: lastText, upTo: wt(heavier, units));
       }
       final reps = (minReps + 1).clamp(slot.repsMin, slot.repsMax);
-      return Target(weight: loadable(w, units, ex.increment, down: true), reps: reps, firstTime: false, lastText: lastText, up: reps > minReps);
+      return Target(weight: loadable(w, units, ex.increment, down: true), reps: reps, firstTime: false, lastText: lastText, upTo: reps > minReps ? '$reps reps' : null);
   }
 }
 

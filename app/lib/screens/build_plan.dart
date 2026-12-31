@@ -136,17 +136,14 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
     );
   }
 
-  List<Widget> _head(Gp g, String title, String sub) => [
-    ExcludeSemantics(child: Overline('Question ${_step + 1} of $_questions')), // GpSteps already says it
-    const SizedBox(height: s2),
+  List<Widget> _head(Gp g, String title, {String? sub}) => [
     Text(title.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
-    const SizedBox(height: s2),
-    Text(sub, style: GpText.body.copyWith(color: g.inkMuted)),
+    if (sub != null) ...[const SizedBox(height: s2), Text(sub, style: GpText.body.copyWith(color: g.inkMuted))],
     const SizedBox(height: s4),
   ];
 
   List<Widget> _gear(Gp g) => [
-    ..._head(g, 'What can you use?', 'Tick everything you have. We only pick exercises you can do.'),
+    ..._head(g, 'What can you use?', sub: 'Tick all that apply'),
     for (final gear in Gear.values)
       GpOption(
         _gearLabels[gear]!,
@@ -165,15 +162,15 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   ];
 
   List<Widget> _days(Gp g) => [
-    ..._head(g, 'How many days a week?', 'Pick what you can keep up. You can change it later.'),
+    ..._head(g, 'How many days a week?'),
     for (final d in [2, 3, 4, 5, 6])
       GpOption(
         '$d days',
         sub: switch (d) {
-          2 || 3 => 'Whole body each time',
-          4 => 'Upper body and lower body',
-          5 => 'Upper, lower, then push, pull and legs',
-          _ => 'Push, pull and legs, twice',
+          2 || 3 => 'Full body',
+          4 => 'Upper / Lower',
+          5 => 'Upper / Lower, Push / Pull / Legs',
+          _ => 'Push / Pull / Legs, twice',
         },
         selected: _a.daysPerWeek == d,
         onTap: () => _answer(_a.copyWith(daysPerWeek: d)),
@@ -181,7 +178,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   ];
 
   List<Widget> _minutes(Gp g) => [
-    ..._head(g, 'How long is each workout?', 'Pick what fits on a normal day.'),
+    ..._head(g, 'How long is each workout?'),
     for (final m in BuilderAnswers.minutesChoices)
       GpOption(
         m == 75 ? '75 min or more' : '$m min',
@@ -191,11 +188,11 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   ];
 
   List<Widget> _goal(Gp g) => [
-    ..._head(g, 'What do you want most?', 'This sets how many sets and reps you do.'),
+    ..._head(g, 'What do you want most?'),
     for (final (goal, title, sub) in [
-      (Goal.strength, 'Build strength', 'Heavier weights, fewer reps'),
-      (Goal.muscle, 'Build muscle', 'Moderate weights, more reps'),
-      (Goal.fitness, 'Get fitter', 'Lighter weights, plus some cardio'),
+      (Goal.strength, 'Build strength', 'Heavy, few reps'),
+      (Goal.muscle, 'Build muscle', 'Medium weight, more reps'),
+      (Goal.fitness, 'Get fitter', 'Light, with cardio'),
     ])
       GpOption(
         title,
@@ -206,10 +203,10 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
   ];
 
   List<Widget> _experience(Gp g) => [
-    ..._head(g, 'Have you lifted before?', 'New lifters get the easiest exercises to learn.'),
+    ..._head(g, 'Have you lifted before?'),
     for (final (e, title, sub) in [
-      (Experience.newbie, 'New to lifting', 'Or it’s been a long time'),
-      (Experience.experienced, 'Lifted before', 'You know the main lifts'),
+      (Experience.newbie, 'New to lifting', 'Or out of practice'),
+      (Experience.experienced, 'Lifted before', null),
     ])
       GpOption(
         title,
@@ -226,12 +223,7 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
       const SizedBox(height: s2),
       Text(s.name.toUpperCase(), style: GpText.titleLg.copyWith(color: g.ink)),
       const SizedBox(height: s2),
-      Align(alignment: Alignment.centerLeft, child: GpBadge('In order, about ${s.aim} a week')),
-      const SizedBox(height: s3),
-      Text(
-        '${s.who}. Do the routines in order; skip a day and the next one just waits.',
-        style: GpText.body.copyWith(color: g.inkMuted),
-      ),
+      Text(s.who, style: GpText.body.copyWith(color: g.inkMuted)),
       const SizedBox(height: s4),
       for (final (i, (name, exs)) in s.routines.indexed) ...[
         GpCard(
@@ -257,11 +249,18 @@ class _BuildPlanScreenState extends State<BuildPlanScreen> {
                       child: Row(
                         children: [
                           exerciseThumb(context, ex),
+                          // Wrap: at large text the sets drop below the name instead of squeezing it.
                           Expanded(
-                            child: Text(ex.name, style: GpText.body.copyWith(color: g.ink)),
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: s2,
+                              children: [
+                                Text(ex.name, style: GpText.body.copyWith(color: g.ink)),
+                                Text(slotLabel(ex, e), style: GpText.label.copyWith(color: g.inkMuted)),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: s2),
-                          Text(slotLabel(ex, e), style: GpText.label.copyWith(color: g.inkMuted)),
                         ],
                       ),
                     );

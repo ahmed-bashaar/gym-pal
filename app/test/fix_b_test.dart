@@ -32,10 +32,10 @@ void main() {
     expect(sameKindPlan(st.plans, _starter('Core at home'), except: core2), core);
   });
 
-  test('routine picker: a routine never done reads "not done yet"', () {
+  test('routine picker: a routine never done has no last day', () {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
-    expect(lastLabel(st, st.nextRoutine(p)), 'not done yet');
+    expect(lastLabel(st, st.nextRoutine(p)), isNull);
   });
 
   test('swap: alternatives follow area, set family and kit; Just today vs Always', () {
@@ -82,7 +82,7 @@ void main() {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     final w = st.startWorkout(plan: p, routine: st.nextRoutine(p));
-    expect(resumeMeta(w), '0:00 · 1 of 4 exercises');
+    expect(resumeMeta(w), '0:00 · 1 of 4');
   });
 
   testWidgets('workout: draft and hold survive Minimize; rest band says Next', (t) async {
@@ -124,15 +124,15 @@ void main() {
     await t.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('workout: Can’t do this? swaps just for today', (t) async {
+  testWidgets('workout: Swap swaps just for today', (t) async {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     st.startWorkout(plan: p, routine: st.nextRoutine(p));
     await t.pumpWidget(_app(st, const WorkoutScreen()));
     await t.pump();
-    await t.tap(find.text('Can’t do this?'));
+    await t.tap(find.byTooltip('Can’t do this? Swap'));
     await t.pumpAndSettle();
-    expect(find.text('Always in Full Body A'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Always in Full Body A')), findsOneWidget);
     await t.tap(find.text('Use').first);
     await t.pumpAndSettle();
     expect(st.active!.exercises.first.exerciseId, isNot('back-squat'));
@@ -152,7 +152,7 @@ void main() {
     await t.pumpAndSettle();
     final e = st.exercises.values.singleWhere((e) => e.custom);
     expect((e.name, e.type), ('hip thruster', SetType.repsOnly));
-    expect(find.text('Not done yet'), findsOneWidget); // its row in the results
+    expect(find.text('hip thruster'), findsWidgets); // its row in the results
     await st.flush();
   });
 

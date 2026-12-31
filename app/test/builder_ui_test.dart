@@ -51,7 +51,7 @@ void main() {
     expect(find.text('No plan yet'), findsOneWidget);
     expect(find.text('Build a plan'), findsOneWidget);
     expect(find.text('Make my own'), findsOneWidget);
-    expect(find.text('Pick a starter plan'), findsOneWidget);
+    expect(find.text('Starter plans'), findsOneWidget);
     expect(find.text('Free workout'), findsOneWidget);
   });
 
@@ -86,7 +86,7 @@ void main() {
     await t.tap(find.text('Lifted before'));
     await t.pumpAndSettle();
     expect(find.text('UPPER / LOWER · 4 DAYS'), findsOneWidget);
-    expect(find.text('IN ORDER, ABOUT 4 A WEEK'), findsOneWidget);
+    expect(find.text('~60 min each'), findsOneWidget);
     expect(st.builderAnswers.gear, {Gear.dumbbells});
     expect(st.builderAnswers.experience, Experience.experienced);
     await t.tap(find.text('SAVE PLAN'));

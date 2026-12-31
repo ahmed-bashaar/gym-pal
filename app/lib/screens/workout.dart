@@ -163,14 +163,14 @@ int _indexOf(Workout w) {
   return s.index = first < 0 ? w.exercises.length - 1 : first;
 }
 
-/// Resume card line: "12:40 · 1 of 5 exercises · resting 0:45".
+/// Resume card line: "12:40 · 1 of 5 · Rest 0:45".
 String resumeMeta(Workout w) {
   final now = DateTime.now();
   final end = _sessionFor(w).restEnd;
   return [
     _clock(now.difference(w.startedAt)),
-    if (w.exercises.isNotEmpty) '${_indexOf(w) + 1} of ${w.exercises.length} exercises',
-    if (end != null && end.isAfter(now)) 'resting ${_clock(end.difference(now) + const Duration(milliseconds: 999))}',
+    if (w.exercises.isNotEmpty) '${_indexOf(w) + 1} of ${w.exercises.length}',
+    if (end != null && end.isAfter(now)) 'Rest ${_clock(end.difference(now) + const Duration(milliseconds: 999))}',
   ].join(' · ');
 }
 
@@ -243,7 +243,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       final ok = await showGpConfirm(
         context,
         title: 'Show your rest timer on the lock screen?',
-        text: 'Gym Pal shows one notification while you work out, so you can see your rest timer without unlocking. Nothing else, ever.',
+        text: 'One notification while you work out. Nothing else.',
         action: 'Allow',
         cancel: 'Not now',
       );
@@ -255,7 +255,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final onTime = await showGpConfirm(
       context,
       title: 'Buzz right when rest ends?',
-      text: 'Android needs one more switch, “Alarms & reminders”, so the rest alert is on time with the phone locked.',
+      text: 'Turn on “Alarms & reminders” so it’s on time with the phone locked.',
       action: 'Open setting',
       cancel: 'Not now',
     );
@@ -345,7 +345,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final n = e.logged.length;
     showGpSnack(
       context,
-      s.pr ? 'New best · ${ex.name} ${fmtSet(ex, s, st.units)}' : 'Set $n logged · ${fmtSet(ex, s, st.units)}',
+      s.pr ? 'New best · ${fmtSet(ex, s, st.units)}' : 'Set $n logged',
       action: 'Undo',
       onAction: () {
         // The snackbar can outlive the workout (discarded from Train) or the set (Delete set).
@@ -446,7 +446,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   final title = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Overline('$elapsed · Exercise ${i + 1} of ${w.exercises.length}'),
+                      Overline('$elapsed · ${i + 1} of ${w.exercises.length}'),
                       Text(w.routineNameSnapshot, style: GpText.title.copyWith(color: g.ink)),
                     ],
                   );
@@ -489,7 +489,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 children: [
                   if (w.loggedSets == 0) ...[
                     GpButton(
-                      'Not this one? Back to Train',
+                      'Not this one?',
+                      semantic: 'Not this one? Back to Train',
                       kind: BtnKind.ghost,
                       onPressed: () {
                         reminderSync.cancelRest();
@@ -548,13 +549,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   /// What the next set is, for the rest band: "Next: 82.5 kg × 8" while
-  /// resting, "Set 2 of 3 · 82.5 kg × 8" once rest is over.
+  /// resting, "82.5 kg × 8" once rest is over.
   String _nextText(AppState st, Workout w, {required bool resting}) {
     final i = _index(w);
     final e = w.exercises[i];
     final ex = st.exercise(e.exerciseId);
     if (!_done(e)) {
-      return resting ? 'Next: ${fmtSet(ex, _draft, st.units)}' : 'Set ${e.logged.length + 1} of ${e.planned} · ${fmtSet(ex, _draft, st.units)}';
+      return '${resting ? 'Next: ' : ''}${fmtSet(ex, _draft, st.units)}';
     }
     final next = _nextOpen(w, i);
     return next == null ? 'Last one done' : 'Next: ${st.exercise(w.exercises[next].exerciseId).name}';
@@ -574,8 +575,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Overline('Rest over', color: g.onAccent),
-            Text('GO', style: GpText.numLg.copyWith(color: g.onAccent)),
+            Text('GO', semanticsLabel: 'Rest over. Go', style: GpText.numLg.copyWith(color: g.onAccent)),
             Text(_nextText(st, w, resting: false), style: GpText.caption.copyWith(color: g.onAccent)),
           ],
         ),
@@ -712,29 +712,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   text: 'First time: ',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                TextSpan(text: 'start light, a weight you could lift ~15 times. Do ${t.reps}.'),
+                const TextSpan(text: 'start light'),
               ],
             ),
           ),
         ),
       );
     } else if (t.lastText != null) {
-      final today = switch (ex.type) {
-        SetType.weightReps => wt(t.weight ?? 0, u),
-        SetType.repsOnly => '${t.reps} reps',
-        _ => fmtSec(t.seconds ?? 0),
-      };
       hints.add(
         HintLine(
-          icon: Icons.track_changes,
+          icon: Icons.history,
           target: true,
           text: Text.rich(
+            semanticsLabel: 'Last time ${t.lastText}${t.up ? ', today ${t.upTo}' : ''}',
             TextSpan(
               children: [
                 TextSpan(text: t.lastText),
                 if (t.up)
                   TextSpan(
-                    text: ' → today $today',
+                    text: ' → ${t.upTo}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
               ],
@@ -756,13 +752,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   if (plates.isEmpty)
                     const TextSpan(text: 'Just the bar')
                   else ...[
-                    const TextSpan(text: 'Per side: '),
                     TextSpan(
                       text: plates.map(fmtKg).join(' + '),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
+                    const TextSpan(text: ' per side'),
                   ],
-                  TextSpan(text: ' · ${wt(bar, u)} bar'),
                 ],
               ),
             ),
@@ -774,7 +769,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         hints.add(
           HintLine(
             icon: Icons.whatshot_outlined,
-            text: Text('Warm-up (not logged): bar × 10 · ${wt(warmUpKg(values.weight!, u), u)} × 5'),
+            text: Text('Warm-up: bar × 10 · ${wt(warmUpKg(values.weight!, u), u)} × 5'),
           ),
         );
       }
@@ -873,8 +868,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final rows = <Widget>[];
     final total = e.planned > e.logged.length ? e.planned : e.logged.length;
-    // The same set last session, shown as "last 80 × 8" on rows not yet logged.
-    final lastSets = history(ex.id, st.workouts).firstOrNull?.$2.logged ?? const <LoggedSet>[];
     for (var k = 0; k < total; k++) {
       final logged = k < e.logged.length ? e.logged[k] : null;
       rows.add(
@@ -882,9 +875,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           k + 1,
           ex,
           logged ?? draft,
-          last: logged == null && k < lastSets.length
-              ? (ex.type == SetType.weightReps ? fmtSet(ex, lastSets[k], u).replaceFirst(' $u', '') : fmtSet(ex, lastSets[k], u))
-              : null,
           logged: logged != null,
           current: k == e.logged.length,
           editing: logged != null && identical(logged, editing),
@@ -926,20 +916,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         ),
                       ),
                     ),
+                    Row(
+                      children: [
+                        GpIconButton(Icons.info_outline, label: 'How to', flush: true, onPressed: () => showExerciseDetail(context, ex.id)),
+                        GpIconButton(Icons.swap_horiz, label: 'Can’t do this? Swap', flush: true, onPressed: () => _swap(st, w, i, e)),
+                      ],
+                    ),
                   ],
                 ),
               ),
               // Small looping form; tap opens the detail sheet with the big one.
               FormPreview(ex, size: 72, paused: _isResting(w), onTap: () => showExerciseDetail(context, ex.id)),
-            ],
-          ),
-          const SizedBox(height: s3),
-          Wrap(
-            spacing: s2,
-            runSpacing: s2,
-            children: [
-              GpButton('How to', kind: BtnKind.secondary, icon: Icons.info_outline, onPressed: () => showExerciseDetail(context, ex.id)),
-              GpButton('Can’t do this?', kind: BtnKind.secondary, icon: Icons.swap_horiz, onPressed: () => _swap(st, w, i, e)),
             ],
           ),
           const SizedBox(height: s3),
@@ -976,7 +963,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     int n,
     Exercise ex,
     LoggedSet s, {
-    String? last,
     required bool logged,
     required bool current,
     required bool editing,
@@ -1013,16 +999,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                 ),
                 const SizedBox(width: s3),
-                // "last …" sits under the value so large text never squeezes the number.
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg)),
-                      if (last != null) Text('last $last', style: GpText.caption.copyWith(color: g.inkMuted)),
-                    ],
-                  ),
-                ),
+                Expanded(child: Text(fmtSet(ex, s, AppScope.of(context).units), style: GpText.numMd.copyWith(color: fg))),
                 if (logged && s.pr) ...[const GpBadge('PR', pr: true, icon: Icons.emoji_events), const SizedBox(width: s2)],
                 Icon(
                   logged ? Icons.check : Icons.check_box_outline_blank,

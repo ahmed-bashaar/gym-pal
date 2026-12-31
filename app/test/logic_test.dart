@@ -96,7 +96,7 @@ void main() {
       expect(planStatus(p, [], fri).state, PlanState.today);
       expect(planStatus(p, [mkW('2026-12-18')], fri).state, PlanState.doneToday);
       expect(planStatus(p, [mkW('2026-12-20')], fri).state, PlanState.doneToday);
-      expect(whenLabel(p, planStatus(p, [], fri), fri), 'When you’re ready');
+      expect(whenLabel(p, planStatus(p, [], fri), fri), isNull);
     });
 
     test('0-set workouts never count', () {
@@ -110,6 +110,8 @@ void main() {
       final p = mkPlan(When.setDays, days: mask);
       expect(ruleLabel(p), 'Tue Fri Sun');
       expect(ruleLabel(p, weekFirstDay: 6), 'Sun Tue Fri');
+      expect(ruleLabel(mkPlan(When.inOrder)..weeklyAim = 3), '3 a week');
+      expect(ruleLabel(mkPlan(When.inOrder)..weeklyAim = null), 'In order');
       expect(everyNLabel(1), 'Every day');
       expect(everyNLabel(2), 'Every other day');
       expect(everyNLabel(3), 'Every 3 days');
@@ -117,7 +119,7 @@ void main() {
 
     test('next line format', () {
       final p = mkPlan(When.inOrder);
-      expect(nextLine(p, planStatus(p, [], fri), fri, 'Full Body B'), 'Next: When you’re ready · Full Body B');
+      expect(nextLine(p, planStatus(p, [], fri), fri, 'Full Body B'), 'Next: Full Body B');
     });
   });
 
@@ -176,7 +178,7 @@ void main() {
       final same = target(bench, slot, [mkW('2026-12-10', kg: 80, reps: 8, sets: 3)]);
       expect(same.weight, 80);
       expect(same.reps, 9);
-      expect(same.lastText, 'Last time 3 × 8 @ 80 kg');
+      expect(same.lastText, '3 × 8 @ 80 kg');
     });
 
     test('first time uses the slot start', () {

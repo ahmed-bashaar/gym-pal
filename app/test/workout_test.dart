@@ -26,7 +26,7 @@ void main() {
     expect(first.logged, hasLength(1));
     expect(first.logged.first.weight, 20); // the starter's first-time weight
     expect(find.text('LOG SET 2 OF 3'), findsOneWidget);
-    expect(find.text('Set 1 logged · 20 kg × 12'), findsOneWidget);
+    expect(find.text('Set 1 logged'), findsOneWidget);
 
     // Dispose the screen so its tickers stop.
     await tester.pumpWidget(const SizedBox());

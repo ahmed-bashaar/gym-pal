@@ -74,10 +74,10 @@ PlanStatus planStatus(Plan p, List<Workout> ws, DateTime today, {int weekFirstDa
   }
 }
 
-/// "Today", "Tomorrow", "Sun", "In 2 days" or "When you're ready".
-String whenLabel(Plan p, PlanStatus s, DateTime today) {
+/// "Today", "Tomorrow", "Sun" or "In 2 days"; null for in-order plans, which have no day.
+String? whenLabel(Plan p, PlanStatus s, DateTime today) {
   final next = s.nextDay;
-  if (p.when == When.inOrder || next == null) return 'When you’re ready';
+  if (p.when == When.inOrder || next == null) return null;
   final gap = daysBetween(today, next);
   if (gap <= 0) return 'Today';
   if (gap == 1) return 'Tomorrow';
@@ -85,11 +85,11 @@ String whenLabel(Plan p, PlanStatus s, DateTime today) {
   return weekdayShort[weekdayIndex(next)];
 }
 
-/// "Next: {when} · {routine}", one format on Train and Finish.
+/// "Next: Sun · Pull day", or "Next: Pull day" when the plan has no day.
 String nextLine(Plan p, PlanStatus s, DateTime today, String routineName) =>
-    'Next: ${whenLabel(p, s, today)} · $routineName';
+    'Next: ${[?whenLabel(p, s, today), routineName].join(' · ')}';
 
-/// The plan's rule as a short line: "Tue Fri Sun", "Every other day", "In order".
+/// The plan's rule as a short line: "Tue Fri Sun", "Every other day", "3 a week".
 String ruleLabel(Plan p, {int weekFirstDay = 0}) {
   switch (p.when) {
     case When.setDays:
@@ -100,7 +100,7 @@ String ruleLabel(Plan p, {int weekFirstDay = 0}) {
     case When.everyN:
       return everyNLabel(p.everyN);
     case When.inOrder:
-      return p.weeklyAim == null ? 'In order' : 'In order, about ${p.weeklyAim} a week';
+      return p.weeklyAim == null ? 'In order' : '${p.weeklyAim} a week';
   }
 }
 

@@ -72,7 +72,7 @@ class _ShellState extends State<Shell> {
               color: g.dangerFill,
               padding: const EdgeInsets.all(s3),
               child: Text(
-                'Your saved data can’t be read right now, so changes aren’t being saved. Gym Pal keeps trying.',
+                'Can’t read your saved data. Changes aren’t being saved.',
                 style: GpText.caption.copyWith(color: g.onDanger),
               ),
             ),

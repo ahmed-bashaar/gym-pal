@@ -163,12 +163,6 @@ class _Empty extends StatelessWidget {
             style: GpText.title.copyWith(color: g.ink),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: s2),
-          Text(
-            'Finish your first workout and it shows up here with every set you logged.',
-            style: GpText.body.copyWith(color: g.inkMuted),
-            textAlign: TextAlign.center,
-          ),
           const SizedBox(height: s4),
           GpButton(
             'Go to Train',

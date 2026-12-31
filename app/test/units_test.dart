@@ -53,7 +53,8 @@ void main() {
     final w = _done(st, 'goblet-squat', [for (var i = 0; i < 3; i++) (fromDisplay(50, 'lb'), 12)]);
     final t = st.targetFor('goblet-squat');
     expect(toDisplay(t.weight!, 'lb'), 55);
-    expect(t.lastText, 'Last time 3 × 12 @ 50 lb');
+    expect(t.upTo, '55 lb');
+    expect(t.lastText, '3 × 12 @ 50 lb');
     expect(w.exercises.first.logged.first.weight, closeTo(22.68, .01));
     expect(toDisplay(st.exercise('bench-press').barKg!, 'lb'), 45);
     st.setUnits('kg');
@@ -76,14 +77,6 @@ void main() {
     expect(again.exercise('bench-press').restSec, 150); // exercise settings stay, like theme
   });
 
-  test('target why', () {
-    final bench = library.firstWhere((e) => e.id == 'bench-press');
-    final sets = [for (var i = 0; i < 3; i++) LoggedSet(weight: 20, reps: 12)];
-    expect(targetWhy(bench, sets, const Target(weight: 22.5, reps: 8, firstTime: false, up: true)), 'You hit 3 × 12 last time');
-    expect(targetWhy(bench, sets, const Target(weight: 20, reps: 12, firstTime: false, lastText: 'Last time 3 × 12 @ 20 kg')),
-        'Last time 3 × 12 @ 20 kg');
-  });
-
   testWidgets('Exercise detail: target, settings row edits, lb display', (t) async {
     final st = AppState(MemoryStorage());
     _done(st, 'bench-press', [for (var i = 0; i < 3; i++) (40, 12)]);
@@ -97,7 +90,6 @@ void main() {
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.text('42.5 kg × 8'), findsOneWidget);
-    expect(find.text('You hit 3 × 12 last time'), findsOneWidget);
     expect(find.text('Rest 2:00 · +2.5 kg · Bar 20 kg'), findsOneWidget);
     await t.tap(find.text('Rest 2:00 · +2.5 kg · Bar 20 kg'));
     await t.pump();
@@ -127,7 +119,7 @@ void main() {
     ));
     await t.tap(find.text('Bench press'));
     await t.pumpAndSettle();
-    expect(find.text('best set'), findsOneWidget);
+    expect(find.text('BEST SET'), findsOneWidget);
     await t.tap(find.byTooltip('Close'));
     await t.pumpAndSettle();
 

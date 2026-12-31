@@ -89,7 +89,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     Widget row(Exercise e) {
       final h = hist[e.id]!;
       final sub = h.isEmpty
-          ? 'Not done yet'
+          ? null
           : 'Best ${fmtSet(e, _top(e, h.expand((x) => x.$2.logged)), st.units)} · ${_dayLabel(st.today, h.first.$1.localDate)}';
       return InkWell(
         onTap: () => showExerciseDetail(context, e.id),
@@ -103,7 +103,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                  Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
+                  if (sub != null) Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
                 ]),
               ),
             ]),
@@ -167,9 +167,6 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               Icon(Icons.search, size: 32, color: g.inkMuted),
               const SizedBox(height: s3),
               Text('No match', style: GpText.title.copyWith(color: g.ink)),
-              const SizedBox(height: s1),
-              Text('Try a body area, or add it as your own exercise.',
-                  textAlign: TextAlign.center, style: GpText.body.copyWith(color: g.inkMuted)),
               if (_q.trim().isNotEmpty) ...[
                 const SizedBox(height: s4),
                 GpButton('Create “${_q.trim()}”', kind: BtnKind.secondary, icon: Icons.add, onPressed: () async {
@@ -221,16 +218,6 @@ class _AreaChip extends StatelessWidget {
   }
 }
 
-/// Why today's target is what it is: "You hit 3 × 10 last time" when the
-/// weight goes up, else the last-time line.
-String targetWhy(Exercise e, List<LoggedSet> last, Target t) {
-  final top = topWeight(last);
-  if (e.type == SetType.weightReps && (t.weight ?? 0) > top) {
-    return 'You hit ${last.length} × ${last.map((s) => s.reps ?? 0).reduce((a, b) => a < b ? a : b)} last time';
-  }
-  return t.lastText ?? '';
-}
-
 /// Exercise detail, the same sheet everywhere: how-to, target, best set, the
 /// last 5 sessions and the per-exercise settings row.
 Future<void> showExerciseDetail(BuildContext context, String exerciseId) =>
@@ -260,43 +247,21 @@ class _DetailState extends State<_Detail> {
 
     Widget session(int i) {
       final (w, we) = h[i];
-      String? words;
-      String? mark;
-      if (i + 1 < h.length) {
-        final now = _top(e, we.logged), before = _top(e, h[i + 1].$2.logged);
-        final diff = _cmp(_score(e, now), _score(e, before));
-        if (diff > 0) {
-          mark = '▲';
-          final dr = (now.reps ?? 0) - (before.reps ?? 0);
-          words = switch (e.type) {
-            SetType.weightReps when (now.weight ?? 0) > (before.weight ?? 0) => 'Heavier than before',
-            SetType.weightReps || SetType.repsOnly => dr == 1 ? '1 more rep' : '$dr more reps',
-            _ => 'Longer than before',
-          };
-        } else if (diff == 0) {
-          mark = '=';
-          words = 'Same as before';
-        } else {
-          words = 'Less than before';
-        }
-      }
+      final diff = i + 1 < h.length ? _cmp(_score(e, _top(e, we.logged)), _score(e, _top(e, h[i + 1].$2.logged))) : null;
+      final mark = switch (diff) {
+        null || < 0 => null,
+        0 => Icon(Icons.drag_handle, size: 20, color: g.ink, semanticLabel: 'Same as the time before'),
+        _ => Icon(Icons.arrow_upward, size: 20, color: g.ink, semanticLabel: 'Better than the time before'),
+      };
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: tapGym),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: s4, vertical: s2),
           child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_dayLabel(st.today, w.localDate), style: GpText.bodyStrong.copyWith(color: g.ink)),
-                if (words != null) Text(words, style: GpText.caption.copyWith(color: g.inkMuted)),
-              ]),
-            ),
+            Expanded(child: Text(_dayLabel(st.today, w.localDate), style: GpText.bodyStrong.copyWith(color: g.ink))),
             const SizedBox(width: s2),
             Flexible(child: Text(_sessionText(e, we, u), textAlign: TextAlign.end, style: GpText.numMd.copyWith(color: g.ink))),
-            SizedBox(
-              width: s6,
-              child: mark == null ? null : Text(mark, textAlign: TextAlign.end, style: GpText.label.copyWith(color: g.ink)),
-            ),
+            SizedBox(width: s6, child: Align(alignment: Alignment.centerRight, child: mark)),
           ]),
         ),
       );
@@ -331,9 +296,7 @@ class _DetailState extends State<_Detail> {
           ]),
           Center(child: FormPreview(e, size: 200)),
           const SizedBox(height: s3),
-          if (e.cues.isEmpty)
-            Text('No how-to for your own exercises', style: GpText.body.copyWith(color: g.inkMuted))
-          else ...[
+          if (e.cues.isNotEmpty) ...[
             const Overline('How to'),
             const SizedBox(height: s2),
             for (final (i, cue) in e.cues.take(3).indexed)
@@ -425,12 +388,7 @@ class _DetailState extends State<_Detail> {
           ],
           const SizedBox(height: s6),
           if (h.isEmpty) ...[
-            Center(child: Text('You haven’t done this one yet', style: GpText.titleSm.copyWith(color: g.ink))),
-            const SizedBox(height: s1),
-            Center(
-              child: Text('Your best set and last sessions show up here after your first workout with it.',
-                  textAlign: TextAlign.center, style: GpText.body.copyWith(color: g.inkMuted)),
-            ),
+            Center(child: Text('Not done yet', style: GpText.titleSm.copyWith(color: g.ink))),
           ] else ...[
             // The last session's slot and plan, so this matches what the workout prefills.
             if (st.targetFor(e.id, slot: st.slotFor(h.first.$1, e.id), planId: h.first.$1.planId) case final t when e.type != SetType.timeDistance) ...[
@@ -443,11 +401,10 @@ class _DetailState extends State<_Detail> {
                 },
                 style: GpText.numMd.copyWith(color: g.ink),
               ),
-              Text(targetWhy(e, h.first.$2.logged, t), style: GpText.caption.copyWith(color: g.inkMuted)),
               const SizedBox(height: s4),
             ],
+            const Overline('Best set'),
             Text(fmtSet(e, _top(e, h.expand((x) => x.$2.logged)), u), style: GpText.numMd.copyWith(color: g.ink)),
-            Text('best set', style: GpText.caption.copyWith(color: g.inkMuted)),
             const SizedBox(height: s4),
             const Overline('Last sessions'),
             const SizedBox(height: s2),

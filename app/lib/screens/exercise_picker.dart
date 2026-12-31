@@ -124,7 +124,7 @@ class _PickerState extends State<_Picker> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                      if (last != null) Text('last: ${fmtSet(e, last.$2.logged.first, st.units)}', style: GpText.caption.copyWith(color: g.inkMuted)),
+                      if (last != null) Text(fmtSet(e, last.$2.logged.first, st.units), style: GpText.caption.copyWith(color: g.inkMuted)),
                     ],
                   ),
                 ),
@@ -238,7 +238,7 @@ class _PickerState extends State<_Picker> {
         Padding(
           padding: const EdgeInsets.all(s4),
           child: GpButton(
-            'Add (${_picked.length})',
+            _picked.isEmpty ? 'Add' : 'Add (${_picked.length})',
             xl: true,
             onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, [..._picked]),
           ),

@@ -49,10 +49,6 @@ class TrainScreen extends StatelessWidget {
             Overline('Today · ${longDay(st.today)}${restDay ? ' · Rest day' : ''}'),
             const SizedBox(height: s3),
             for (final p in today) ...[_TodayCard(plan: p, status: statuses[p]!), const SizedBox(height: s3)],
-            if (restDay) ...[
-              Text('Nothing planned today. Rest, or start one early.', style: GpText.body.copyWith(color: g.ink)),
-              const SizedBox(height: s3),
-            ],
             if (coming.isNotEmpty) ...[
               if (!restDay) const SizedBox(height: s3),
               const Overline('Coming up'),
@@ -90,11 +86,9 @@ void _start(BuildContext context, Plan p, Routine r) {
   openWorkout(context);
 }
 
-String _exerciseNames(AppState st, Routine r) => r.exercises.map((e) => st.exercise(e.exerciseId).name).join(' · ');
-
 String _meta(AppState st, Routine r) {
   final n = r.exercises.length;
-  return '$n exercise${n == 1 ? '' : 's'} · about ${st.estimateMinutes(r)} min';
+  return '$n exercise${n == 1 ? '' : 's'} · ~${st.estimateMinutes(r)} min';
 }
 
 
@@ -128,7 +122,7 @@ class _ResumeCardState extends State<_ResumeCard> {
     return GpCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Overline('${w.planNameSnapshot ?? 'Free workout'} · in progress')),
+          Expanded(child: Overline(w.planNameSnapshot ?? 'Free workout')),
           const GpBadge('Live', pr: true),
         ]),
         const SizedBox(height: s2),
@@ -169,15 +163,12 @@ class _Empty extends StatelessWidget {
         ),
         const SizedBox(height: s4),
         Text('No plan yet', style: GpText.title.copyWith(color: g.ink), textAlign: TextAlign.center),
-        const SizedBox(height: s2),
-        Text('Answer a few questions and get a plan made for you, or make your own.',
-            style: GpText.body.copyWith(color: g.inkMuted), textAlign: TextAlign.center),
         const SizedBox(height: s4),
         GpButton('Build a plan', block: true, onPressed: () => openBuildPlan(context)),
         const SizedBox(height: s3),
         GpButton('Make my own', kind: BtnKind.secondary, block: true, onPressed: () => openPlanEditor(context)),
         const SizedBox(height: s3),
-        GpButton('Pick a starter plan', kind: BtnKind.ghost, block: true, onPressed: () => openAddPlan(context)),
+        GpButton('Starter plans', kind: BtnKind.ghost, block: true, onPressed: () => openAddPlan(context)),
         if (!active) GpButton('Free workout', kind: BtnKind.ghost, block: true, onPressed: () => _startFree(context)),
       ]),
     );
@@ -259,29 +250,33 @@ class _TodayCard extends StatelessWidget {
         ]),
         if (prs.isNotEmpty) ...[
           const SizedBox(height: s2),
-          Text(
-              '${prs.length} new best${prs.length == 1 ? '' : 's'}: ${prs.first.$1.name} ${fmtSet(prs.first.$1, prs.first.$2, st.units)}',
-              style: GpText.body.copyWith(color: g.ink)),
+          HintLine(
+            icon: Icons.emoji_events_outlined,
+            iconLabel: 'New best',
+            text: Text(
+                '${prs.first.$1.name} ${fmtSet(prs.first.$1, prs.first.$2, st.units)}${prs.length > 1 ? ', +${prs.length - 1} more' : ''}'),
+          ),
         ],
         const SizedBox(height: s2),
         Text(st.nextLineFor(plan), style: GpText.body.copyWith(color: g.inkMuted)),
       ];
     } else {
       body = [
-        Text(r.name, style: GpText.title.copyWith(color: g.ink)),
-        const SizedBox(height: s2),
-        Text(_exerciseNames(st, r),
-            maxLines: 2, overflow: TextOverflow.ellipsis, style: GpText.body.copyWith(color: g.inkMuted)),
-        const SizedBox(height: s2),
-        // Wrap: at large text "Pick another" drops below the meta line instead of overflowing.
-        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text(_meta(st, r), style: GpText.caption.copyWith(color: g.ink)),
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(r.name, style: GpText.title.copyWith(color: g.ink)),
+              Text(_meta(st, r), style: GpText.caption.copyWith(color: g.ink)),
+            ]),
+          ),
           if (!active && plan.routineIds.length > 1)
-            GpButton('Pick another', kind: BtnKind.ghost, onPressed: () => _showRoutinePicker(context, plan)),
+            GpIconButton(Icons.swap_horiz,
+                label: 'Pick another routine from ${plan.name}', onPressed: () => _showRoutinePicker(context, plan)),
         ]),
         if (!active) ...[
           const SizedBox(height: s3),
-          GpButton('Start ${r.name}', icon: Icons.play_arrow_outlined, block: true, onPressed: () => _start(context, plan, r)),
+          GpButton('Start',
+              semantic: 'Start ${r.name}', icon: Icons.play_arrow_outlined, block: true, onPressed: () => _start(context, plan, r)),
         ],
       ];
     }
@@ -313,11 +308,12 @@ class _ComingCard extends StatelessWidget {
         const SizedBox(height: s2),
         Builder(builder: (context) {
           final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${r.name} · ${whenLabel(plan, status, st.today)}', style: GpText.titleSm.copyWith(color: g.ink)),
+            Text([r.name, ?whenLabel(plan, status, st.today)].join(' · '), style: GpText.titleSm.copyWith(color: g.ink)),
             Text(_meta(st, r), style: GpText.caption.copyWith(color: g.ink)),
           ]);
           if (st.active != null) return info;
-          final start = GpButton('Start early', kind: BtnKind.secondary, onPressed: () => _start(context, plan, r));
+          final start = GpButton('Start',
+              semantic: 'Start ${r.name} early', kind: BtnKind.secondary, onPressed: () => _start(context, plan, r));
           // At large text the button gets its own line so the title is not squeezed.
           if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: s2), start]);
@@ -329,11 +325,11 @@ class _ComingCard extends StatelessWidget {
   }
 }
 
-/// "last Fri" within the past week, else "last 3 Dec"; "not done yet" if never done.
+/// "last Fri" within the past week, else "last 3 Dec"; null if never done.
 @visibleForTesting
-String lastLabel(AppState st, Routine r) {
+String? lastLabel(AppState st, Routine r) {
   final ds = [for (final w in st.workouts) if (w.routineId == r.id && w.counts) parseDay(w.localDate)];
-  if (ds.isEmpty) return 'not done yet';
+  if (ds.isEmpty) return null;
   final d = ds.reduce((a, b) => a.isAfter(b) ? a : b);
   final gap = daysBetween(d, st.today);
   if (gap <= 0) return 'last today';
@@ -343,9 +339,6 @@ String lastLabel(AppState st, Routine r) {
 
 Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
   final st = AppScope.read(context);
-  final label = whenLabel(plan, st.status(plan), st.today);
-  // Keep weekday names capitalised ("Next Sun"), lower the rest ("Next today").
-  final when = weekdayShort.contains(label) ? label : label[0].toLowerCase() + label.substring(1);
   final next = st.nextRoutine(plan);
   final picked = await showGpSheet<Routine>(context, builder: (c) {
     final g = c.gp;
@@ -355,14 +348,14 @@ Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Overline('${plan.name} · Next $when'),
+              Overline(plan.name),
               Text('Pick a routine', style: GpText.title.copyWith(color: g.ink)),
             ]),
           ),
           GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(c)),
         ]),
         const SizedBox(height: s3),
-        Text('Just for today. ${next.name} stays next.', style: GpText.body.copyWith(color: g.ink)),
+        Text('Just for today', style: GpText.body.copyWith(color: g.ink)),
         const SizedBox(height: s3),
         Container(
           decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
@@ -377,11 +370,11 @@ Future<void> _showRoutinePicker(BuildContext context, Plan plan) async {
                         Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
                         if (r.id == next.id) const GpBadge('Next'),
                       ]),
-                      Text('${r.exercises.length} exercises · ${lastLabel(st, r)}',
+                      Text(['${r.exercises.length} exercise${r.exercises.length == 1 ? '' : 's'}', ?lastLabel(st, r)].join(' · '),
                           style: GpText.caption.copyWith(color: g.ink)),
                     ]),
                   ),
-                  GpButton('Start', kind: BtnKind.secondary, onPressed: () => Navigator.pop(c, r)),
+                  GpButton('Start', semantic: 'Start ${r.name}', kind: BtnKind.secondary, onPressed: () => Navigator.pop(c, r)),
                 ]),
               ),
           ]),

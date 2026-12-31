@@ -27,40 +27,31 @@ String finishSetsLine(Exercise ex, List<LoggedSet> sets, [String units = 'kg']) 
   };
 }
 
-/// Today vs the last session of this exercise: (better, words). Null words = nothing to say.
-(bool, String?) compareToLast(Exercise ex, List<LoggedSet> now, List<LoggedSet>? last) {
-  if (last == null || last.isEmpty) return (false, 'First time');
-  double top(List<LoggedSet> s, num Function(LoggedSet) f) => s.map((x) => f(x).toDouble()).reduce((a, b) => a > b ? a : b);
+/// How today's sets compare with the last session of the same exercise.
+enum VsLast { first, better, same, other }
+
+VsLast compareToLast(Exercise ex, List<LoggedSet> now, List<LoggedSet>? last) {
+  if (last == null || last.isEmpty) return VsLast.first;
+  num top(List<LoggedSet> s, num Function(LoggedSet) f) => s.map(f).reduce((a, b) => a > b ? a : b);
   int total(List<LoggedSet> s) => s.fold(0, (n, x) => n + (x.reps ?? 0));
+  VsLast verdict(num now, num before) => now > before
+      ? VsLast.better
+      : now == before
+      ? VsLast.same
+      : VsLast.other;
+
   switch (ex.type) {
     case SetType.weightReps:
-      final w = top(now, (s) => s.weight ?? 0), lw = top(last, (s) => s.weight ?? 0);
-      if (w > lw) return (true, 'Heavier than before');
-      if (w < lw) return (false, null);
-      final d = total(now) - total(last);
-      if (d > 0) return (true, d == 1 ? '1 more rep' : '$d more reps');
-      return d == 0 ? (false, 'Same as before') : (false, null);
+      final byWeight = verdict(top(now, (s) => s.weight ?? 0), top(last, (s) => s.weight ?? 0));
+      return byWeight == VsLast.same ? verdict(total(now), total(last)) : byWeight;
     case SetType.repsOnly:
-      final d = total(now) - total(last);
-      if (d > 0) return (true, d == 1 ? '1 more rep' : '$d more reps');
-      return d == 0 ? (false, 'Same as before') : (false, null);
+      return verdict(total(now), total(last));
     case SetType.hold:
-      final s = top(now, (x) => x.seconds ?? 0), ls = top(last, (x) => x.seconds ?? 0);
-      if (s > ls) return (true, 'Longer than before');
-      return s == ls ? (false, 'Same as before') : (false, null);
+      return verdict(top(now, (s) => s.seconds ?? 0), top(last, (s) => s.seconds ?? 0));
     case SetType.timeDistance:
-      return (false, null);
+      return VsLast.other;
   }
 }
-
-/// The "next time" words from the target the next session gets.
-String? nextTimeWords(Exercise ex, List<LoggedSet> today, Target t, [String units = 'kg']) => switch (ex.type) {
-  SetType.weightReps when (t.weight ?? 0) > topWeight(today) => 'next time ${wt(t.weight!, units)}',
-  SetType.weightReps => t.up ? 'same weight, aim for +1 rep' : 'same weight next time',
-  SetType.repsOnly => 'next time aim for ${t.reps}',
-  SetType.hold => 'next time ${fmtSec(t.seconds ?? 0)}',
-  SetType.timeDistance => null,
-};
 
 class _FinishSheet extends StatelessWidget {
   const _FinishSheet();
@@ -118,7 +109,6 @@ class _FinishSheet extends StatelessWidget {
     final routine = st.routines[w.routineId];
     final kept = AppState.keptExercises(w);
     final changed = routine != null && !listEquals([for (final e in kept) e.exerciseId], [for (final e in routine.exercises) e.exerciseId]);
-    final allSame = rows.isNotEmpty && rows.every((r) => r.$2.$2 == 'Same as before');
     final secs = st.now.difference(w.startedAt).inSeconds.clamp(0, 1 << 31);
 
     Widget stat(String v, String l) => Padding(
@@ -165,8 +155,6 @@ class _FinishSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: s4),
                 ],
-                const Overline('Workout summary'),
-                const SizedBox(height: s1),
                 Text('${w.routineNameSnapshot} done', style: GpText.title.copyWith(color: g.ink)),
                 const SizedBox(height: s3),
                 Wrap(
@@ -203,8 +191,6 @@ class _FinishSheet extends StatelessWidget {
                 ],
                 const SizedBox(height: s4),
                 if (bests.isNotEmpty) ...[
-                  const Overline('New best'),
-                  const SizedBox(height: s2),
                   for (final b in bests)
                     Padding(
                       padding: const EdgeInsets.only(bottom: s2),
@@ -219,34 +205,21 @@ class _FinishSheet extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: s2),
-                ] else if (rows.isNotEmpty) ...[
-                  Text(
-                    allSame ? 'No new bests today. Same as last time on every move.' : 'No new bests today.',
-                    style: GpText.body.copyWith(color: g.ink),
-                  ),
-                  const SizedBox(height: s4),
                 ],
                 if (rows.isNotEmpty)
                   Container(
                     decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
                     child: Column(
                       children: [
-                        for (final (i, (e, (up, words))) in rows.indexed) ...[
+                        for (final (i, (e, vsLast)) in rows.indexed) ...[
                           if (i > 0) Divider(height: 1, color: g.line),
                           _ExerciseRow(
                             name: st.exercise(e.exerciseId).name,
                             sub: [
                               finishSetsLine(st.exercise(e.exerciseId), e.logged, st.units),
-                              ?words,
-                              ?nextTimeWords(
-                                st.exercise(e.exerciseId),
-                                e.logged,
-                                target(st.exercise(e.exerciseId), st.slotFor(w, e.exerciseId), all, planId: w.planId, units: st.units),
-                                st.units,
-                              ),
+                              if (vsLast == VsLast.first) 'First time',
                             ].join(' · '),
-                            up: up,
-                            same: words != null && words != 'First time' && !up,
+                            vsLast: vsLast,
                           ),
                         ],
                       ],
@@ -340,8 +313,8 @@ Future<bool> saveAsRoutineFlow(BuildContext context, AppState st, Workout? Funct
 
 class _ExerciseRow extends StatelessWidget {
   final String name, sub;
-  final bool up, same;
-  const _ExerciseRow({required this.name, required this.sub, required this.up, required this.same});
+  final VsLast vsLast;
+  const _ExerciseRow({required this.name, required this.sub, required this.vsLast});
 
   @override
   Widget build(BuildContext context) {
@@ -360,8 +333,8 @@ class _ExerciseRow extends StatelessWidget {
             ),
           ),
           // The icon's label carries the comparison for screen readers.
-          if (up) Icon(Icons.arrow_upward, color: g.ink, semanticLabel: 'Better than last time'),
-          if (same) Icon(Icons.drag_handle, color: g.ink, semanticLabel: 'Same as last time'),
+          if (vsLast == VsLast.better) Icon(Icons.arrow_upward, color: g.ink, semanticLabel: 'Better than last time'),
+          if (vsLast == VsLast.same) Icon(Icons.drag_handle, color: g.ink, semanticLabel: 'Same as last time'),
         ],
       ),
     );
@@ -370,7 +343,7 @@ class _ExerciseRow extends StatelessWidget {
 
 typedef _AddTo = ({Plan? plan, String? name, When when, int days, int everyN});
 
-/// "Add it to which plan?": pops a picked plan, or a new plan's name and When.
+/// "Add to plan": pops a picked plan, or a new plan's name and When.
 class _AddToSheet extends StatefulWidget {
   const _AddToSheet();
   @override
@@ -396,7 +369,7 @@ class _AddToSheetState extends State<_AddToSheet> {
     final g = context.gp;
     final ready = _plan != null || (_new && _name.text.trim().isNotEmpty && (_when != When.setDays || _days != 0));
 
-    Widget row({required bool selected, required IconData icon, required String title, required String sub, required VoidCallback onTap}) =>
+    Widget row({required bool selected, required IconData icon, required String title, String? sub, required VoidCallback onTap}) =>
         Semantics(
           inMutuallyExclusiveGroup: true,
           checked: selected,
@@ -417,7 +390,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(title, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                          Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
+                          if (sub != null) Text(sub, style: GpText.caption.copyWith(color: g.inkMuted)),
                         ],
                       ),
                     ),
@@ -437,15 +410,7 @@ class _AddToSheetState extends State<_AddToSheet> {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Overline('Save as routine'),
-                      Text('Add it to which plan?', style: GpText.title.copyWith(color: g.ink)),
-                    ],
-                  ),
-                ),
+                Expanded(child: Text('Add to plan', style: GpText.title.copyWith(color: g.ink))),
                 GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
               ],
             ),
@@ -460,7 +425,7 @@ class _AddToSheetState extends State<_AddToSheet> {
                       selected: _plan == p,
                       icon: kitIcon(p.kit),
                       title: p.name,
-                      sub: 'It’ll come after ${st.routines[p.routineIds.last]!.name}',
+                      sub: 'After ${st.routines[p.routineIds.last]!.name}',
                       onTap: () => setState(() {
                         _plan = p;
                         _new = false;
@@ -472,7 +437,6 @@ class _AddToSheetState extends State<_AddToSheet> {
                     selected: _new,
                     icon: Icons.add,
                     title: 'New plan…',
-                    sub: 'Name it and pick when',
                     onTap: () => setState(() {
                       _plan = null;
                       _new = true;

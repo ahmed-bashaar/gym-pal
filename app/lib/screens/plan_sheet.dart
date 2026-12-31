@@ -132,8 +132,6 @@ class _PlanSheetState extends State<_PlanSheet> {
           padding: const EdgeInsets.all(s6),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Keep this change?', style: GpText.title.copyWith(color: g.ink)),
-            const SizedBox(height: s3),
-            Text('You changed when ${p.name} happens.', style: GpText.body.copyWith(color: g.ink)),
             const SizedBox(height: s6),
             Row(children: [
               Expanded(
@@ -151,7 +149,7 @@ class _PlanSheetState extends State<_PlanSheet> {
   /// The live "Next:" hint, computed on a copy with the unsaved When.
   String _hint() {
     final st = AppScope.read(context);
-    if (!_canSave) return 'Pick the days you’ll train.';
+    if (!_canSave) return 'Pick your days';
     final changed = _dirty;
     final tmp = Plan(
       id: p.id,
@@ -166,13 +164,8 @@ class _PlanSheetState extends State<_PlanSheet> {
       createdOn: p.createdOn,
       whenChangedOn: changed ? dayKey(st.today) : p.whenChangedOn,
     );
-    final line = nextLine(tmp, planStatus(tmp, st.workouts, st.today, weekFirstDay: st.weekFirstDay), st.today,
+    return nextLine(tmp, planStatus(tmp, st.workouts, st.today, weekFirstDay: st.weekFirstDay), st.today,
         st.nextRoutine(p).name);
-    return switch (_when) {
-      When.inOrder => _aim == null ? '$line.' : '$line. About $_aim a week.',
-      When.setDays => '$line. Skip a day and the routine just waits.',
-      When.everyN => '$line, then ${_everyN == 1 ? 'every day' : '$_everyN days after each workout'}.',
-    };
   }
 
   @override
@@ -235,15 +228,12 @@ class _PlanSheetState extends State<_PlanSheet> {
                     onMinus: _everyN > 1 ? () => setState(() => _everyN--) : null,
                     onPlus: _everyN < 7 ? () => setState(() => _everyN++) : null,
                   ),
-                  const SizedBox(height: s2),
-                  Text('${everyNLabel(_everyN)}, counted from your last workout',
-                      textAlign: TextAlign.center, style: GpText.caption.copyWith(color: g.ink)),
                 ],
             },
             const SizedBox(height: s3),
             HintLine(icon: Icons.track_changes, target: true, text: Text(_hint())),
             const SizedBox(height: s4),
-            const Overline('Routines, in order'),
+            const Overline('Routines'),
             const SizedBox(height: s2),
             Container(
               decoration: BoxDecoration(color: g.surface2, borderRadius: BorderRadius.circular(rMd)),
@@ -259,7 +249,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                             Text(r.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
                             if (r.id == p.nextRoutineId) const GpBadge('Next'),
                           ]),
-                          Text('${r.exercises.length} exercises · about ${st.estimateMinutes(r)} min',
+                          Text('${r.exercises.length} exercises · ~${st.estimateMinutes(r)} min',
                               style: GpText.caption.copyWith(color: g.ink)),
                         ]),
                       ),
@@ -285,14 +275,10 @@ class _PlanSheetState extends State<_PlanSheet> {
               ]),
             ),
             const SizedBox(height: s3),
-            GpButton('Edit plan',
-                kind: BtnKind.secondary, icon: Icons.edit_outlined, block: true, onPressed: () => openPlanEditor(context, plan: p)),
-            const SizedBox(height: s4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: GpButton('Remove plan',
-                  kind: BtnKind.dangerGhost, onPressed: running ? null : () => _removePlan(context)),
-            ),
+            Wrap(spacing: s2, runSpacing: s2, children: [
+              GpButton('Edit plan', kind: BtnKind.secondary, onPressed: () => openPlanEditor(context, plan: p)),
+              GpButton('Remove plan', kind: BtnKind.dangerGhost, onPressed: running ? null : () => _removePlan(context)),
+            ]),
             if (running) Text('Finish or discard your workout first', style: GpText.caption.copyWith(color: g.ink)),
           ]),
         ),

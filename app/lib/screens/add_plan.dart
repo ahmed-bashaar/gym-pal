@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/seed.dart';
-import '../logic/schedule.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -63,29 +62,24 @@ class _AddPlanState extends State<_AddPlan> {
           Padding(
             padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
             child: Row(children: [
-              GpIconButton(Icons.chevron_left, label: 'Back', onPressed: () => Navigator.pop(context)),
+              GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
               const SizedBox(width: s2),
               Expanded(child: Text('ADD A PLAN', style: GpText.titleLg.copyWith(color: g.ink))),
             ]),
           ),
           Expanded(
             child: ListView(padding: const EdgeInsets.all(s4), children: [
-              Text('Plans run side by side. Each one keeps its own days and its own next routine.',
-                  style: GpText.body.copyWith(color: g.inkMuted)),
-              const SizedBox(height: s4),
               _BigChoice(
                   icon: Icons.checklist,
                   title: 'Build one for me',
-                  sub: 'Answer five quick questions and get a plan that fits.',
                   onTap: () => openBuildPlan(context)),
               const SizedBox(height: s3),
               _BigChoice(
                   icon: Icons.edit_note,
                   title: 'Make my own',
-                  sub: 'Choose your own routines and exercises.',
                   onTap: () => openPlanEditor(context)),
               const SizedBox(height: s6),
-              const Overline('Or start from a starter'),
+              const Overline('Starter plans'),
               const SizedBox(height: s3),
               for (final s in starters) ...[
                 GpCard(
@@ -99,13 +93,12 @@ class _AddPlanState extends State<_AddPlan> {
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: tapGym),
                           child: Row(children: [
-                            Icon(kitIcon(s.kit), color: g.ink),
+                            Icon(kitIcon(s.kit), color: g.ink, semanticLabel: _kitLabel(s.kit)),
                             const SizedBox(width: s3),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(s.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                Text('${s.who} · ${_kitLabel(s.kit)} · ${s.routines.length} routines',
-                                    style: GpText.caption.copyWith(color: g.ink)),
+                                Text(s.who, style: GpText.caption.copyWith(color: g.ink)),
                               ]),
                             ),
                             Icon(_open == s ? Icons.expand_less : Icons.expand_more, color: g.ink),
@@ -131,13 +124,6 @@ class _AddPlanState extends State<_AddPlan> {
                         ]),
                       ),
                       const SizedBox(height: s3),
-                      HintLine(
-                        icon: Icons.track_changes,
-                        target: true,
-                        text: Text(
-                            'Starts ${s.when == When.everyN ? everyNLabel(s.everyN).toLowerCase() : s.aim == null ? 'in order' : 'in order, about ${s.aim} a week'}. Change it any time.'),
-                      ),
-                      const SizedBox(height: s3),
                       GpButton('Add plan', block: true, onPressed: () => _add(s)),
                       const SizedBox(height: s2),
                     ],
@@ -153,12 +139,12 @@ class _AddPlanState extends State<_AddPlan> {
   }
 }
 
-/// Top-of-screen card: icon, title, one line, chevron.
+/// Top-of-screen card: icon, title, chevron.
 class _BigChoice extends StatelessWidget {
   final IconData icon;
-  final String title, sub;
+  final String title;
   final VoidCallback onTap;
-  const _BigChoice({required this.icon, required this.title, required this.sub, required this.onTap});
+  const _BigChoice({required this.icon, required this.title, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -178,12 +164,7 @@ class _BigChoice extends StatelessWidget {
               child: Row(children: [
                 Icon(icon, color: g.ink, size: 28),
                 const SizedBox(width: s3),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: GpText.titleSm.copyWith(color: g.ink)),
-                    Text(sub, style: GpText.caption.copyWith(color: g.ink)),
-                  ]),
-                ),
+                Expanded(child: Text(title, style: GpText.titleSm.copyWith(color: g.ink))),
                 Icon(Icons.chevron_right, color: g.ink),
               ]),
             ),

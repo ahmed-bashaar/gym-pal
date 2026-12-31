@@ -7,8 +7,10 @@ import 'theme.dart';
 enum BtnKind { primary, secondary, ghost, danger, dangerGhost }
 
 /// The one button. [xl] is the pinned 64dp primary (uppercase label).
+/// [semantic] is what a screen reader says when the label alone is too short ("Start").
 class GpButton extends StatefulWidget {
   final String label;
+  final String? semantic;
   final VoidCallback? onPressed;
   final BtnKind kind;
   final bool xl;
@@ -17,7 +19,7 @@ class GpButton extends StatefulWidget {
   final Widget? trailing;
 
   const GpButton(this.label,
-      {super.key, this.onPressed, this.kind = BtnKind.primary, this.xl = false, this.block = false, this.icon, this.trailing});
+      {super.key, this.onPressed, this.kind = BtnKind.primary, this.xl = false, this.block = false, this.icon, this.trailing, this.semantic});
 
   @override
   State<GpButton> createState() => _GpButtonState();
@@ -73,7 +75,7 @@ class _GpButtonState extends State<GpButton> {
       mainAxisAlignment: ghost && !widget.block ? MainAxisAlignment.start : MainAxisAlignment.center,
       children: [
         if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 22), const SizedBox(width: s2)],
-        Flexible(child: Text(text, style: style, textAlign: TextAlign.center)),
+        Flexible(child: Text(text, semanticsLabel: widget.semantic, style: style, textAlign: TextAlign.center)),
         if (widget.trailing != null) ...[const SizedBox(width: s2), widget.trailing!],
       ],
     );
@@ -104,17 +106,21 @@ class _GpButtonState extends State<GpButton> {
 }
 
 /// Round 48dp icon button with a required semantic label.
+/// [flush] puts the icon at the start edge, in line with the text above it.
 class GpIconButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
-  const GpIconButton(this.icon, {super.key, required this.label, this.onPressed});
+  final bool flush;
+  const GpIconButton(this.icon, {super.key, required this.label, this.onPressed, this.flush = false});
 
   @override
   Widget build(BuildContext context) => IconButton(
         icon: Icon(icon),
         tooltip: label,
         onPressed: onPressed,
+        padding: flush ? EdgeInsets.zero : null,
+        alignment: flush ? Alignment.centerLeft : null,
         constraints: const BoxConstraints(minWidth: tapMin, minHeight: tapMin),
         color: context.gp.ink,
       );
@@ -231,12 +237,14 @@ class GpStepper extends StatelessWidget {
   }
 }
 
-/// Passive hint line ("Last time … → today …"), accent-soft for the target.
+/// Passive hint line ("3 × 12 @ 80 kg → 82.5 kg"), accent-soft for the target.
+/// [iconLabel] says what the icon means when no word on the line does.
 class HintLine extends StatelessWidget {
   final IconData icon;
   final Widget text;
   final bool target;
-  const HintLine({super.key, required this.icon, required this.text, this.target = false});
+  final String? iconLabel;
+  const HintLine({super.key, required this.icon, required this.text, this.target = false, this.iconLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +254,7 @@ class HintLine extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: target ? s3 : 0, vertical: target ? s2 : s1),
       decoration: target ? BoxDecoration(color: g.accentSoft, borderRadius: BorderRadius.circular(rSm)) : null,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 18, color: g.ink)),
+        Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 18, color: g.ink, semanticLabel: iconLabel)),
         const SizedBox(width: s2),
         Expanded(child: DefaultTextStyle.merge(style: GpText.body.copyWith(color: g.ink), child: text)),
       ]),

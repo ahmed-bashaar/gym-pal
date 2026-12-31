@@ -18,8 +18,8 @@ void main() {
 
     st.addStarter(starters.first);
     await t.pump();
-    expect(find.text('Start Full Body A'), findsOneWidget);
-    expect(find.text('Pick another'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start Full Body A'), findsOneWidget);
+    expect(find.byTooltip('Pick another routine from Full Body'), findsOneWidget);
     await st.flush();
   });
 
@@ -34,7 +34,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('On set days'));
     await t.pump();
-    expect(find.text('Pick the days you’ll train.'), findsOneWidget);
+    expect(find.text('Pick your days'), findsOneWidget);
     await t.tap(find.text('Tue'));
     await t.pump();
     await t.tap(find.text('DONE'));

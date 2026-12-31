@@ -6,10 +6,9 @@ import '../data/store.dart';
 import '../main.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-import 'exercise_picker.dart' show typeLabel;
 import 'exercises.dart' show equipLabel;
 
-/// What the "Can't do this?" sheet chose: skip it today, or use [exerciseId].
+/// What the Swap sheet chose: skip it today, or use [exerciseId].
 typedef SwapChoice = ({bool skip, String? exerciseId, bool always});
 
 /// Reps and weight × reps swap with each other; holds and cardio only with their own kind.
@@ -106,22 +105,20 @@ class _SwapSheetState extends State<_SwapSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Overline(ex.name),
-                      Text('Can’t do this?', style: GpText.title.copyWith(color: g.ink)),
+                      Text('Swap', style: GpText.title.copyWith(color: g.ink)),
                     ],
                   ),
                 ),
                 GpIconButton(Icons.close, label: 'Close', onPressed: () => Navigator.pop(context)),
               ],
             ),
-            const SizedBox(height: s2),
-            Text(
-              !canSwap
-                  ? 'You’ve logged sets of this one, so it stays today.'
-                  : alts.isEmpty
-                  ? 'Nothing else fits this equipment.'
-                  : 'Same muscles, different equipment.',
-              style: GpText.body.copyWith(color: g.ink),
-            ),
+            if (alts.isEmpty) ...[
+              const SizedBox(height: s2),
+              Text(
+                canSwap ? 'Nothing else fits this equipment.' : 'Already logged, so it stays today.',
+                style: GpText.body.copyWith(color: g.ink),
+              ),
+            ],
             if (canSwap) ...[
               const SizedBox(height: s2),
               // Changes the equipment for this workout only.
@@ -155,7 +152,7 @@ class _SwapSheetState extends State<_SwapSheet> {
                   // No routine (free workout), or added today: nothing to change for next time.
                   if (inRoutine)
                     ChoiceChip(
-                      label: Text('Always in ${routine!.name}'),
+                      label: Text('Always', semanticsLabel: 'Always in ${routine!.name}'),
                       selected: _always,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       onSelected: (_) => setState(() => _always = true),
@@ -177,15 +174,13 @@ class _SwapSheetState extends State<_SwapSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(a.name, style: GpText.bodyStrong.copyWith(color: g.ink)),
-                                  Text(
-                                    '${equipLabel[a.equipment]} · ${typeLabel[a.type]!.toLowerCase()}',
-                                    style: GpText.caption.copyWith(color: g.ink),
-                                  ),
+                                  Text(equipLabel[a.equipment]!, style: GpText.caption.copyWith(color: g.ink)),
                                 ],
                               ),
                             ),
                             GpButton(
                               'Use',
+                              semantic: 'Use ${a.name}',
                               kind: BtnKind.secondary,
                               onPressed: () => Navigator.pop(context, (skip: false, exerciseId: a.id, always: _always && inRoutine)),
                             ),
@@ -198,7 +193,7 @@ class _SwapSheetState extends State<_SwapSheet> {
             ],
             const SizedBox(height: s3),
             GpButton(
-              'Skip it today',
+              'Skip today',
               kind: BtnKind.ghost,
               onPressed: () => Navigator.pop(context, (skip: true, exerciseId: null, always: false)),
             ),

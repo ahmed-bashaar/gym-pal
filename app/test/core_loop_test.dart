@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(GymPalApp(state: st));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Start Push day'));
+    await tester.tap(find.bySemanticsLabel('Start Push day'));
     await tester.pumpAndSettle();
     expect(find.byType(WorkoutScreen), findsOneWidget);
     await tester.tap(find.text('LOG SET 1 OF 3'));
@@ -42,9 +42,9 @@ void main() {
     await tester.pumpWidget(GymPalApp(state: st));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Start Push day'));
+    await tester.ensureVisible(find.bySemanticsLabel('Start Push day'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start Push day'));
+    await tester.tap(find.bySemanticsLabel('Start Push day'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('LOG SET 1'));
     await tester.pump(const Duration(seconds: 2));

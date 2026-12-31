@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/seed.dart';
 import 'package:gym_pal/data/store.dart';
-import 'package:gym_pal/logic/targets.dart';
 import 'package:gym_pal/screens/finish.dart';
 
 class _FlakyStorage extends MemoryStorage {
@@ -97,21 +96,15 @@ void main() {
     expect(identical(r.exercises.first, kept), isTrue);
   });
 
-  group('next time words', () {
+  test('finish: today against the last session', () {
     final bench = library.firstWhere((x) => x.type == SetType.weightReps);
-    final sets = [LoggedSet(weight: 82.5, reps: 8)];
-    test('weight up', () {
-      expect(nextTimeWords(bench, sets, const Target(weight: 85, reps: 8, firstTime: false, up: true)),
-          'next time 85 kg');
-    });
-    test('reps up', () {
-      expect(nextTimeWords(bench, sets, const Target(weight: 82.5, reps: 9, firstTime: false, up: true)),
-          'same weight, aim for +1 rep');
-    });
-    test('hold', () {
-      final hold = library.firstWhere((x) => x.type == SetType.hold);
-      expect(nextTimeWords(hold, [LoggedSet(seconds: 45)], const Target(seconds: 50, firstTime: false)),
-          'next time 0:50');
-    });
+    final hold = library.firstWhere((x) => x.type == SetType.hold);
+    List<LoggedSet> lift(double weight, int reps) => [LoggedSet(weight: weight, reps: reps)];
+    expect(compareToLast(bench, lift(80, 8), null), VsLast.first);
+    expect(compareToLast(bench, lift(82.5, 5), lift(80, 8)), VsLast.better);
+    expect(compareToLast(bench, lift(80, 9), lift(80, 8)), VsLast.better);
+    expect(compareToLast(bench, lift(80, 8), lift(80, 8)), VsLast.same);
+    expect(compareToLast(bench, lift(77.5, 12), lift(80, 8)), VsLast.other);
+    expect(compareToLast(hold, [LoggedSet(seconds: 50)], [LoggedSet(seconds: 45)]), VsLast.better);
   });
 }

@@ -84,7 +84,7 @@ void main() {
     final w = st.startWorkout(plan: p, routine: st.nextRoutine(p));
     showSwapSheet(ctx, w.exercises[1]);
     await t.pumpAndSettle();
-    expect(find.text('Can’t do this?'), findsOneWidget);
+    expect(find.text('Swap'), findsOneWidget);
     expect(t.takeException(), isNull);
     Navigator.pop(ctx);
     await t.pumpAndSettle();
@@ -111,7 +111,7 @@ void main() {
     ],
   );
 
-  testWidgets('workout set rows with "last …" lay out at 200% text', (t) async {
+  testWidgets('workout with a last session lays out at 200% text', (t) async {
     _phone200(t);
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.firstWhere((s) => s.name == 'Push / Pull / Legs'));
@@ -119,7 +119,7 @@ void main() {
     st.startWorkout(plan: p, routine: st.nextRoutine(p)); // Push day: bench first
     await t.pumpWidget(_app(st, const WorkoutScreen()));
     await t.pump();
-    expect(find.textContaining('last 100'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Last time 3 × 10 @ 100')), findsWidgets);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
@@ -146,7 +146,7 @@ void main() {
     st.setWhen(core, When.setDays, days: 127 & ~(1 << (st.today.weekday - 1)));
     await t.pumpWidget(_app(st, const Scaffold(body: TrainScreen())));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Start early'), 200);
+    await t.scrollUntilVisible(find.bySemanticsLabel(RegExp(r'^Start .* early')), 200);
     expect(t.takeException(), isNull);
   });
 }

@@ -53,9 +53,9 @@ void main() {
     final first = w.exercises.first;
     await t.pumpWidget(_app(st, const WorkoutScreen()));
     await t.pump();
-    await t.tap(_ci('Can’t do this?'));
+    await t.tap(find.byTooltip('Can’t do this? Swap'));
     await t.pumpAndSettle();
-    await t.tap(_ci('Skip it today').last);
+    await t.tap(_ci('Skip today').last);
     await t.pumpAndSettle();
     expect(first.skipped, isTrue);
     await t.tap(_ci('Undo'));
@@ -66,9 +66,9 @@ void main() {
     // Skip again, jump back to it and tap Add set.
     // GpButton ignores a second tap within 1 real second.
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1100)));
-    await t.tap(_ci('Can’t do this?'));
+    await t.tap(find.byTooltip('Can’t do this? Swap'));
     await t.pumpAndSettle();
-    await t.tap(_ci('Skip it today').last);
+    await t.tap(_ci('Skip today').last);
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 6)); // let the snackbar go
     await t.pumpAndSettle();
@@ -117,7 +117,7 @@ void main() {
     await t.pumpWidget(_app(st, const WorkoutScreen()));
     await t.pump(const Duration(seconds: 1));
     await t.pump();
-    expect(_ci('Exercise 2 of'), findsOneWidget);
+    expect(_ci('· 2 of'), findsOneWidget);
     await _close(t);
   });
 
@@ -175,16 +175,16 @@ void main() {
     await _close(t);
   });
 
-  testWidgets('W7: no "Always in" for an exercise the routine does not have', (t) async {
+  testWidgets('W7: no "Always" for an exercise the routine does not have', (t) async {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);
     final w = st.startWorkout(plan: p, routine: st.nextRoutine(p));
     st.swapExercise(w.exercises.first, 'leg-press'); // just today: leg press is not in the routine
     await t.pumpWidget(_app(st, const WorkoutScreen()));
     await t.pump();
-    await t.tap(_ci('Can’t do this?'));
+    await t.tap(find.byTooltip('Can’t do this? Swap'));
     await t.pumpAndSettle();
-    expect(find.textContaining('Always in'), findsNothing);
+    expect(find.textContaining('Always'), findsNothing);
     await _close(t);
   });
 

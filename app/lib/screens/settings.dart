@@ -36,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(s2, s2, s4, 0),
               child: Row(
                 children: [
-                  GpIconButton(Icons.chevron_left, label: 'Back', onPressed: () => Navigator.pop(context)),
+                  GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
                   const SizedBox(width: s2),
                   Expanded(
                     child: Text('SETTINGS', style: GpText.titleLg.copyWith(color: g.ink)),
@@ -78,13 +78,13 @@ class SettingsScreen extends StatelessWidget {
                             padding: EdgeInsets.only(bottom: s2),
                             child: HintLine(
                               icon: Icons.notifications_off_outlined,
-                              text: Text('Notifications are off for Gym Pal. Turn them on in system settings to get reminders.'),
+                              text: Text('Notifications are off. Turn them on in system settings.'),
                             ),
                           ),
                   ),
                   _Group(
                     children: [
-                      if (st.plans.isEmpty) _Row(label: 'Add a plan on Train to set a reminder.', muted: true),
+                      if (st.plans.isEmpty) _Row(label: 'No plans yet', muted: true),
                       for (final (i, p) in st.plans.indexed) ...[if (i > 0) divider(), _ReminderRow(plan: p)],
                     ],
                   ),
@@ -100,10 +100,6 @@ class SettingsScreen extends StatelessWidget {
                         _RestRow(category: k, label: l),
                       ],
                     ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: s2),
-                    child: Text('Rest you set on an exercise wins.', style: GpText.caption.copyWith(color: g.inkMuted)),
                   ),
                   section('During a workout'),
                   _Group(
@@ -125,7 +121,6 @@ class SettingsScreen extends StatelessWidget {
                         onChanged: (v) => st.setWorkoutPrefs(screenOn: v),
                         contentPadding: const EdgeInsets.symmetric(horizontal: s4),
                         title: Text('Keep screen on', style: GpText.bodyStrong.copyWith(color: g.ink)),
-                        subtitle: Text('During workouts only', style: GpText.caption.copyWith(color: g.inkMuted)),
                         activeTrackColor: g.ink,
                         activeThumbColor: g.bg,
                         inactiveTrackColor: Colors.transparent,
@@ -152,12 +147,6 @@ class SettingsScreen extends StatelessWidget {
                       divider(),
                       _Row(label: 'Reset all data', color: g.danger, onTap: () => _reset(context)),
                     ],
-                  ),
-                  const SizedBox(height: s6),
-                  Text(
-                    'No account needed. Your phone’s backup includes Gym Pal.',
-                    textAlign: TextAlign.center,
-                    style: GpText.caption.copyWith(color: g.inkMuted),
                   ),
                 ],
               ),
@@ -326,7 +315,7 @@ class _ReminderRow extends StatelessWidget {
     final st = AppScope.read(context);
     if (on && !await reminderSync.requestPermission()) {
       if (context.mounted) {
-        showGpSnack(context, 'Notifications are off for Gym Pal. Turn them on in system settings to get reminders.');
+        showGpSnack(context, 'Notifications are off. Turn them on in system settings.');
       }
       return;
     }
@@ -347,7 +336,7 @@ class _ReminderRow extends StatelessWidget {
     final st = AppScope.of(context);
     final g = context.gp;
     if (!canRemind(plan)) {
-      return _Row(label: plan.name, sub: 'In-order plans have no set day, so there’s nothing to remind', muted: true);
+      return _Row(label: plan.name, sub: 'No set days', muted: true);
     }
     final time = hhmm(plan.reminderMinutes);
     return Column(
