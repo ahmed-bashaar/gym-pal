@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/workout_actions.dart';
 import '../logic/number_format.dart';
 import '../logic/set_limits.dart';
 import '../logic/units.dart';
@@ -13,9 +14,6 @@ import '../ui/widgets.dart';
 const _minHoldSeconds = 5;
 const _timeStepSeconds = 60;
 const _distanceStepKm = .5;
-
-/// Sets one or more values of a set.
-typedef SetChange = void Function(LoggedSet loggedSet);
 
 /// The steppers for one set, by how [exercise] is logged. Tapping a value opens the keypad.
 class SetSteppers extends StatelessWidget {
@@ -54,7 +52,7 @@ class SetSteppers extends StatelessWidget {
       value: formatWeight(weightKg, units),
       unit: isDumbbell ? '$units per hand' : units,
       semantic: 'weight',
-      onMinus: () => _stepWeight(-1, exercise.increment, minKg: minKg),
+      onMinus: weightKg > minKg ? () => _stepWeight(-1, exercise.increment, minKg: minKg) : null,
       onPlus: weightKg < maxWeightKg ? () => _stepWeight(1, exercise.increment) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Weight', toDisplay(weightKg, units), units, decimal: true);
@@ -72,7 +70,7 @@ class SetSteppers extends StatelessWidget {
       value: formatWeight(weightKg, units),
       unit: '+ $units (optional)',
       semantic: 'added weight',
-      onMinus: () => _stepWeight(-1, stepKg),
+      onMinus: weightKg > 0 ? () => _stepWeight(-1, stepKg) : null,
       onPlus: weightKg < maxWeightKg ? () => _stepWeight(1, stepKg) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Added weight', toDisplay(weightKg, units), units, decimal: true);
@@ -93,7 +91,7 @@ class SetSteppers extends StatelessWidget {
       value: '$reps',
       unit: 'reps',
       semantic: 'reps',
-      onMinus: () => onChange((set) => set.reps = ((set.reps ?? 0) - 1).clamp(1, maxReps)),
+      onMinus: reps > 1 ? () => onChange((set) => set.reps = reps - 1) : null,
       onPlus: reps < maxReps ? () => onChange((set) => set.reps = (set.reps ?? 0) + 1) : null,
       onTapValue: () async {
         final typed = await showKeypad(context, 'Reps', reps.toDouble(), 'reps');
@@ -111,8 +109,9 @@ class SetSteppers extends StatelessWidget {
       value: formatSeconds(seconds),
       unit: 'hold',
       semantic: 'hold time',
-      onMinus: () =>
-          onChange((set) => set.seconds = ((set.seconds ?? 0) - stepSeconds).clamp(_minHoldSeconds, maxHold)),
+      onMinus: seconds > _minHoldSeconds
+          ? () => onChange((set) => set.seconds = math.max(seconds - stepSeconds, _minHoldSeconds))
+          : null,
       onPlus: seconds < maxHold
           ? () => onChange((set) => set.seconds = math.min((set.seconds ?? 0) + stepSeconds, maxHold))
           : null,
@@ -131,8 +130,9 @@ class SetSteppers extends StatelessWidget {
       value: formatSeconds(seconds),
       unit: 'time',
       semantic: 'time',
-      onMinus: () =>
-          onChange((set) => set.seconds = ((set.seconds ?? 0) - _timeStepSeconds).clamp(_timeStepSeconds, maxTime)),
+      onMinus: seconds > _timeStepSeconds
+          ? () => onChange((set) => set.seconds = math.max(seconds - _timeStepSeconds, _timeStepSeconds))
+          : null,
       onPlus: seconds < maxTime
           ? () => onChange((set) => set.seconds = math.min((set.seconds ?? 0) + _timeStepSeconds, maxTime))
           : null,
@@ -151,8 +151,9 @@ class SetSteppers extends StatelessWidget {
       value: formatKg(distanceKm),
       unit: 'km (optional)',
       semantic: 'distance',
-      onMinus: () =>
-          onChange((set) => set.distanceKm = ((set.distanceKm ?? 0) - _distanceStepKm).clamp(0.0, maxDistanceKm)),
+      onMinus: distanceKm > 0
+          ? () => onChange((set) => set.distanceKm = math.max(distanceKm - _distanceStepKm, 0))
+          : null,
       onPlus: distanceKm < maxDistanceKm
           ? () => onChange((set) => set.distanceKm = math.min((set.distanceKm ?? 0) + _distanceStepKm, maxDistanceKm))
           : null,

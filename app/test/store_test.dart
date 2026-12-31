@@ -60,9 +60,9 @@ void main() {
     test('edit and delete move pr back', () {
       final a = st.logSet(e, LoggedSet(weight: 80, reps: 8));
       final b = st.logSet(e, LoggedSet(weight: 85, reps: 8));
-      st.editSet(e, b, weight: 60);
+      st.editSet(e, b, (set) => set.weight = 60);
       expect([a.pr, b.pr], [true, false]);
-      st.editSet(e, b, weight: 90);
+      st.editSet(e, b, (set) => set.weight = 90);
       st.deleteSet(e, b);
       expect(a.pr, isTrue);
     });
@@ -71,7 +71,7 @@ void main() {
       final a = st.logSet(e, LoggedSet(weight: 80, reps: 8));
       final b = st.logSet(e, LoggedSet(weight: 85, reps: 8));
       final done = st.finishActive()!;
-      st.editSet(e, b, weight: 50, inWorkout: done);
+      st.editSet(e, b, (set) => set.weight = 50, inWorkout: done);
       expect([a.pr, b.pr], [true, false]);
       st.deleteSet(e, a, inWorkout: done);
       expect(b.pr, isFalse);

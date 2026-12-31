@@ -24,9 +24,7 @@ class HistoryScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(space4, space2, space2, 0),
           child: Row(
             children: [
-              Expanded(
-                child: Text('HISTORY', style: GpText.titleLg.copyWith(color: context.gp.ink)),
-              ),
+              Expanded(child: ScreenTitle('HISTORY')),
               GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
             ],
           ),

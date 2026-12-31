@@ -149,8 +149,8 @@ void main() {
   });
 
   testWidgets('the History set editor spaces reps-only sets like the others', (tester) async {
-    double gapAboveButtons() =>
-        tester.getTopLeft(find.byType(Wrap).last).dy - tester.getBottomLeft(find.byTooltip('More weight')).dy;
+    final moreWeight = find.byTooltip(RegExp(r'More (added )?weight'));
+    double gapAboveButtons() => tester.getTopLeft(find.byType(Wrap).last).dy - tester.getBottomLeft(moreWeight).dy;
 
     final workout = appState.startWorkout();
     appState.addExercises(['bench-press', 'push-up']);
@@ -171,7 +171,7 @@ void main() {
       );
       gaps.add(gapAboveButtons());
     }
-    final repsStepperAndGap = tester.getSize(find.byTooltip('More weight')).height + space2;
+    final repsStepperAndGap = tester.getSize(moreWeight).height + space2;
     expect(gaps.first - gaps.last, repsStepperAndGap);
   });
 

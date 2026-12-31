@@ -307,7 +307,7 @@ class _SaveButtons extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GpButton('Save workout', xl: true, onPressed: () => _save(context, appState)),
+        GpButton('Save workout', xl: true, onPressed: workout.counts ? () => _save(context, appState) : null),
         if (canUpdateRoutine) ...[
           const SizedBox(height: space2),
           GpButton(

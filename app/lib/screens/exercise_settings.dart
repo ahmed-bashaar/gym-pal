@@ -51,6 +51,7 @@ class _Summary extends StatelessWidget {
       button: true,
       label: '$summary. Edit',
       excludeSemantics: true,
+      onTap: onEdit,
       child: InkWell(
         onTap: onEdit,
         borderRadius: BorderRadius.circular(radiusMd),
@@ -103,7 +104,7 @@ class _Editor extends StatelessWidget {
 
 /// Picks how much one press of the weight stepper adds, from a fixed list per unit.
 class _WeightStepStepper extends StatelessWidget {
-  static const _kgSteps = [0.5, 1.0, 1.25, 2.0, 2.5, 5.0];
+  static const _kgSteps = [0.5, 1.0, 1.25, 2.0, 2.5, 4.0, 5.0];
   static const _lbSteps = [1.0, 2.5, 5.0, 10.0];
 
   final Exercise exercise;

@@ -88,9 +88,9 @@ void main() {
       final c = bench(DateTime(2026, 12, 3), [(80, 8)]);
       expect([pr(b), pr(c)], [true, true]);
       final e = b.exercises.first;
-      st.editSet(e, e.logged.first, reps: 9, inWorkout: b);
+      st.editSet(e, e.logged.first, (set) => set.reps = 9, inWorkout: b);
       expect([pr(b), pr(c)], [true, true]); // later 80 kg does not take B's badge
-      st.editSet(e, e.logged.first, weight: 100, inWorkout: b);
+      st.editSet(e, e.logged.first, (set) => set.weight = 100, inWorkout: b);
       expect([pr(b), pr(c)], [true, false]); // C no longer beats B
     });
 

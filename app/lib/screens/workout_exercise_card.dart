@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../data/workout_actions.dart';
 import '../ui/app_scope.dart';
 import '../ui/form_preview.dart';
 import '../ui/theme.dart';
@@ -77,7 +78,7 @@ class WorkoutExerciseCard extends StatelessWidget {
             ),
           if (editing != null) ...[
             const SizedBox(height: space2),
-            _EditingActions(onDelete: () => _deleteSet(appState, editing), onDone: onStopEditing),
+            _EditingActions(onDelete: () => _deleteSet(context, appState, editing), onDone: onStopEditing),
           ],
           const SizedBox(height: space3),
           SetList(workoutExercise: workoutExercise, draft: draft, editing: editing, onTapLogged: onTapLoggedSet),
@@ -94,14 +95,14 @@ class WorkoutExerciseCard extends StatelessWidget {
       change(draft);
       saveSession(workout);
     } else {
-      change(editing);
-      appState.editSet(workoutExercise, editing, weight: editing.weight, reps: editing.reps, seconds: editing.seconds);
+      appState.editSet(workoutExercise, editing, change);
     }
     onValuesChanged();
   }
 
-  void _deleteSet(AppState appState, LoggedSet loggedSet) {
-    appState.deleteSet(workoutExercise, loggedSet);
+  void _deleteSet(BuildContext context, AppState appState, LoggedSet loggedSet) {
+    final undo = appState.deleteSet(workoutExercise, loggedSet);
+    showGpSnack(context, 'Set deleted', action: 'Undo', onAction: undo);
     onStopEditing();
   }
 

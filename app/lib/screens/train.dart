@@ -73,9 +73,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(
-        child: Text('TRAIN', style: GpText.titleLg.copyWith(color: context.gp.ink)),
-      ),
+      Expanded(child: ScreenTitle('TRAIN')),
       GpIconButton(Icons.settings_outlined, label: 'Settings', onPressed: () => openSettings(context)),
     ],
   );

@@ -78,6 +78,7 @@ class _PlanLine extends StatelessWidget {
       button: true,
       label: '${plan.name}, $rule. Edit plan',
       excludeSemantics: true,
+      onTap: () => openPlanSheet(context, plan),
       child: InkWell(
         onTap: () => openPlanSheet(context, plan),
         borderRadius: BorderRadius.circular(radiusSm),

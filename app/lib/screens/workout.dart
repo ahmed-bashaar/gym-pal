@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -52,9 +53,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// A hold that ended before this is not logged by itself either (minimized, killed): nobody saw it end.
   final _openedAt = DateTime.now();
 
+  final _scrollController = ScrollController();
+
+  /// Two for a moment when Resume is tapped while the minimized screen is still sliding away:
+  /// closing that one must not let the phone's screen go off.
+  static int _openScreens = 0;
+
   @override
   void initState() {
     super.initState();
+    _openScreens++;
     // The web build is a preview only; its wakelock loader throws uncaught JS errors.
     if (!kIsWeb && AppScope.read(context).keepScreenOn) {
       WakelockPlus.enable().catchError((_) {});
@@ -69,7 +77,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    if (!kIsWeb) WakelockPlus.disable().catchError((_) {});
+    _scrollController.dispose();
+    _openScreens--;
+    if (!kIsWeb && _openScreens == 0) WakelockPlus.disable().catchError((_) {});
     super.dispose();
   }
 
@@ -101,6 +111,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
             Expanded(
               child: ListView(
+                controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
                 children: [
                   if (workout.loggedSets == 0) ...[
@@ -265,13 +276,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   void _startHold(Workout workout) => setState(() {
     _editingSet = null;
+    // The hold started early: a "rest over" alert in the middle of it would only disturb.
+    if (sessionFor(workout).restEnd != null) clearRest(workout);
     _setHoldStart(workout, DateTime.now());
   });
 
   void _stopHold(AppState appState, Workout workout, WorkoutExercise workoutExercise) {
-    final heldSeconds = sessionFor(workout).heldSeconds ?? 0;
+    final session = sessionFor(workout);
+    final heldSeconds = session.heldSeconds ?? 0;
+    final targetSeconds = session.draftFor(appState, workoutExercise).seconds ?? 0;
     if (heldSeconds > 0) {
-      _logHold(appState, workout, workoutExercise, heldSeconds);
+      // Back from the background past the target, before the next tick noticed.
+      _logHold(appState, workout, workoutExercise, math.min(heldSeconds, targetSeconds));
     } else {
       setState(() => _setHoldStart(workout, null));
     }
@@ -350,13 +366,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _editingSet = identical(_editingSet, loggedSet) ? null : loggedSet;
   });
 
-  void _showExercise(Workout workout, int exerciseIndex) => setState(() {
-    _editingSet = null;
-    sessionFor(workout)
-      ..exerciseIndex = exerciseIndex
-      ..holdStart = null;
-    saveSession(workout);
-  });
+  void _showExercise(Workout workout, int exerciseIndex) {
+    setState(() {
+      _editingSet = null;
+      sessionFor(workout)
+        ..exerciseIndex = exerciseIndex
+        ..holdStart = null;
+      saveSession(workout);
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
 
   Future<void> _addExercises(AppState appState) async {
     final pickedIds = await showExercisePicker(context);
@@ -380,7 +399,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     setState(() => _setHoldStart(workout, null));
 
     final nextIndex = nextOpenExerciseIndex(workout, workout.exercises.indexOf(workoutExercise));
-    if (nextIndex != null) _showExercise(workout, nextIndex);
+    if (nextIndex != null) {
+      _showExercise(workout, nextIndex);
+    } else {
+      clearRest(workout);
+    }
 
     showGpSnack(
       context,
@@ -403,6 +426,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }) {
     appState.swapExercise(workoutExercise, replacementId, always: always);
     setState(() => _setHoldStart(workout, null));
+    saveSession(workout); // the saved draft was for the old exercise
 
     final name = appState.exercise(replacementId).name;
     final changedRoutine = always ? appState.routines[workout.routineId] : null;

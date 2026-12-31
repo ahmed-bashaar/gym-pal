@@ -13,6 +13,8 @@ import 'exercise_picker.dart';
 import 'plan_editor_routine_card.dart';
 import 'slot_sheet.dart';
 
+const _minHeightForSaveBar = 240.0;
+
 /// Opens the plan editor: [plan] to edit it, [draft] (a built plan not saved
 /// yet) or neither for a new plan of your own.
 Future<void> openPlanEditor(BuildContext context, {Plan? plan, Starter? draft}) => Navigator.of(context).push(
@@ -218,6 +220,12 @@ class _PlanEditorState extends State<PlanEditor> {
     }
   }
 
+  /// Not on a phone held sideways with the keyboard open, where the bar would leave nothing to type in.
+  static bool _hasRoomForSaveBar(BuildContext context) {
+    final heightAboveKeyboard = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
+    return heightAboveKeyboard >= _minHeightForSaveBar;
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_dirty,
@@ -248,20 +256,24 @@ class _PlanEditorState extends State<PlanEditor> {
                     Padding(
                       key: routine.key,
                       padding: const EdgeInsets.only(bottom: space3),
-                      child: RoutineCard(
-                        index: i,
-                        routine: routine,
-                        isOnlyRoutine: _routines.length == 1,
-                        edit: _edit,
-                        onAction: (action) => _onRoutineAction(routine, action),
-                        onAddExercises: () => _addExercises(routine),
-                        onChangeSlot: _changeSlot,
+                      // Names what the list's own Move up and Move down actions move.
+                      child: Semantics(
+                        label: routine.name,
+                        child: RoutineCard(
+                          index: i,
+                          routine: routine,
+                          isOnlyRoutine: _routines.length == 1,
+                          edit: _edit,
+                          onAction: (action) => _onRoutineAction(routine, action),
+                          onAddExercises: () => _addExercises(routine),
+                          onChangeSlot: _changeSlot,
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
-            _SaveBar(error: _saveError, onSave: _save),
+            if (_hasRoomForSaveBar(context)) _SaveBar(error: _saveError, onSave: _save),
           ],
         ),
       ),
@@ -280,9 +292,7 @@ class _Header extends StatelessWidget {
       children: [
         GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.maybePop(context)),
         const SizedBox(width: space2),
-        Expanded(
-          child: Text(title, style: GpText.titleLg.copyWith(color: context.gp.ink)),
-        ),
+        Expanded(child: ScreenTitle(title)),
       ],
     ),
   );

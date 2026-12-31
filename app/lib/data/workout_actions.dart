@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../logic/personal_records.dart';
@@ -8,6 +10,9 @@ import 'app_data.dart';
 import 'day.dart';
 import 'exercise_setup.dart';
 import 'models.dart';
+
+/// Sets one or more values of a set.
+typedef SetChange = void Function(LoggedSet loggedSet);
 
 /// The workout in progress, from start to finish, and changes to finished ones.
 mixin WorkoutActions on AppData, ExerciseSetup {
@@ -98,27 +103,44 @@ mixin WorkoutActions on AppData, ExerciseSetup {
   }
 
   /// [inWorkout]: the finished workout holding [loggedSet] (History edits); defaults to the active one.
-  void editSet(
-    WorkoutExercise workoutExercise,
-    LoggedSet loggedSet, {
-    double? weight,
-    int? reps,
-    int? seconds,
-    Workout? inWorkout,
-  }) {
-    if (weight != null) loggedSet.weight = weight;
-    if (reps != null) loggedSet.reps = reps;
-    if (seconds != null) loggedSet.seconds = seconds;
+  void editSet(WorkoutExercise workoutExercise, LoggedSet loggedSet, SetChange change, {Workout? inWorkout}) {
+    change(loggedSet);
     _remarkPrs(workoutExercise.exerciseId, (inWorkout ?? active)!);
     changed();
   }
 
-  /// [inWorkout] as for [editSet]; a finished workout keeps no exercise without sets.
-  void deleteSet(WorkoutExercise workoutExercise, LoggedSet loggedSet, {Workout? inWorkout}) {
+  /// [inWorkout] as for [editSet]; a finished workout keeps no exercise without sets. Returns the undo.
+  VoidCallback deleteSet(WorkoutExercise workoutExercise, LoggedSet loggedSet, {Workout? inWorkout}) {
+    final workout = (inWorkout ?? active)!;
+    final setIndex = workoutExercise.logged.indexOf(loggedSet);
+    final exerciseIndex = workout.exercises.indexOf(workoutExercise);
+
     workoutExercise.logged.remove(loggedSet); // the planned count stays, so the set re-opens
     if (inWorkout != null && workoutExercise.logged.isEmpty) inWorkout.exercises.remove(workoutExercise);
     loggedSet.pr = false;
-    _remarkPrs(workoutExercise.exerciseId, (inWorkout ?? active)!);
+    _remarkPrs(workoutExercise.exerciseId, workout);
+    changed();
+    return () => _putSetBack(workout, exerciseIndex, workoutExercise, setIndex, loggedSet);
+  }
+
+  /// Does nothing once the workout is gone, or the exercise was swapped in the one in progress.
+  void _putSetBack(
+    Workout workout,
+    int exerciseIndex,
+    WorkoutExercise workoutExercise,
+    int setIndex,
+    LoggedSet loggedSet,
+  ) {
+    final isActive = workout == active;
+    if (!isActive && !workouts.contains(workout)) return;
+
+    final exercises = workout.exercises;
+    if (!exercises.contains(workoutExercise)) {
+      if (isActive) return;
+      exercises.insert(math.min(exerciseIndex, exercises.length), workoutExercise);
+    }
+    workoutExercise.logged.insert(math.min(setIndex, workoutExercise.logged.length), loggedSet);
+    _remarkPrs(workoutExercise.exerciseId, workout);
     changed();
   }
 

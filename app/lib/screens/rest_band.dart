@@ -168,8 +168,8 @@ class _Countdown extends StatelessWidget {
       children: [
         Overline('Rest', color: colors.rest),
         Semantics(
-          liveRegion: false,
           label: 'Rest $timeLeft left',
+          excludeSemantics: true,
           child: Text(timeLeft, style: GpText.numLg.copyWith(color: colors.ink)),
         ),
         Text(nextUp, style: GpText.caption.copyWith(color: colors.ink)),

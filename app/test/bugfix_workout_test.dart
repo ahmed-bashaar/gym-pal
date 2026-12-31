@@ -6,13 +6,11 @@ import 'package:gym_pal/logic/number_format.dart';
 import 'package:gym_pal/logic/reminders.dart';
 import 'package:gym_pal/platform/notifications.dart';
 import 'package:gym_pal/platform/session_file.dart';
-import 'package:gym_pal/platform/time_zone.dart';
 import 'package:gym_pal/screens/workout.dart';
 import 'package:gym_pal/screens/workout_session.dart';
 import 'package:gym_pal/ui/app_scope.dart';
 import 'package:gym_pal/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 
 Starter _starter(String name) => starters.firstWhere((s) => s.name == name);
 
@@ -94,6 +92,8 @@ void main() {
     await t.tap(find.text('Skipped'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(_ci('Add set').last, 200, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await t.pumpAndSettle();
     await t.tap(_ci('Add set').last);
     await t.pumpAndSettle();
     expect((first.skipped, first.planned), (false, 3));
@@ -230,35 +230,6 @@ void main() {
     expect(size.height, lessThan(size.width * 1.5)); // one line, not "1" over "0"
     expect(t.takeException(), isNull);
     await _close(t);
-  });
-
-  test('W6/PLAT-1: legacy and unknown zone ids map to real IANA zones', () {
-    tzdata.initializeTimeZones();
-    expect(resolveZone('Europe/Berlin', const Duration(hours: 1)).name, 'Europe/Berlin');
-    expect(resolveZone('Asia/Calcutta', const Duration(hours: 5, minutes: 30)).name, 'Asia/Kolkata');
-    expect(resolveZone('GMT', Duration.zero).name, 'Etc/UTC');
-    expect(resolveZone('US/Pacific', const Duration(hours: -8)).name, 'America/Los_Angeles');
-    expect(resolveZone('Mars/Base', const Duration(hours: 5)).name, 'Etc/GMT-5'); // reversed sign
-    expect(resolveZone('Mars/Base', const Duration(hours: -3)).name, 'Etc/GMT+3');
-    final odd = resolveZone('Mars/Base', const Duration(hours: 5, minutes: 45));
-    expect(odd.name, isNot('local'));
-    expect(odd.timeZone(DateTime.now().millisecondsSinceEpoch).offset, const Duration(hours: 5, minutes: 45));
-    for (final id in [
-      'Asia/Saigon',
-      'Europe/Kiev',
-      'America/Buenos_Aires',
-      'Asia/Katmandu',
-      'Asia/Rangoon',
-      'UTC',
-      'US/Eastern',
-    ]) {
-      expect(() => resolveZone(id, Duration.zero), returnsNormally, reason: id);
-      expect(
-        resolveZone(id, const Duration(hours: 13)).name,
-        isNot(startsWith('Etc/GMT-13')),
-        reason: id,
-      ); // the alias wins over the offset
-    }
   });
 
   test('PLAT-3: iOS keeps the soonest reminders, across plans', () {

@@ -246,6 +246,7 @@ class _SetRow extends StatelessWidget {
       selected: isEditing,
       label: 'Set $setNumber, $setText${loggedSet.pr ? ', new best' : ''}. Edit',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: colors.doneSoft,
         shape: RoundedRectangleBorder(

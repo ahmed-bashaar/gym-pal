@@ -31,6 +31,8 @@ class GpStepper extends StatelessWidget {
           child: Semantics(
             label: '$semantic $value $unit',
             button: onTapValue != null,
+            excludeSemantics: true,
+            onTap: onTapValue,
             child: InkWell(
               onTap: onTapValue,
               child: _StepperValue(value: value, unit: unit),

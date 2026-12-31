@@ -52,14 +52,13 @@ class _AddPlanState extends State<_AddPlan> {
         if (confirmed && appState.plans.contains(oldPlan)) appState.removePlan(oldPlan);
       }
 
-      showGpSnack(trainContext, '${added.name} added', action: 'Remove ${oldPlan.name}', onAction: removeOldPlan);
+      showGpSnack(trainContext, '${added.name} added', action: 'Remove old', onAction: removeOldPlan);
     } else {
-      showGpSnack(
-        trainContext,
-        '${added.name} added',
-        action: 'Set days',
-        onAction: () => openPlanSheet(trainContext, added, focusWhen: true),
-      );
+      void setDays() {
+        if (appState.plans.contains(added)) openPlanSheet(trainContext, added, focusWhen: true);
+      }
+
+      showGpSnack(trainContext, '${added.name} added', action: 'Set days', onAction: setDays);
     }
   }
 
@@ -74,9 +73,7 @@ class _AddPlanState extends State<_AddPlan> {
               children: [
                 GpIconButton(Icons.arrow_back, label: 'Back', onPressed: () => Navigator.pop(context)),
                 const SizedBox(width: space2),
-                Expanded(
-                  child: Text('ADD A PLAN', style: GpText.titleLg.copyWith(color: context.gp.ink)),
-                ),
+                Expanded(child: ScreenTitle('ADD A PLAN')),
               ],
             ),
           ),
