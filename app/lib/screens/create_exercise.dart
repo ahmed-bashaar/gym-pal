@@ -26,18 +26,16 @@ class _CreateExerciseSheet extends StatelessWidget {
       Navigator.pop(context, AppScope.read(context).addCustomExercise(name, type, area));
     }
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetTitleRow('Create “$name”'),
-            const SizedBox(height: space2),
-            SetTypeQuestion(onPicked: create),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetTitleRow('Create “$name”'),
+          const SizedBox(height: space2),
+          SetTypeQuestion(onPicked: create),
+        ],
       ),
     );
   }

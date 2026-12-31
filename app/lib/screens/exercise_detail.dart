@@ -30,21 +30,19 @@ class _ExerciseDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final exercise = AppScope.of(context).exercise(exerciseId);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SheetTitleRow(exercise.name, overline: equipmentLabel[exercise.equipment]),
-            Center(child: FormPreview(exercise, size: 200)),
-            const SizedBox(height: space3),
-            if (exercise.cues.isNotEmpty) _HowTo(exercise),
-            if (exercise.type != SetType.timeDistance) ...[const SizedBox(height: space4), ExerciseSettings(exercise)],
-            const SizedBox(height: space6),
-            _PastSessions(exercise),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetTitleRow(exercise.name, overline: equipmentLabel[exercise.equipment]),
+          Center(child: FormPreview(exercise, size: 200)),
+          const SizedBox(height: space3),
+          if (exercise.cues.isNotEmpty) _HowTo(exercise),
+          if (exercise.type != SetType.timeDistance) ...[const SizedBox(height: space4), ExerciseSettings(exercise)],
+          const SizedBox(height: space6),
+          _PastSessions(exercise),
+        ],
       ),
     );
   }

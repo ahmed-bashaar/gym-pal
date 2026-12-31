@@ -56,41 +56,40 @@ class _KeypadState extends State<_Keypad> {
   Widget build(BuildContext context) {
     final colors = context.gp;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(space3, 0, space3, space4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: space1),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Text(widget.title, style: GpText.title.copyWith(color: colors.ink)),
-                  ),
-                  Text(
-                    _typed.isEmpty ? formatKg(widget.initial) : _typed,
-                    style: GpText.numLg.copyWith(color: _typed.isEmpty ? colors.inkMuted : colors.ink),
-                  ),
-                  const SizedBox(width: space1),
-                  Text(widget.unit, style: GpText.body.copyWith(color: colors.inkMuted)),
-                ],
-              ),
+    // Scrolls on a phone held sideways and at large text.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: space1),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(widget.title, style: GpText.title.copyWith(color: colors.ink)),
+                ),
+                Text(
+                  _typed.isEmpty ? formatKg(widget.initial) : _typed,
+                  style: GpText.numLg.copyWith(color: _typed.isEmpty ? colors.inkMuted : colors.ink),
+                ),
+                const SizedBox(width: space1),
+                Text(widget.unit, style: GpText.body.copyWith(color: colors.inkMuted)),
+              ],
             ),
-            const SizedBox(height: space3),
-            for (final keys in _keyRows)
-              Row(
-                children: [
-                  for (final key in keys)
-                    Expanded(child: _KeypadKey(key, onTap: _isEnabled(key) ? () => _press(key) : null)),
-                ],
-              ),
-            const SizedBox(height: space3),
-            GpButton('Done', xl: true, onPressed: () => Navigator.pop(context, double.tryParse(_typed))),
-          ],
-        ),
+          ),
+          const SizedBox(height: space3),
+          for (final keys in _keyRows)
+            Row(
+              children: [
+                for (final key in keys)
+                  Expanded(child: _KeypadKey(key, onTap: _isEnabled(key) ? () => _press(key) : null)),
+              ],
+            ),
+          const SizedBox(height: space3),
+          GpButton('Done', xl: true, onPressed: () => Navigator.pop(context, double.tryParse(_typed))),
+        ],
       ),
     );
   }

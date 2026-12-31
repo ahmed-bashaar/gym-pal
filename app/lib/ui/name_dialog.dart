@@ -52,46 +52,20 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.gp;
-    return Dialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-      child: Padding(
-        padding: const EdgeInsets.all(space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.title, style: GpText.title.copyWith(color: colors.ink)),
-            const SizedBox(height: space4),
-            TextField(
-              controller: _nameField,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              style: GpText.body.copyWith(color: colors.ink),
-              onChanged: (_) => setState(() => _error = null),
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
-            ),
-            const SizedBox(height: space6),
-            Row(
-              children: [
-                Expanded(
-                  child: GpButton(
-                    'Cancel',
-                    kind: BtnKind.secondary,
-                    block: true,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ),
-                const SizedBox(width: space2),
-                Expanded(child: GpButton('Save', block: true, onPressed: _isBlank ? null : _submit)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GpDialogFrame(
+    title: widget.title,
+    body: TextField(
+      controller: _nameField,
+      autofocus: true,
+      textCapitalization: TextCapitalization.sentences,
+      style: GpText.body.copyWith(color: context.gp.ink),
+      onChanged: (_) => setState(() => _error = null),
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
+    ),
+    actions: [
+      GpButton('Cancel', kind: BtnKind.secondary, block: true, onPressed: () => Navigator.pop(context)),
+      GpButton('Save', block: true, onPressed: _isBlank ? null : _submit),
+    ],
+  );
 }

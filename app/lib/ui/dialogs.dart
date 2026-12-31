@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'buttons.dart';
+import 'large_text.dart';
 import 'theme.dart';
 
 typedef DialogActionsBuilder = List<Widget> Function(BuildContext dialogContext);
@@ -38,14 +39,27 @@ Future<T?> showGpDialog<T>(
   Widget? body,
   required DialogActionsBuilder actions,
 }) {
-  final colors = context.gp;
   return showDialog<T>(
     context: context,
-    barrierColor: colors.scrim,
-    builder: (dialogContext) => Dialog(
+    barrierColor: context.gp.scrim,
+    builder: (dialogContext) => GpDialogFrame(title: title, body: body, actions: actions(dialogContext)),
+  );
+}
+
+/// The dialog itself: scrolls when large text or an open keyboard leaves too little room.
+class GpDialogFrame extends StatelessWidget {
+  final String title;
+  final Widget? body;
+  final List<Widget> actions;
+
+  const GpDialogFrame({super.key, required this.title, this.body, required this.actions});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gp;
+    return Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-      // Scrolls when large text or an open keyboard leaves too little room.
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(space6),
         child: Column(
@@ -53,19 +67,28 @@ Future<T?> showGpDialog<T>(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: GpText.title.copyWith(color: colors.ink)),
-            if (body != null) ...[const SizedBox(height: space3), body],
+            if (body != null) ...[const SizedBox(height: space3), body!],
             const SizedBox(height: space6),
-            Row(
-              children: [
-                for (final (i, button) in actions(dialogContext).indexed) ...[
-                  if (i > 0) const SizedBox(width: space2),
-                  Expanded(child: button),
-                ],
-              ],
-            ),
+            _DialogActions(actions),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// Buttons side by side, or one above the other when large text would split their words.
+class _DialogActions extends StatelessWidget {
+  final List<Widget> buttons;
+
+  const _DialogActions(this.buttons);
+
+  @override
+  Widget build(BuildContext context) {
+    if (usesLargeText(context)) return Column(spacing: space2, children: buttons);
+    return Row(
+      spacing: space2,
+      children: [for (final button in buttons) Expanded(child: button)],
+    );
+  }
 }

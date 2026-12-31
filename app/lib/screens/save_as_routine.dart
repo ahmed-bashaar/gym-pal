@@ -106,54 +106,51 @@ class _AddToSheetState extends State<_AddToSheet> {
     final colors = context.gp;
     final choice = _choice;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetTitleRow('Add to plan'),
-            const SizedBox(height: space3),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
-              child: Column(
-                children: [
-                  for (final plan in appState.plans) ...[
-                    _PlanOption(
-                      isSelected: _pickedPlan == plan,
-                      icon: kitIcon(plan.kit),
-                      title: plan.name,
-                      subtitle: 'After ${appState.routines[plan.routineIds.last]!.name}',
-                      onTap: () => _pickPlan(plan),
-                    ),
-                    Divider(height: 1, color: colors.line),
-                  ],
-                  _PlanOption(isSelected: _isNewPlan, icon: Icons.add, title: 'New plan…', onTap: _pickNewPlan),
-                  if (_isNewPlan) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
-                      child: TextField(
-                        controller: _nameController,
-                        autofocus: true,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'Plan name'),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
-                      child: _buildSchedule(appState.weekFirstDay),
-                    ),
-                  ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(space4, 0, space4, space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetTitleRow('Add to plan'),
+          const SizedBox(height: space3),
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(radiusMd)),
+            child: Column(
+              children: [
+                for (final plan in appState.plans) ...[
+                  _PlanOption(
+                    isSelected: _pickedPlan == plan,
+                    icon: kitIcon(plan.kit),
+                    title: plan.name,
+                    subtitle: 'After ${appState.routines[plan.routineIds.last]!.name}',
+                    onTap: () => _pickPlan(plan),
+                  ),
+                  Divider(height: 1, color: colors.line),
                 ],
-              ),
+                _PlanOption(isSelected: _isNewPlan, icon: Icons.add, title: 'New plan…', onTap: _pickNewPlan),
+                if (_isNewPlan) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
+                    child: TextField(
+                      controller: _nameController,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(labelText: 'Plan name'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(space3, 0, space3, space3),
+                    child: _buildSchedule(appState.weekFirstDay),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: space4),
-            GpButton('Save routine', xl: true, onPressed: choice == null ? null : () => Navigator.pop(context, choice)),
-          ],
-        ),
+          ),
+          const SizedBox(height: space4),
+          GpButton('Save routine', xl: true, onPressed: choice == null ? null : () => Navigator.pop(context, choice)),
+        ],
       ),
     );
   }

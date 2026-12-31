@@ -53,48 +53,46 @@ class _SwapSheetState extends State<_SwapSheet> {
     final routine = appState.routines[workout.routineId];
     final isInRoutine = routine != null && routine.exercises.any((slot) => slot.exerciseId == exercise.id);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetTitleRow('Swap', overline: exercise.name),
-            if (alternatives.isEmpty) ...[
-              const SizedBox(height: space2),
-              Text(
-                canSwap ? 'Nothing else fits this equipment.' : 'Already logged, so it stays today.',
-                style: GpText.body.copyWith(color: colors.ink),
-              ),
-            ],
-            if (canSwap) ...[
-              const SizedBox(height: space2),
-              _KitMenu(kit: swapKit(appState, workout), onSelected: (kit) => setState(() => pickSwapKit(workout, kit))),
-            ],
-            if (alternatives.isNotEmpty) ...[
-              const SizedBox(height: space2),
-              // Set before tapping Use: it decides what Use does.
-              _DurationChoice(
-                always: _always,
-                // No routine (free workout), or added today: nothing to change for next time.
-                routineName: isInRoutine ? routine.name : null,
-                onChanged: (always) => setState(() => _always = always),
-              ),
-              const SizedBox(height: space3),
-              _AlternativeList(
-                alternatives,
-                onUse: (id) => Navigator.pop(context, SwapChoice.use(id, always: _always && isInRoutine)),
-              ),
-            ],
-            const SizedBox(height: space3),
-            GpButton(
-              'Skip today',
-              kind: BtnKind.ghost,
-              onPressed: () => Navigator.pop(context, const SwapChoice.skipToday()),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(space4, 0, space4, space6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetTitleRow('Swap', overline: exercise.name),
+          if (alternatives.isEmpty) ...[
+            const SizedBox(height: space2),
+            Text(
+              canSwap ? 'Nothing else fits this equipment.' : 'Already logged, so it stays today.',
+              style: GpText.body.copyWith(color: colors.ink),
             ),
           ],
-        ),
+          if (canSwap) ...[
+            const SizedBox(height: space2),
+            _KitMenu(kit: swapKit(appState, workout), onSelected: (kit) => setState(() => pickSwapKit(workout, kit))),
+          ],
+          if (alternatives.isNotEmpty) ...[
+            const SizedBox(height: space2),
+            // Set before tapping Use: it decides what Use does.
+            _DurationChoice(
+              always: _always,
+              // No routine (free workout), or added today: nothing to change for next time.
+              routineName: isInRoutine ? routine.name : null,
+              onChanged: (always) => setState(() => _always = always),
+            ),
+            const SizedBox(height: space3),
+            _AlternativeList(
+              alternatives,
+              onUse: (id) => Navigator.pop(context, SwapChoice.use(id, always: _always && isInRoutine)),
+            ),
+          ],
+          const SizedBox(height: space3),
+          GpButton(
+            'Skip today',
+            kind: BtnKind.ghost,
+            onPressed: () => Navigator.pop(context, const SwapChoice.skipToday()),
+          ),
+        ],
       ),
     );
   }
