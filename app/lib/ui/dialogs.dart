@@ -4,7 +4,7 @@ import 'buttons.dart';
 import 'theme.dart';
 
 /// A screen narrower than this, at normal text size, breaks a word like "Discard" in one of two buttons side by side.
-const _minWidthForTwoButtons = 280.0;
+const _minWidthForTwoButtons = 310.0;
 
 typedef DialogActionsBuilder = List<Widget> Function(BuildContext dialogContext);
 

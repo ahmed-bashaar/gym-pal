@@ -18,7 +18,7 @@ bool isOnOneLine(WidgetTester tester, String word, double textScale) =>
 void main() {
   setUpAll(loadAppFonts);
 
-  for (final (width, textScale) in [(320.0, 1.15), (320.0, 1.3), (360.0, 1.5), (320.0, 2.0)]) {
+  for (final (width, textScale) in [(320.0, 1.1), (320.0, 1.15), (320.0, 1.3), (360.0, 1.5), (320.0, 2.0)]) {
     testWidgets('dialog buttons keep their words whole at $width wide and $textScale x text', (tester) async {
       setPhone(tester, size: Size(width, 720), textScale: textScale);
       await tester.pumpWidget(
