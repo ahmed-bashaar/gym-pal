@@ -195,7 +195,7 @@ class _PastSessions extends StatelessWidget {
     );
     return switch (exercise.type) {
       SetType.weightReps => '${formatWeightWithUnit(target.weight ?? 0, appState.units)} × ${target.reps}',
-      SetType.repsOnly => '${target.reps} reps',
+      SetType.repsOnly => formatSet(exercise, LoggedSet(reps: target.reps, weight: target.weight), appState.units),
       SetType.hold || SetType.timeDistance => formatSeconds(target.seconds ?? 0),
     };
   }
@@ -229,7 +229,7 @@ class _SessionRow extends StatelessWidget {
             const SizedBox(width: space2),
             Flexible(
               child: Text(
-                formatSession(exercise, session, appState.units),
+                formatSets(exercise, session.logged, appState.units, showsUnit: false),
                 textAlign: TextAlign.end,
                 style: GpText.numMd.copyWith(color: colors.ink),
               ),
@@ -244,10 +244,10 @@ class _SessionRow extends StatelessWidget {
     );
   }
 
-  /// Nothing for the first session, or one worse than the time before.
+  /// Nothing for the first session, one worse than the time before, or cardio (see [compareToLast]).
   Widget? _progressIcon(Color color) {
     final before = sessionBefore;
-    if (before == null) return null;
+    if (before == null || exercise.type == SetType.timeDistance) return null;
 
     final progress = compareSets(exercise, bestSet(exercise, session.logged), bestSet(exercise, before.logged));
     if (progress < 0) return null;

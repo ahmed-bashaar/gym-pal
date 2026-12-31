@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
@@ -8,11 +6,8 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/compare_to_last.dart';
 import '../logic/exercise_history.dart';
-import '../logic/number_format.dart';
 import '../logic/schedule.dart';
 import '../logic/set_text.dart';
-import '../logic/targets.dart';
-import '../logic/units.dart';
 import '../logic/workout_clock.dart';
 import '../ui/app_scope.dart';
 import '../ui/theme.dart';
@@ -25,25 +20,6 @@ Future<bool> showFinishSheet(BuildContext context) async {
   final isSaved = await showGpSheet<bool>(context, builder: (_) => const _FinishSheet());
   return isSaved ?? false;
 }
-
-/// "3 × 8 @ 82.5 kg", "3 × 10", "3 × 10 + 10 kg", "3 × 0:45", "20:00".
-String finishSetsLine(Exercise exercise, List<LoggedSet> sets, [String units = 'kg']) {
-  switch (exercise.type) {
-    case SetType.weightReps:
-      return '${sets.length} × ${_fewestReps(sets)} @ ${formatWeightWithUnit(topWeight(sets), units)}';
-    case SetType.repsOnly:
-      final addedKg = sets.first.weight ?? 0;
-      final addedWeight = addedKg > 0 ? ' + ${formatWeightWithUnit(addedKg, units)}' : '';
-      return '${sets.length} × ${_fewestReps(sets)}$addedWeight';
-    case SetType.hold:
-      final shortestSeconds = sets.map((loggedSet) => loggedSet.seconds ?? 0).reduce(min);
-      return '${sets.length} × ${formatSeconds(shortestSeconds)}';
-    case SetType.timeDistance:
-      return formatSet(exercise, sets.first, units);
-  }
-}
-
-int _fewestReps(List<LoggedSet> sets) => sets.map((loggedSet) => loggedSet.reps ?? 0).reduce(min);
 
 class _FinishSheet extends StatelessWidget {
   const _FinishSheet();
@@ -81,7 +57,7 @@ class _FinishSheet extends StatelessWidget {
                 _Totals(workout: workout, exerciseCount: loggedExercises.length),
                 if (plan != null) ...[const SizedBox(height: space4), _PlanProgress(plan: plan, workout: workout)],
                 const SizedBox(height: space4),
-                if (loggedExercises.isNotEmpty) _ExerciseResults(loggedExercises, planId: workout.planId),
+                if (loggedExercises.isNotEmpty) _ExerciseResults(workout, loggedExercises),
               ],
             ),
           ),
@@ -238,10 +214,10 @@ class _PlanProgress extends StatelessWidget {
 
 /// One row per logged exercise: its sets and how they compare with last time.
 class _ExerciseResults extends StatelessWidget {
+  final Workout workout;
   final List<WorkoutExercise> loggedExercises;
-  final String? planId;
 
-  const _ExerciseResults(this.loggedExercises, {required this.planId});
+  const _ExerciseResults(this.workout, this.loggedExercises);
 
   @override
   Widget build(BuildContext context) {
@@ -254,21 +230,20 @@ class _ExerciseResults extends StatelessWidget {
         children: [
           for (final (i, workoutExercise) in loggedExercises.indexed) ...[
             if (i > 0) Divider(height: 1, color: colors.line),
-            _ExerciseRow(workoutExercise, lastSets: _lastSets(appState, workoutExercise.exerciseId)),
+            _ExerciseRow(workoutExercise, lastSets: _lastSets(appState, workoutExercise)),
           ],
         ],
       ),
     );
   }
 
-  /// The last session's sets the target is based on (same plan, else global).
-  List<LoggedSet>? _lastSets(AppState appState, String exerciseId) {
-    final sessions = history(exerciseId, appState.workouts);
-    for (final (workout, workoutExercise) in sessions) {
-      if (planId != null && workout.planId == planId) return workoutExercise.logged;
-    }
-    return sessions.firstOrNull?.$2.logged;
-  }
+  /// The sets the target is based on.
+  List<LoggedSet>? _lastSets(AppState appState, WorkoutExercise workoutExercise) => lastSets(
+    workoutExercise.exerciseId,
+    appState.workouts,
+    planId: workout.planId,
+    occurrence: appState.occurrenceOf(workoutExercise, workout),
+  );
 }
 
 class _ExerciseRow extends StatelessWidget {
@@ -284,7 +259,7 @@ class _ExerciseRow extends StatelessWidget {
     final exercise = appState.exercise(workoutExercise.exerciseId);
     final vsLast = compareToLast(exercise, workoutExercise.logged, lastSets);
     final hasPr = workoutExercise.logged.any((loggedSet) => loggedSet.pr);
-    final setsLine = finishSetsLine(exercise, workoutExercise.logged, appState.units);
+    final setsLine = formatSets(exercise, workoutExercise.logged, appState.units);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: space3, vertical: space2),
@@ -326,20 +301,20 @@ class _SaveButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppScope.of(context);
     final routine = appState.routines[workout.routineId];
-    final keptExercises = AppState.keptExercises(workout);
-    final isRoutineChanged = routine != null && !_hasSameExercises(routine, keptExercises);
+    final keptExercises = workout.keptExercises;
+    final canUpdateRoutine = routine != null && !_hasSameExercises(routine, keptExercises);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GpButton('Save workout', xl: true, onPressed: () => _save(context, appState)),
-        if (isRoutineChanged) ...[
+        if (canUpdateRoutine) ...[
           const SizedBox(height: space2),
           GpButton(
             'Update routine',
             kind: BtnKind.secondary,
             block: true,
-            onPressed: workout.counts ? () => _updateRoutine(context, appState, routine, keptExercises) : null,
+            onPressed: workout.counts ? () => _updateRoutine(context, appState, routine) : null,
           ),
         ],
         if (workout.planId == null) ...[
@@ -365,9 +340,9 @@ class _SaveButtons extends StatelessWidget {
     Navigator.pop(context, true);
   }
 
-  void _updateRoutine(BuildContext context, AppState appState, Routine routine, List<WorkoutExercise> keptExercises) {
-    final savedWorkout = appState.finishActive();
-    if (savedWorkout != null) appState.updateRoutine(routine, keptExercises);
+  void _updateRoutine(BuildContext context, AppState appState, Routine routine) {
+    appState.updateRoutine(routine, workout);
+    appState.finishActive();
     Navigator.pop(context, true);
   }
 

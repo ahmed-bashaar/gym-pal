@@ -17,6 +17,7 @@ Storage defaultStorage() => kIsWeb ? MemoryStorage() : FileStorage();
 
 class FileStorage implements Storage {
   static const _fileName = 'gympal.json';
+  static const _keptPrefix = 'gympal.bad-';
 
   @override
   Future<String?> read() async {
@@ -37,8 +38,18 @@ class FileStorage implements Storage {
 
   @override
   Future<void> backup(String data) async {
-    final keptFile = await _documentsFile('gympal.bad-${DateTime.now().millisecondsSinceEpoch}.json');
+    if (await _isKept(data)) return; // read again at every launch until something is saved
+    final keptFile = await _documentsFile('$_keptPrefix${DateTime.now().millisecondsSinceEpoch}.json');
     await keptFile.writeAsString(data, flush: true);
+  }
+
+  Future<bool> _isKept(String data) async {
+    final directory = await getApplicationDocumentsDirectory();
+    await for (final entry in directory.list()) {
+      final isKeptFile = entry is File && entry.uri.pathSegments.last.startsWith(_keptPrefix);
+      if (isKeptFile && await entry.readAsString() == data) return true;
+    }
+    return false;
   }
 
   Future<File> _documentsFile(String name) async {

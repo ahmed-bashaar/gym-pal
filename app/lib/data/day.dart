@@ -12,6 +12,12 @@ DateTime parseDay(String key) {
   return DateTime.utc(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
 }
 
+/// Whether [value] is a [dayKey] of a real day.
+bool isDayKey(Object? value) {
+  if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+  return dayKey(parseDay(value)) == value; // 2026-02-31 would come back as 2026-03-03
+}
+
 /// "2026-12-18"
 String dayKey(DateTime day) {
   final year = day.year.toString().padLeft(4, '0');

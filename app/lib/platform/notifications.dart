@@ -148,6 +148,7 @@ class ReminderSync {
       appState.workouts,
       appState.now,
       routineName: (plan) => appState.nextRoutine(plan).name,
+      activePlanId: appState.active?.planId,
     );
     return Platform.isIOS ? soonestReminders(reminders, iosMaxReminders) : reminders;
   }

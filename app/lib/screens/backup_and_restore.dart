@@ -84,6 +84,7 @@ Future<bool> _confirmRestore(BuildContext context, String fileName, Backup backu
     fileName,
     backup,
     GpText.bodyStrong.copyWith(color: ink),
+    today: appState.today,
     dropsActive: appState.active != null,
   );
   final confirmed = await showGpDialog<bool>(
@@ -109,12 +110,18 @@ Future<bool> _confirmRestore(BuildContext context, String fileName, Backup backu
 /// "gympal.json has 214 workouts and 2 plans (Gym, Core at home), from 2 Dec. It replaces …"
 /// [dropsActive]: a workout is in progress, which the restore discards.
 @visibleForTesting
-List<InlineSpan> restoreSummary(String fileName, Backup backup, TextStyle boldStyle, {bool dropsActive = false}) {
+List<InlineSpan> restoreSummary(
+  String fileName,
+  Backup backup,
+  TextStyle boldStyle, {
+  required DateTime today,
+  bool dropsActive = false,
+}) {
   final plans = backup.data.plans;
   final planNames = plans.map((plan) => plan.name).join(', ');
   final plansText = plans.isEmpty ? 'no plans' : '${_count(plans.length, 'plan')} ($planNames)';
   final exportedAt = backup.exportedAt;
-  final dateText = exportedAt == null ? '' : ', from ${shortDay(exportedAt)}';
+  final dateText = exportedAt == null ? '' : ', from ${shortDay(exportedAt, today)}';
   return [
     TextSpan(text: '$fileName has '),
     TextSpan(text: _count(backup.data.workouts.length, 'workout'), style: boldStyle),

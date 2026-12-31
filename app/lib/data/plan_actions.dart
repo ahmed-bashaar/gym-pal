@@ -133,6 +133,16 @@ mixin PlanActions on AppData {
 
   // ---------- routines ----------
 
+  /// "Gym routine 3", counting on past names the plan already uses.
+  String newRoutineName(Plan plan) {
+    final takenNames = {for (final routine in routinesOf(plan)) routine.name.toLowerCase()};
+    var number = plan.routineIds.length + 1;
+    while (takenNames.contains('${plan.name} routine $number'.toLowerCase())) {
+      number++;
+    }
+    return '${plan.name} routine $number';
+  }
+
   void renameRoutine(Routine routine, String name) {
     if (name.trim().isEmpty) return;
     routine.name = name.trim();
@@ -161,7 +171,8 @@ mixin PlanActions on AppData {
       name: name,
       exercises: [
         for (final workoutExercise in workout.exercises)
-          RoutineExercise(workoutExercise.exerciseId, sets: _clampSets(workoutExercise.logged.length)),
+          if (workoutExercise.logged.isNotEmpty && exercises.containsKey(workoutExercise.exerciseId))
+            RoutineExercise(workoutExercise.exerciseId, sets: _clampSets(workoutExercise.logged.length)),
       ],
     );
     routines[routine.id] = routine;
@@ -178,19 +189,22 @@ mixin PlanActions on AppData {
     return routine;
   }
 
-  /// "Update routine" from Finish: the routine takes the workout's [kept] exercises
-  /// (see AppState.keptExercises), keeping the settings of the ones it already had.
-  void updateRoutine(Routine routine, List<WorkoutExercise> kept) {
-    final oldSlots = {for (final slot in routine.exercises) slot.exerciseId: slot};
+  /// "Update routine" from Finish, before the [workout] is saved: the routine takes its
+  /// [Workout.keptExercises], with the settings of those it already had.
+  void updateRoutine(Routine routine, Workout workout) {
     routine.exercises = [
-      for (final workoutExercise in kept)
-        oldSlots[workoutExercise.exerciseId] ??
-            RoutineExercise(workoutExercise.exerciseId, sets: _clampSets(workoutExercise.planned)),
+      for (final workoutExercise in workout.keptExercises) _slotAfter(workoutExercise, routine, workout),
     ];
     changed();
   }
 
   // ---------- helpers ----------
+
+  /// The slot [workoutExercise] came from, or a new one for an exercise added today.
+  RoutineExercise _slotAfter(WorkoutExercise workoutExercise, Routine routine, Workout workout) {
+    final slot = slotIn(routine, workoutExercise.exerciseId, occurrence: occurrenceOf(workoutExercise, workout));
+    return slot ?? RoutineExercise(workoutExercise.exerciseId, sets: _clampSets(workoutExercise.planned));
+  }
 
   bool _isPlanNameTaken(String name, {Plan? except}) =>
       plans.any((plan) => plan != except && plan.name.toLowerCase() == name.toLowerCase());
@@ -219,16 +233,15 @@ mixin PlanActions on AppData {
   ];
 
   RoutineExercise _inRange(RoutineExercise slot) {
-    const maxReps = 100;
-    final repsMin = slot.repsMin.clamp(1, maxReps);
+    final repsMin = slot.repsMin.clamp(1, RoutineExercise.maxReps);
     return RoutineExercise(
       slot.exerciseId,
       sets: _clampSets(slot.sets),
       repsMin: repsMin,
-      repsMax: slot.repsMax.clamp(repsMin, maxReps),
+      repsMax: slot.repsMax.clamp(repsMin, RoutineExercise.maxReps),
       start: slot.start,
     );
   }
 
-  int _clampSets(int sets) => sets.clamp(1, 10);
+  int _clampSets(int sets) => sets.clamp(1, RoutineExercise.maxSets);
 }

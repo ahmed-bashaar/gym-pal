@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import '../logic/personal_records.dart';
+import '../logic/routine_slots.dart';
 import '../logic/schedule.dart';
 import '../logic/targets.dart';
 import 'app_data.dart';
@@ -59,19 +62,30 @@ mixin WorkoutActions on AppData, ExerciseSetup {
 
   // ---------- targets ----------
 
-  Target targetFor(String exerciseId, {RoutineExercise? slot, String? planId}) =>
-      target(exercise(exerciseId), slot ?? RoutineExercise(exerciseId), workouts, planId: planId, units: units);
+  /// [occurrence]: see [occurrenceOf].
+  Target targetFor(String exerciseId, {RoutineExercise? slot, String? planId, int occurrence = 0}) => target(
+    exercise(exerciseId),
+    slot ?? RoutineExercise(exerciseId),
+    workouts,
+    planId: planId,
+    occurrence: occurrence,
+    units: units,
+  );
 
   Target activeTarget(WorkoutExercise workoutExercise) {
     final exerciseId = workoutExercise.exerciseId;
-    return targetFor(exerciseId, slot: slotFor(active!, exerciseId), planId: active!.planId);
+    final occurrence = occurrenceOf(workoutExercise, active!);
+    return targetFor(
+      exerciseId,
+      slot: slotFor(active!, exerciseId, occurrence: occurrence),
+      planId: active!.planId,
+      occurrence: occurrence,
+    );
   }
 
-  /// Routine slot for an exercise in the active workout (rep range, start weight).
-  RoutineExercise slotFor(Workout workout, String exerciseId) {
-    final slots = routines[workout.routineId]?.exercises ?? const <RoutineExercise>[];
-    return slots.where((slot) => slot.exerciseId == exerciseId).firstOrNull ?? RoutineExercise(exerciseId);
-  }
+  /// Routine slot for an exercise of [workout] (rep range, start weight).
+  RoutineExercise slotFor(Workout workout, String exerciseId, {int occurrence = 0}) =>
+      slotIn(routines[workout.routineId], exerciseId, occurrence: occurrence) ?? RoutineExercise(exerciseId);
 
   // ---------- sets ----------
 
@@ -99,9 +113,10 @@ mixin WorkoutActions on AppData, ExerciseSetup {
     changed();
   }
 
-  /// [inWorkout] as for [editSet].
+  /// [inWorkout] as for [editSet]; a finished workout keeps no exercise without sets.
   void deleteSet(WorkoutExercise workoutExercise, LoggedSet loggedSet, {Workout? inWorkout}) {
     workoutExercise.logged.remove(loggedSet); // the planned count stays, so the set re-opens
+    if (inWorkout != null && workoutExercise.logged.isEmpty) inWorkout.exercises.remove(workoutExercise);
     loggedSet.pr = false;
     _remarkPrs(workoutExercise.exerciseId, (inWorkout ?? active)!);
     changed();
@@ -116,7 +131,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
 
   void addExercises(List<String> exerciseIds) {
     for (final id in exerciseIds) {
-      active!.exercises.add(WorkoutExercise(id, planned: 3));
+      active!.exercises.add(WorkoutExercise(id, planned: newSlot(exercise(id)).sets));
     }
     changed();
   }
@@ -135,19 +150,20 @@ mixin WorkoutActions on AppData, ExerciseSetup {
     final index = workout.exercises.indexOf(workoutExercise);
     if (index < 0) return false;
 
-    workout.exercises[index] = WorkoutExercise(newExerciseId, planned: workoutExercise.planned);
     final routine = routines[workout.routineId];
-    if (always && routine != null) _swapInRoutine(routine, workoutExercise.exerciseId, newExerciseId);
+    if (always && routine != null) {
+      final slot = slotIn(routine, workoutExercise.exerciseId, occurrence: occurrenceOf(workoutExercise, workout));
+      _swapInRoutine(routine, slot, newExerciseId);
+    }
+    workout.exercises[index] = WorkoutExercise(newExerciseId, planned: workoutExercise.planned);
     changed();
     return true;
   }
 
-  void _swapInRoutine(Routine routine, String oldExerciseId, String newExerciseId) {
-    final index = routine.exercises.indexWhere((slot) => slot.exerciseId == oldExerciseId);
-    if (index < 0) return;
-    final oldSlot = routine.exercises[index];
+  void _swapInRoutine(Routine routine, RoutineExercise? oldSlot, String newExerciseId) {
+    if (oldSlot == null) return;
     // The start weight belonged to the old exercise, so it is not carried over.
-    routine.exercises[index] = RoutineExercise(
+    routine.exercises[routine.exercises.indexOf(oldSlot)] = RoutineExercise(
       newExerciseId,
       sets: oldSlot.sets,
       repsMin: oldSlot.repsMin,
@@ -160,18 +176,19 @@ mixin WorkoutActions on AppData, ExerciseSetup {
   /// Deletes a finished workout; returns it for Undo. Never moves the rotation.
   Workout deleteWorkout(Workout workout) {
     workouts.remove(workout);
-    _remarkAllPrs(workout);
+    remarkPrsOf(workout);
     changed();
     return workout;
   }
 
   void restoreWorkout(Workout workout) {
     workouts.add(workout);
-    _remarkAllPrs(workout);
+    remarkPrsOf(workout);
     changed();
   }
 
-  void _remarkAllPrs(Workout workout) {
+  @protected
+  void remarkPrsOf(Workout workout) {
     final exerciseIds = {for (final workoutExercise in workout.exercises) workoutExercise.exerciseId};
     for (final id in exerciseIds) {
       _remarkPrs(id, workout);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'number_format.dart';
 
 // Weights are always stored in kg; these convert for display and input only.
@@ -6,6 +8,9 @@ import 'number_format.dart';
 const kgPerLb = 0.45359237;
 const kgPlates = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
 const lbPlates = [45.0, 35.0, 25.0, 10.0, 5.0, 2.5];
+
+const _lbStep = 5.0;
+const _smallestLbStep = 2.5;
 
 /// Absorbs floating point error when a weight sits exactly on a step or plate.
 const _tolerance = 1e-6;
@@ -43,11 +48,12 @@ double _nextOnGrid(double current, int direction, double increment) {
   return nextPosition * increment;
 }
 
-/// A target rounded to a weight you can load: lb to the increment (5 lb by
-/// default), kg to 0.25 so kg increments like 1.25 stay exact. [down] never rounds up.
+/// A target rounded to a weight you can load: lb to the increment (5 lb at most, or a multiple of
+/// 2.5 lb left as it is), kg to 0.25 so kg increments like 1.25 stay exact. [down] never rounds up.
 double roundToLoadable(double kg, String units, double incrementKg, {bool down = false}) {
-  final step = units == 'lb' ? toDisplay(incrementKg, units) : 0.25;
-  if (step <= 0) return kg;
+  final step = units == 'lb' ? math.min(toDisplay(incrementKg, units), _lbStep) : 0.25;
+  final isLoadable = units == 'lb' && _isMultiple(toDisplay(kg, units), _smallestLbStep);
+  if (step <= 0 || isLoadable) return kg;
 
   final stepCount = toDisplay(kg, units) / step;
   final wholeSteps = down ? (stepCount + _tolerance).floorToDouble() : stepCount.roundToDouble();
@@ -57,6 +63,11 @@ double roundToLoadable(double kg, String units, double incrementKg, {bool down =
   return roundedAwayToNothing ? kg : rounded;
 }
 
+bool _isMultiple(double value, double step) {
+  final stepCount = value / step;
+  return (stepCount - stepCount.roundToDouble()).abs() < _tolerance;
+}
+
 /// Middle warm-up weight (~60% of the working weight), loadable in 5 kg / 10 lb steps.
 double warmUpKg(double workingKg, String units) {
   final step = units == 'lb' ? 10.0 : 5.0;
@@ -64,7 +75,8 @@ double warmUpKg(double workingKg, String units) {
   return fromDisplay(stepCount.roundToDouble() * step, units);
 }
 
-/// Plates per side in the display unit, e.g. [25, 5, 1.25] or [45, 10]. Null if below the bar.
+/// Plates per side in the display unit, e.g. [25, 5, 1.25] or [45, 10]. Null when
+/// the bar and plates can't make the weight.
 List<double>? platesPerSide(double totalKg, double barKg, String units) {
   final total = toDisplay(totalKg, units);
   final bar = toDisplay(barKg, units);
@@ -78,5 +90,5 @@ List<double>? platesPerSide(double totalKg, double barKg, String units) {
       remaining -= plate;
     }
   }
-  return plates;
+  return remaining < _tolerance ? plates : null;
 }

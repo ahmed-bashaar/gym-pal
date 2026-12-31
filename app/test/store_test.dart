@@ -90,9 +90,9 @@ void main() {
     for (final e in w.exercises.skip(1).take(w.exercises.length - 3)) {
       st.skipExercise(e);
     }
-    final ks = AppState.keptExercises(w);
+    final ks = w.keptExercises;
+    st.updateRoutine(r, w);
     st.finishActive();
-    st.updateRoutine(r, ks);
     // Skipped ones go; the unlogged one that was not skipped stays.
     expect(r.exercises.map((x) => x.exerciseId), [kept.exerciseId, ks[1].exerciseId, 'plank']);
     expect(identical(r.exercises.first, kept), isTrue);

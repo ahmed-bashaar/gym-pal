@@ -85,7 +85,10 @@ class _ShellState extends State<Shell> {
             Expanded(
               child: IndexedStack(index: _tab, children: pages),
             ),
-            if (appState.savesBlocked) const _SavesBlockedBanner(),
+            if (appState.savesBlocked)
+              const _NotSavedBanner('Can’t read your saved data. Changes aren’t being saved.')
+            else if (appState.saveFailed)
+              const _NotSavedBanner('Changes aren’t being saved. Your phone may be full.'),
             if (appState.active != null && _tab != _trainTab) const ResumeBar(),
           ],
         ),
@@ -113,8 +116,10 @@ Future<void> openWorkout(BuildContext context) {
   return Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WorkoutScreen()));
 }
 
-class _SavesBlockedBanner extends StatelessWidget {
-  const _SavesBlockedBanner();
+class _NotSavedBanner extends StatelessWidget {
+  final String text;
+
+  const _NotSavedBanner(this.text);
 
   @override
   Widget build(BuildContext context) {
@@ -123,10 +128,7 @@ class _SavesBlockedBanner extends StatelessWidget {
       width: double.infinity,
       color: colors.dangerFill,
       padding: const EdgeInsets.all(space3),
-      child: Text(
-        'Can’t read your saved data. Changes aren’t being saved.',
-        style: GpText.caption.copyWith(color: colors.onDanger),
-      ),
+      child: Text(text, style: GpText.caption.copyWith(color: colors.onDanger)),
     );
   }
 }

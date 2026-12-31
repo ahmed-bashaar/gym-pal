@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import '../data/models.dart';
-import 'targets.dart' show topWeight;
+import 'working_sets.dart';
 
 /// How today's sets compare with the last session of the same exercise.
 /// [other] covers worse and not comparable: neither is pointed out.

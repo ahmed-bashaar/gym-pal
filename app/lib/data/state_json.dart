@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../logic/builder_answers.dart';
 import 'app_data.dart';
+import 'day.dart';
 import 'exercise_setup.dart';
 import 'models.dart';
 
@@ -42,7 +43,8 @@ mixin StateJson on AppData {
     if (version > schemaVersion) throw const NewerVersionException();
 
     for (final exercise in _objects(json, 'customExercises').map(Exercise.fromJson)) {
-      exercises[exercise.id] = exercise;
+      final isInLibrary = exercises[exercise.id]?.custom == false;
+      if (!isInLibrary) exercises[exercise.id] = exercise;
     }
     plans
       ..clear()
@@ -65,18 +67,20 @@ mixin StateJson on AppData {
   }
 
   void _readPreferences(Map<String, Object?> json) {
-    theme = json['theme'] as String? ?? 'system';
+    final savedTheme = json['theme'];
+    theme = savedTheme is String ? savedTheme : 'system';
 
     final savedAlert = json['restAlert'];
     final isKnownAlert = const ['vibrate', 'sound', 'both'].contains(savedAlert);
     restAlert = isKnownAlert ? savedAlert as String : 'both';
 
-    keepScreenOn = json['keepScreenOn'] as bool? ?? true;
+    keepScreenOn = json['keepScreenOn'] != false;
 
     final savedUnits = json['units'];
     if (savedUnits is String && (savedUnits == 'kg' || savedUnits == 'lb')) units = savedUnits;
 
-    lastBackupOn = json['lastBackupOn'] as String?;
+    final savedBackupDay = json['lastBackupOn'];
+    lastBackupOn = isDayKey(savedBackupDay) ? savedBackupDay as String : null;
     builderAnswers = BuilderAnswers.fromJson(json['builderAnswers']);
   }
 
@@ -89,7 +93,8 @@ mixin StateJson on AppData {
         for (final MapEntry(key: exerciseId, value: settings) in savedOverrides.entries)
           if (exercises.containsKey(exerciseId))
             exerciseId as String: {
-              for (final MapEntry(key: name, :value) in (settings as Map).entries) name as String: value as num,
+              for (final MapEntry(key: name, :value) in (settings as Map).entries)
+                if ((value as num).isFinite && value > 0) name as String: value,
             },
       });
 
@@ -103,19 +108,22 @@ mixin StateJson on AppData {
   }
 
   /// Repair: exercises the library no longer has leave routines and the active
-  /// workout. Finished workouts keep them (see ExerciseSetup.exercise).
+  /// workout. Logged sets always stay (see ExerciseSetup.exercise).
   void _dropUnknownExercises() {
     for (final routine in routines.values) {
       routine.exercises.removeWhere((slot) => !exercises.containsKey(slot.exerciseId));
     }
-    active?.exercises.removeWhere((workoutExercise) => !exercises.containsKey(workoutExercise.exerciseId));
+    active?.exercises.removeWhere(
+      (workoutExercise) => workoutExercise.logged.isEmpty && !exercises.containsKey(workoutExercise.exerciseId),
+    );
   }
 
-  /// Repair: a plan only lists routines that exist, its nextRoutineId is one of
-  /// them, and a plan left without routines goes.
+  /// Repair: a plan only lists routines that exist, each routine once and in one plan,
+  /// its nextRoutineId is one of them, and a plan left without routines goes.
   void _dropDanglingRoutineIds() {
+    final listedIds = <String>{};
     for (final plan in plans) {
-      plan.routineIds.removeWhere((id) => !routines.containsKey(id));
+      plan.routineIds.removeWhere((id) => !routines.containsKey(id) || !listedIds.add(id));
       if (plan.routineIds.isEmpty) continue;
       if (!plan.routineIds.contains(plan.nextRoutineId)) plan.nextRoutineId = plan.routineIds.first;
     }

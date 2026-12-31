@@ -1,5 +1,4 @@
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
 
 import '../data/day.dart';
 import '../data/models.dart';
@@ -90,13 +89,31 @@ void advanceRotation(Plan plan, Workout workout) {
   plan.nextRoutineId = plan.routineIds[(index + 1) % plan.routineIds.length];
 }
 
-/// First weekday of [locale] (e.g. 'en_GB') as a mask index (Mon = 0); Sunday when unknown.
+/// First weekday of [locale] (e.g. 'en_GB') as a mask index (Mon = 0). The region decides, whatever
+/// the language (an English phone in Germany); without a region the language does, else Sunday.
 int localeWeekFirstDay(String locale) {
-  const sunday = 6;
-  final symbolsByLocale = dateTimeSymbolMap();
-  final knownLocale = Intl.verifiedLocale(locale, symbolsByLocale.containsKey, onFailure: (_) => null);
-  return symbolsByLocale[knownLocale]?.FIRSTDAYOFWEEK ?? sunday;
+  final parts = locale.split('_');
+  final region = parts.length > 1 ? parts.last : null;
+  if (region == null) return dateTimeSymbolMap()[locale]?.FIRSTDAYOFWEEK ?? _sunday;
+
+  if (_sundayRegions.contains(region)) return _sunday;
+  if (_saturdayRegions.contains(region)) return _saturday;
+  return region == 'MV' ? _friday : _monday;
 }
+
+const _monday = 0;
+const _friday = 4;
+const _saturday = 5;
+const _sunday = 6;
+
+// From Unicode CLDR 48 week data; everywhere else starts on Monday, but the Maldives on Friday.
+const _saturdayRegions = {'AF', 'BH', 'DJ', 'DZ', 'EG', 'IQ', 'IR', 'JO', 'KW', 'LY', 'OM', 'QA', 'SD', 'SY'};
+const _sundayRegions = {
+  ...{'AG', 'AS', 'BD', 'BR', 'BS', 'BT', 'BW', 'BZ', 'CA', 'CO', 'DM', 'DO', 'ET', 'GT', 'GU', 'HK', 'HN', 'ID'},
+  ...{'IL', 'IN', 'IS', 'JM', 'JP', 'KE', 'KH', 'KR', 'LA', 'MH', 'MM', 'MO', 'MT', 'MX', 'MZ', 'NI', 'NP', 'PA'},
+  ...{'PE', 'PH', 'PK', 'PR', 'PT', 'PY', 'SA', 'SG', 'ST', 'SV', 'TH', 'TL', 'TT', 'TW', 'UM', 'US', 'VE', 'VI'},
+  ...{'WS', 'YE', 'ZA', 'ZW'},
+};
 
 // ---------- labels ----------
 

@@ -16,7 +16,7 @@ const _keyRows = [
 /// Digits and the decimal point together.
 const _maxTypedLength = 6;
 
-/// Numeric keypad sheet: 0-9 . ⌫ and Done. Returns null when closed.
+/// Numeric keypad sheet: 0-9 . ⌫ and Done. Returns null when closed or when nothing was typed.
 Future<double?> showKeypad(BuildContext context, String title, double initial, String unit, {bool decimal = false}) =>
     showGpSheet<double>(
       context,
@@ -36,7 +36,7 @@ class _Keypad extends StatefulWidget {
 }
 
 class _KeypadState extends State<_Keypad> {
-  /// Empty until the first key; the initial value shows, and Done returns it, until then.
+  /// Empty until the first key; the initial value shows until then.
   String _typed = '';
 
   void _press(String key) => setState(() {
@@ -88,11 +88,7 @@ class _KeypadState extends State<_Keypad> {
                 ],
               ),
             const SizedBox(height: space3),
-            GpButton(
-              'Done',
-              xl: true,
-              onPressed: () => Navigator.pop(context, double.tryParse(_typed) ?? widget.initial),
-            ),
+            GpButton('Done', xl: true, onPressed: () => Navigator.pop(context, double.tryParse(_typed))),
           ],
         ),
       ),

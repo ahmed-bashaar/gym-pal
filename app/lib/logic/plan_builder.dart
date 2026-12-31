@@ -92,6 +92,9 @@ const _fullBodyFallback = [
   Move.calves,
 ];
 
+/// Without gear to press overhead or pull down, a full-body day still trains the upper body.
+const _fullBodySubstitute = {Move.verticalPush: Move.horizontalPush, Move.verticalPull: Move.horizontalPull};
+
 const _compoundMoves = {
   Move.squat,
   Move.hinge,
@@ -117,7 +120,9 @@ List<RoutineExercise> _exercisesFor(SplitDay day, BuilderAnswers answers) {
   final usedIds = <String>{};
   for (final move in movesToTry) {
     if (exercises.length == wantedCount) break;
-    final id = _pickExercise(move, answers, usedIds: usedIds, variant: day.variant);
+    String? pick(Move move) => _pickExercise(move, answers, usedIds: usedIds, variant: day.variant);
+    final substitute = day.kind.isFullBody ? _fullBodySubstitute[move] : null;
+    final id = pick(move) ?? (substitute == null ? null : pick(substitute));
     if (id == null) continue;
     usedIds.add(id);
     exercises.add(_slotFor(id, answers, isMain: exercises.length < _mainExerciseCount));

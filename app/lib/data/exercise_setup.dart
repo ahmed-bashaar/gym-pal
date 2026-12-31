@@ -17,12 +17,11 @@ int clampRestSeconds(int seconds) => seconds.clamp(15, 600);
 
 const _bigLiftRestSeconds = 120;
 const _defaultIncrementLb = 5.0;
-const _barLb = 45.0;
 
 /// Exercises as the user set them up: rest, weight step, bar and custom exercises.
 mixin ExerciseSetup on AppData {
   /// The exercise with its Exercise detail settings applied; in lb the weight
-  /// step defaults to 5 lb and the bar to 45 lb.
+  /// step defaults to 5 lb and a 20 kg bar is 45 lb.
   Exercise exercise(String id) {
     final base = exercises[id] ?? _removedExercise(id);
     final settings = overrides[id] ?? const <String, num>{};
@@ -96,7 +95,11 @@ mixin ExerciseSetup on AppData {
   double? _barKgOf(Exercise base, Map<String, num> settings) {
     final barKg = settings['barKg_$units']?.toDouble();
     if (barKg != null) return barKg;
-    if (units == 'lb') return base.barKg == null ? null : _barLb * kgPerLb;
+    final baseKg = base.barKg;
+    if (units == 'lb' && baseKg != null) {
+      // The pound bar nearest to the kg one: 20 kg → 45 lb, 10 kg → 20 lb.
+      return roundToLoadable(baseKg, units, fromDisplay(_defaultIncrementLb, units));
+    }
     return settings['barKg']?.toDouble(); // the key from before bars were kept per unit
   }
 }

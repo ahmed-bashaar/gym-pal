@@ -1,9 +1,9 @@
-import 'dart:math' as math;
-
 import '../data/models.dart';
 import 'exercise_history.dart';
 import 'number_format.dart';
+import 'set_text.dart';
 import 'units.dart';
+import 'working_sets.dart';
 
 /// Today's prefilled values for one exercise, plus the hint line.
 class Target {
@@ -25,28 +25,25 @@ class Target {
 
 /// What to aim for today, from the last session in the same plan, falling back to
 /// the global last session. Free workouts ([planId] null) use the global one.
-/// Weights stay kg, rounded to what loads in [units].
-Target target(Exercise exercise, RoutineExercise slot, List<Workout> workouts, {String? planId, String units = 'kg'}) {
-  final sessions = history(exercise.id, workouts);
-  final sessionsInPlan = sessions.where((session) {
-    final (workout, _) = session;
-    return planId != null && workout.planId == planId;
-  });
-  final lastSession = sessionsInPlan.firstOrNull ?? sessions.firstOrNull;
-  if (lastSession == null) return _firstTarget(exercise, slot, units);
+/// [occurrence] as in [lastSets]. Weights stay kg, rounded to what loads in [units].
+Target target(
+  Exercise exercise,
+  RoutineExercise slot,
+  List<Workout> workouts, {
+  String? planId,
+  int occurrence = 0,
+  String units = 'kg',
+}) {
+  final sets = lastSets(exercise.id, workouts, planId: planId, occurrence: occurrence);
+  if (sets == null) return _firstTarget(exercise, slot, units);
 
-  final (_, workoutExercise) = lastSession;
-  final sets = workoutExercise.logged;
   return switch (exercise.type) {
     SetType.weightReps => _nextWeightTarget(exercise, slot, sets, units),
-    SetType.repsOnly => _nextRepsTarget(sets),
-    SetType.hold => _nextHoldTarget(slot, sets),
+    SetType.repsOnly => _nextRepsTarget(exercise, sets, units),
+    SetType.hold => _nextHoldTarget(exercise, slot, sets, units),
     SetType.timeDistance => _sameTimeTarget(sets),
   };
 }
-
-/// The working weight of a session: its heaviest set (a ramp 60, 70, 70 works at 70).
-double topWeight(List<LoggedSet> sets) => sets.map((loggedSet) => loggedSet.weight ?? 0).reduce(math.max);
 
 const _firstHoldSeconds = 30;
 const _firstCardioSeconds = 600;
@@ -69,12 +66,11 @@ Target _firstTarget(Exercise exercise, RoutineExercise slot, String units) {
 /// One rule: every set at the top of the rep range → one increment more weight; else aim for one more rep.
 Target _nextWeightTarget(Exercise exercise, RoutineExercise slot, List<LoggedSet> sets, String units) {
   final lastWeight = topWeight(sets);
-  // Judge only the working sets: a lighter warm-up or ramp set must not block progress.
-  final workingSets = sets.where((loggedSet) => (loggedSet.weight ?? 0) >= lastWeight).toList();
-  final fewestReps = _fewestReps(workingSets);
-  final lastText = '${workingSets.length} × $fewestReps @ ${formatWeightWithUnit(lastWeight, units)}';
+  final working = workingSets(sets);
+  final lastReps = fewestReps(working);
+  final lastText = formatSets(exercise, sets, units);
 
-  final reachedTop = workingSets.length >= slot.sets && fewestReps >= slot.repsMax;
+  final reachedTop = working.length >= slot.sets && lastReps >= slot.repsMax;
   if (reachedTop) {
     final heavier = roundToLoadable(lastWeight + exercise.increment, units, exercise.increment);
     return Target(
@@ -86,31 +82,38 @@ Target _nextWeightTarget(Exercise exercise, RoutineExercise slot, List<LoggedSet
     );
   }
 
-  final reps = (fewestReps + 1).clamp(slot.repsMin, slot.repsMax);
+  final reps = (lastReps + 1).clamp(slot.repsMin, slot.repsMax);
   return Target(
     weight: roundToLoadable(lastWeight, units, exercise.increment, down: true),
     reps: reps,
     firstTime: false,
     lastText: lastText,
-    upTo: reps > fewestReps ? '$reps reps' : null,
+    upTo: reps > lastReps ? '$reps reps' : null,
   );
 }
 
-Target _nextRepsTarget(List<LoggedSet> sets) {
-  final fewestReps = _fewestReps(sets);
-  final reps = fewestReps + 1;
-  return Target(reps: reps, firstTime: false, lastText: '${sets.length} × $fewestReps', upTo: '$reps reps');
+/// One more rep with the same added weight.
+Target _nextRepsTarget(Exercise exercise, List<LoggedSet> sets, String units) {
+  final addedKg = topWeight(sets);
+  final reps = fewestReps(workingSets(sets)) + 1;
+  return Target(
+    weight: addedKg > 0 ? addedKg : null,
+    reps: reps,
+    firstTime: false,
+    lastText: formatSets(exercise, sets, units),
+    upTo: '$reps reps',
+  );
 }
 
-Target _nextHoldTarget(RoutineExercise slot, List<LoggedSet> sets) {
+Target _nextHoldTarget(Exercise exercise, RoutineExercise slot, List<LoggedSet> sets, String units) {
   const secondsStep = 5;
-  final shortest = sets.map((loggedSet) => loggedSet.seconds ?? 0).reduce(math.min);
+  final shortest = shortestSeconds(sets);
   final heldEverySet = sets.length >= slot.sets && shortest >= (sets.first.seconds ?? 0);
   final seconds = heldEverySet ? shortest + secondsStep : shortest;
   return Target(
     seconds: seconds,
     firstTime: false,
-    lastText: '${sets.length} × ${formatSeconds(shortest)}',
+    lastText: formatSets(exercise, sets, units),
     upTo: heldEverySet ? formatSeconds(seconds) : null,
   );
 }
@@ -119,5 +122,3 @@ Target _sameTimeTarget(List<LoggedSet> sets) {
   final seconds = sets.first.seconds;
   return Target(seconds: seconds, firstTime: false, lastText: formatSeconds(seconds ?? 0));
 }
-
-int _fewestReps(List<LoggedSet> sets) => sets.map((loggedSet) => loggedSet.reps ?? 0).reduce(math.min);

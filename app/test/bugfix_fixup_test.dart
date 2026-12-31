@@ -24,7 +24,7 @@ void main() {
       expect(localeWeekFirstDay('en_GB'), 0);
       expect(localeWeekFirstDay('en_US'), 6);
       expect(localeWeekFirstDay('de_DE'), 0);
-      expect(localeWeekFirstDay('xx_YY'), 6);
+      expect(localeWeekFirstDay('xx_YY'), 0);
     });
 
     testWidgets('an Arabic phone still lays out left to right in English', (t) async {
@@ -65,12 +65,12 @@ void main() {
       expect(t.weight, greaterThan(70));
     });
 
-    test('R5: the +1 rep weight never rounds above the last top weight', () {
+    test('R5: the +1 rep weight stays the last top weight', () {
       st.setUnits('lb');
       bench([for (var i = 0; i < 3; i++) (fromDisplay(137.5, 'lb'), 8)]);
       final t = st.targetFor('bench-press');
       expect(t.reps, 9);
-      expect(toDisplay(t.weight!, 'lb'), closeTo(135, 1e-6));
+      expect(toDisplay(t.weight!, 'lb'), closeTo(137.5, 1e-6));
     });
   });
 

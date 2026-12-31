@@ -27,12 +27,7 @@ Future<bool> saveAsRoutineFlow(BuildContext context, AppState appState, Workout?
   if (workout == null) return true;
 
   final plan = choice.existingPlan ?? _createPlan(appState, choice);
-  appState.saveAsRoutine(
-    workout,
-    plan,
-    '${plan.name} routine ${plan.routineIds.length + 1}',
-    claim: appState.plan(workout.planId) == null,
-  );
+  appState.saveAsRoutine(workout, plan, appState.newRoutineName(plan), claim: appState.plan(workout.planId) == null);
   return true;
 }
 

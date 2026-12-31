@@ -23,13 +23,14 @@ bool canRemind(Plan plan) => plan.when != When.inOrder;
 
 /// Pure: the reminders to schedule from [now] over the next [horizon] days.
 /// At most one per plan per due day, never on a day the plan is already done,
-/// never in the past. Rescheduled on every change and on app resume, so three
+/// or in training ([activePlanId]), never in the past. Rescheduled on every change and on app resume, so three
 /// weeks ahead covers a user away for a while.
 List<Reminder> plannedReminders(
   List<Plan> plans,
   List<Workout> workouts,
   DateTime now, {
   required String Function(Plan) routineName,
+  String? activePlanId,
   int horizon = 21,
 }) {
   assert(horizon < _idsPerPlan);
@@ -40,12 +41,13 @@ List<Reminder> plannedReminders(
     final plan = plans[planIndex];
     if (!plan.reminderOn || !canRemind(plan)) continue;
     final status = planStatus(plan, workouts, today);
+    final isTrainedToday = status.state == PlanState.doneToday || plan.id == activePlanId;
 
     for (var dayOffset = 0; dayOffset < horizon; dayOffset++) {
       final day = addDays(today, dayOffset);
       final at = _atMinutes(day, plan.reminderMinutes);
       if (!at.isAfter(now)) continue;
-      if (dayOffset == 0 && status.state == PlanState.doneToday) continue;
+      if (dayOffset == 0 && isTrainedToday) continue;
       if (!_isDueOn(day, plan, status, today)) continue;
       if (reminders.length >= maxReminders) return reminders;
 

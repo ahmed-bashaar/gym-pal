@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import '../data/models.dart';
 import 'best_set.dart';
 import 'number_format.dart';
 import 'units.dart';
+import 'working_sets.dart';
 
 /// One set: "60 kg × 8", "135 lb × 8", "12 reps", "12 reps + 10 kg", "0:45", "20:00 · 3.2 km".
 String formatSet(Exercise exercise, LoggedSet loggedSet, String units) {
@@ -23,21 +22,22 @@ String formatSet(Exercise exercise, LoggedSet loggedSet, String units) {
   }
 }
 
-/// A whole session of one exercise: "3 × 8 @ 80", "3 × 12", "3 × 0:45", "20:00 · 3.5 km".
-String formatSession(Exercise exercise, WorkoutExercise session, String units) {
-  final setCount = session.logged.length;
-  final best = bestSet(exercise, session.logged);
-  final bestTime = formatSeconds(best.seconds ?? 0);
-  final distanceKm = best.distanceKm;
+/// The working sets of a session: "3 × 8 @ 80", "3 × 12", "3 × 10 + 10 kg", "3 × 0:45", "20:00 · 3.5 km".
+/// [sets] must not be empty.
+String formatSets(Exercise exercise, List<LoggedSet> sets, String units, {bool showsUnit = true}) {
+  final working = workingSets(sets);
+  final count = working.length;
+  final weight = topWeight(sets);
   switch (exercise.type) {
     case SetType.weightReps:
-      final fewestReps = session.logged.map((loggedSet) => loggedSet.reps ?? 0).reduce(min);
-      return '$setCount × $fewestReps @ ${formatWeight(best.weight ?? 0, units)}';
+      final weightText = showsUnit ? formatWeightWithUnit(weight, units) : formatWeight(weight, units);
+      return '$count × ${fewestReps(working)} @ $weightText';
     case SetType.repsOnly:
-      return '$setCount × ${best.reps ?? 0}';
+      final addedWeight = weight > 0 ? ' + ${formatWeightWithUnit(weight, units)}' : '';
+      return '$count × ${fewestReps(working)}$addedWeight';
     case SetType.hold:
-      return '$setCount × $bestTime';
+      return '${sets.length} × ${formatSeconds(shortestSeconds(sets))}';
     case SetType.timeDistance:
-      return distanceKm == null ? bestTime : '$bestTime · ${formatKg(distanceKm)} km';
+      return formatSet(exercise, bestSet(exercise, sets), units);
   }
 }

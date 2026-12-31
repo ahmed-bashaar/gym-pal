@@ -35,7 +35,10 @@ class _SessionScreenState extends State<SessionScreen> {
     final plan = routine == null ? null : appState.plan(workout.planId);
     appState.startWorkout(plan: plan, routine: routine, repeat: true);
     if (routine == null) {
-      appState.addExercises([for (final workoutExercise in workout.exercises) workoutExercise.exerciseId]);
+      appState.addExercises([
+        for (final WorkoutExercise(:exerciseId, :logged) in workout.exercises)
+          if (logged.isNotEmpty && appState.exercises.containsKey(exerciseId)) exerciseId,
+      ]);
     }
     await openWorkout(context);
   }

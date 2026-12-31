@@ -6,6 +6,7 @@ import 'package:gym_pal/data/starter_plans.dart';
 import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/units.dart';
+import 'package:gym_pal/logic/set_text.dart';
 import 'package:gym_pal/screens/exercise_detail.dart';
 import 'package:gym_pal/screens/finish.dart';
 import 'package:gym_pal/ui/app_scope.dart';
@@ -115,7 +116,7 @@ void main() {
   test('L3: a ramp works at its heaviest set', () {
     final w = bench(DateTime(2026, 12, 1), [(60, 5), (70, 5), (70, 5)]);
     expect(st.targetFor('bench-press').weight, 70);
-    expect(finishSetsLine(st.exercise('bench-press'), w.exercises.first.logged), '3 × 5 @ 70 kg');
+    expect(formatSets(st.exercise('bench-press'), w.exercises.first.logged, 'kg'), '2 × 5 @ 70 kg');
   });
 
   test('L1: Repeat never moves the rotation, also after a reload', () {

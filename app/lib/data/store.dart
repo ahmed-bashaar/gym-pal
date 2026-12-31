@@ -47,6 +47,9 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
   /// file is never overwritten.
   bool savesBlocked = false;
 
+  /// The last write failed (a full phone); the next change or app pause tries again.
+  bool saveFailed = false;
+
   /// Changed by the user while [savesBlocked]: [retryRead] keeps these over the file's.
   final _changedWhileBlocked = <_Preference>{};
 
@@ -123,6 +126,7 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
     } catch (_) {
       return;
     }
+    if (!savesBlocked) return; // restored or reset while it was read
     if (raw != null) {
       try {
         final json = (jsonDecode(raw) as Map).cast<String, Object?>();
@@ -140,16 +144,35 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
     exercises.addAll({...saved.exercises, ...exercises});
     routines.addAll({...saved.routines, ...routines});
 
+    final newPlans = [...plans];
     final planIds = {for (final plan in plans) plan.id};
     plans.insertAll(0, saved.plans.where((plan) => !planIds.contains(plan.id)));
+    for (final plan in newPlans) {
+      plan.name = uniquePlanName(plan.name, except: plan);
+    }
+
+    final newWorkouts = [...workouts, ?active];
     final workoutIds = {for (final workout in workouts) workout.id};
     workouts.insertAll(0, saved.workouts.where((workout) => !workoutIds.contains(workout.id)));
-    active ??= saved.active;
+    _takeActive(saved.active);
+    newWorkouts.forEach(remarkPrsOf);
 
     overrides.addAll({...saved.overrides, ...overrides});
     defaultRest.addAll({...saved.defaultRest, ...defaultRest});
     lastBackupOn ??= saved.lastBackupOn;
     _takePreferences(saved, except: _changedWhileBlocked);
+  }
+
+  /// With another workout going on by now, [savedActive] is closed with the sets it has.
+  void _takeActive(Workout? savedActive) {
+    if (active == null) {
+      active = savedActive;
+      return;
+    }
+    if (savedActive == null || !savedActive.counts) return;
+    savedActive.finishedAt = savedActive.startedAt; // when its last set was logged is not known
+    savedActive.exercises.removeWhere((workoutExercise) => workoutExercise.logged.isEmpty);
+    workouts.add(savedActive);
   }
 
   void _takePreferences(AppState other, {Set<_Preference> except = const {}}) {
@@ -183,24 +206,33 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
   }
 
   Future<void> _save() async {
+    await null; // a failure before the first wait would clear _pendingSave before it is set
     try {
       if (savesBlocked) await retryRead();
       while (_hasUnsavedChanges && !savesBlocked) {
         _hasUnsavedChanges = false;
         await storage.write(jsonEncode(toJson()));
+        _setSaveFailed(false);
       }
     } catch (e) {
       _hasUnsavedChanges = true; // the next change retries the write
       debugPrint('Save failed: $e');
+      _setSaveFailed(true);
     } finally {
       _pendingSave = null;
     }
   }
 
+  void _setSaveFailed(bool failed) {
+    if (saveFailed == failed) return;
+    saveFailed = failed;
+    notifyListeners();
+  }
+
   // ---------- backup, restore and reset ----------
 
   /// The backup file's content: the full state plus when it was made.
-  String backupJson() => jsonEncode({...toJson(), 'exportedAt': now.toIso8601String()});
+  String backupJson() => jsonEncode({...toJson(), 'exportedAt': now.toUtc().toIso8601String()});
 
   void markBackedUp() {
     lastBackupOn = dayKey(today);
@@ -288,13 +320,6 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
   }
 
   // ---------- workouts ----------
-
-  /// What Update routine keeps: everything but "Skip it today". Exercises merely
-  /// left unlogged (a workout cut short) stay in the routine.
-  static List<WorkoutExercise> keptExercises(Workout workout) => [
-    for (final workoutExercise in workout.exercises)
-      if (!workoutExercise.skipped) workoutExercise,
-  ];
 
   @visibleForTesting
   void debugAddWorkout(Workout workout) {

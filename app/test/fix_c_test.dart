@@ -9,7 +9,6 @@ import 'package:gym_pal/data/store.dart';
 import 'package:gym_pal/logic/reminders.dart';
 import 'package:gym_pal/logic/set_text.dart';
 import 'package:gym_pal/logic/units.dart';
-import 'package:gym_pal/screens/finish.dart';
 import 'package:gym_pal/screens/plan_sheet.dart';
 import 'package:gym_pal/screens/workout.dart';
 import 'package:gym_pal/ui/app_scope.dart';
@@ -41,7 +40,7 @@ void main() {
     final pullUp = library.firstWhere((e) => e.id == 'pull-up');
     expect(formatSet(pullUp, LoggedSet(reps: 12), 'kg'), '12 reps');
     expect(formatSet(pullUp, LoggedSet(reps: 12, weight: 10), 'kg'), '12 reps + 10 kg');
-    expect(finishSetsLine(pullUp, [LoggedSet(reps: 8, weight: 10), LoggedSet(reps: 7, weight: 10)]), '2 × 7 + 10 kg');
+    expect(formatSets(pullUp, [LoggedSet(reps: 8, weight: 10), LoggedSet(reps: 7, weight: 10)], 'kg'), '2 × 7 + 10 kg');
   });
 
   test('default rest: a changed category applies to exercises without their own rest, and persists', () async {

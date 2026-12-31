@@ -82,7 +82,7 @@ String _lastBackupText(AppState appState) {
   if (lastBackupOn == null) return 'Last backup: never';
 
   final day = parseDay(lastBackupOn);
-  return 'Last backup: ${day == appState.today ? 'today' : shortDay(day)}';
+  return 'Last backup: ${day == appState.today ? 'today' : shortDay(day, appState.today)}';
 }
 
 class _SectionHeading extends StatelessWidget {

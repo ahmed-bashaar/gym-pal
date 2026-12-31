@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../logic/builder_answers.dart';
+import '../logic/routine_slots.dart';
 import '../logic/schedule.dart';
 import 'day.dart';
 import 'exercise_library.dart';
@@ -79,6 +80,19 @@ abstract class AppData extends ChangeNotifier {
   List<Routine> routinesOf(Plan plan) => [for (final id in plan.routineIds) routines[id]!];
   Routine nextRoutine(Plan plan) => routines[plan.nextRoutineId]!;
 
+  /// Which of the workout's entries of the same exercise this one is: 0 for the first.
+  /// A routine can hold an exercise twice (heavy, then lighter sets).
+  int occurrenceOf(WorkoutExercise workoutExercise, Workout workout) => workout.exercises
+      .where((other) => other.exerciseId == workoutExercise.exerciseId)
+      .toList()
+      .indexOf(workoutExercise);
+
+  /// The routine slot for the given occurrence of an exercise, else its first one. Null when it has none.
+  RoutineExercise? slotIn(Routine? routine, String exerciseId, {int occurrence = 0}) {
+    final slots = routine?.exercises.where((slot) => slot.exerciseId == exerciseId) ?? const <RoutineExercise>[];
+    return slots.elementAtOrNull(occurrence) ?? slots.firstOrNull;
+  }
+
   PlanStatus status(Plan plan) => planStatus(plan, workouts, today, weekFirstDay: weekFirstDay);
 
   /// "Next: Sun · Pull day"
@@ -89,7 +103,9 @@ abstract class AppData extends ChangeNotifier {
     final todayKey = dayKey(today);
     Workout? latest;
     for (final workout in workouts) {
-      final isDoneToday = workout.planId == plan.id && workout.counts && workout.localDate == todayKey;
+      // A later day (the clock moved back) counts as today, as in planStatus.
+      final isToday = workout.localDate.compareTo(todayKey) >= 0;
+      final isDoneToday = workout.planId == plan.id && workout.counts && isToday;
       if (!isDoneToday) continue;
       if (latest == null || workout.startedAt.isAfter(latest.startedAt)) latest = workout;
     }
@@ -98,8 +114,16 @@ abstract class AppData extends ChangeNotifier {
 
   /// Approximate minutes for a routine.
   int estimateMinutes(Routine routine) {
-    const minutesPerSet = 2.5; // including rest
-    final setCount = routine.exercises.fold<int>(0, (count, slot) => count + slot.sets);
-    return (setCount * minutesPerSet).round().clamp(5, 180);
+    var minutes = 0.0;
+    for (final slot in routine.exercises) {
+      minutes += slot.sets * _minutesPerSet(slot);
+    }
+    return minutes.round().clamp(5, 180);
+  }
+
+  double _minutesPerSet(RoutineExercise slot) {
+    const strengthSetMinutes = 2.5; // including rest
+    final isCardio = exercises[slot.exerciseId]?.type == SetType.timeDistance;
+    return isCardio ? (slot.start ?? defaultCardioSeconds) / 60 : strengthSetMinutes;
   }
 }
