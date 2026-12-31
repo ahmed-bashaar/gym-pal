@@ -23,6 +23,9 @@ void main() {
       'pushup': 'Push-up',
       'curl dumbbell': 'Dumbbell curl',
       ' SQUATS ': 'Back squat',
+      'crunches': 'Crunch',
+      'bench presses': 'Bench press',
+      'lunges': 'Reverse lunge',
     };
     for (final MapEntry(key: typed, value: name) in typedNames.entries) {
       expect(namesFor(typed), contains(name), reason: typed);

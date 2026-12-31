@@ -4,7 +4,7 @@ final _spaces = RegExp(r'\s+');
 final _notLetterOrDigit = RegExp(r'[^\p{L}\p{M}\p{N}]', unicode: true);
 
 /// Exercises whose name holds every word of [searchText], in any order, by name. Hyphens, apostrophes and a plural s
-/// don't count, so "pull up" finds Pull-ups. Only in [area], unless nothing there matches: then in every area.
+/// or es don't count, so "pull up" finds Pull-ups. Only in [area], unless nothing there matches: then in every area.
 List<Exercise> searchExercises(Iterable<Exercise> exercises, String searchText, {Area? area}) {
   final words = [for (final word in searchText.trim().toLowerCase().split(_spaces)) _withoutPlural(_lettersOnly(word))];
   final matches = [
@@ -19,4 +19,8 @@ List<Exercise> searchExercises(Iterable<Exercise> exercises, String searchText, 
 
 String _lettersOnly(String text) => text.replaceAll(_notLetterOrDigit, '');
 
-String _withoutPlural(String word) => word.length > 2 && word.endsWith('s') ? word.substring(0, word.length - 1) : word;
+String _withoutPlural(String word) {
+  if (word.length > 4 && word.endsWith('es')) return word.substring(0, word.length - 2);
+  if (word.length > 2 && word.endsWith('s')) return word.substring(0, word.length - 1);
+  return word;
+}
