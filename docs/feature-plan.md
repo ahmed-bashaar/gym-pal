@@ -4,6 +4,8 @@
 
 > **Update:** parallel plans, each with its own schedule (in order, set weekdays, or every few days), are specified in [parallel-plans.md](parallel-plans.md). Where the two differ (Train, Starter plans, Up next, weekly count, Excluded list), parallel-plans.md wins.
 
+> **What v1 became:** there is a routine builder and a full editor, 7 starter routines instead of 5, and 94 exercises instead of about 70. A backup is saved as a file through the phone's save window. There is no onboarding. Only Android has been built so far.
+
 ## Principles
 - **One obvious next action.** Every screen has one primary button, placed in the bottom thumb zone. Opening the app should lead to "Start" or "Resume" within 1 tap.
 - **Logging a planned set takes 1 tap, even while resting.** Values are prefilled with today's target. Numbers change with steppers or a numeric keypad, never the text keyboard. The rest timer starts itself. Every tap target is at least 56dp.
@@ -26,23 +28,23 @@
 | Screen | Purpose | Key elements |
 |---|---|---|
 | **TRAIN** (home tab) | Answer "what do I do today?" | Hero **Up next** card: routine name, 5 exercise names, ~45 min, full-width **Start** in thumb zone. "Last workout: Mon · Full Body A" (a fact, not a streak). "Your routines" list, each with Start and an overflow (Rename, Delete). Secondary **Free workout**. "Browse starter plans" link. While a workout is active, the **Resume card** replaces the hero ("3 of 5 exercises · Resume / Discard") and routine Start buttons are hidden. |
-| **Starter plans** (push from TRAIN) | Switch or add curated plans | 5 plans (Full Body 2x, Full Body 3x, Upper/Lower 4x, Dumbbell 3x, Bodyweight 3x), each with a "Who it's for" line and its days and exercises (expand inline). **Use this plan** adds its routines and sets Up next. |
+| **Starter plans** (push from TRAIN) | Switch or add curated plans | 7 plans (Full Body 3 days and 2 days, Push / Pull / Legs, Upper / Lower, Dumbbell full body, Bodyweight, Core at home), each with a "Who it's for" line and its days and exercises (expand inline). **Use this plan** adds its routines and sets Up next. |
 | **Active workout** (focus mode) | Log sets with sweaty hands; guidance one tap away | Top bar: workout name, elapsed time, minimize chevron, **Finish**; overflow holds Discard. **Current exercise card** (expanded): name (tap → Exercise detail sheet), **How to** chip (→ same sheet at How-to) and **Can't do this?** chip (→ Swap sheet). Passive lines, at most two. **Target**: first time "Start light: a weight you could lift ~15 times, do 10"; after that "Last time 3×10 @ 20 kg → today 22.5 kg". **Load**, barbell only: "Per side: 20 + 1.25" and, before the first set of a heavy lift, "Warm-up (not logged): bar × 10 · 40 kg × 5". Set rows prefilled with today's target and typed per exercise. Weight × reps: kg × reps steppers (dumbbells labelled "per hand"). Reps only: reps stepper + optional "+ kg". Time + distance: time plus optional distance. Hold: ▶ → 3 s get-ready → countdown. Tapping a value opens the numeric keypad sheet. Logged rows show a check and a quiet **PR** chip when earned. Tapping a logged row edits it in place (steppers + Delete set). Pinned full-width button: **Log set 2 of 3**, then **Next exercise** after the last set, then **Finish** after the last set of the last exercise. Completed and remaining exercises appear as collapsed rows ("Row · 0/3 sets"); tap one to jump. **+ Add set**, **+ Add exercise**. Screen stays awake. |
 | **Rest timer** (inline band directly above the pinned button) | Tell the user when to go again without blocking logging | Starts automatically on Log set (not for Time + distance). Large countdown, −15s / +15s / Skip, and a peek of the next set's targets. Log set stays visible; logging ends the rest. Defaults: big lifts 2:00, small lifts 1:30, bodyweight and holds 1:00. At 0:00: vibration (and/or sound per setting), accent color, "Go: Set 3 of 3". Shown in the ongoing notification and alerts when the screen is locked or the app is in the background. |
 | **Swap sheet** ("Can't do this?") | Handle "machine taken / can't do this / skip it" | "Same muscles, different equipment". 2-3 alternatives filtered by the user's equipment, with thumbnails. Toggle: **Just today** (default) / Always in this routine. **Skip it today** text button at the bottom: the exercise is removed from this workout only and doesn't count as unlogged. |
 | **Exercise picker sheet** | Add exercises to a Free workout or mid-workout | Search field focused on open. **Recent** (last 8) first. One chip row: Body area (Legs/Push/Pull/Core/Cardio). Rows show "last: 60 kg × 8". Multi-select **Add (n)**. No results: row 'Create "query"' that asks only for the set type (4 chips). Opens automatically when a Free workout starts. |
 | **Finish summary** (sheet) | Close calmly, show what changed, make the next session easier | If sets are unlogged: banner at the top, "2 sets not logged" with **Keep going**. Duration, exercises, sets. **New best** rows in plain text. Per-exercise ▲/= vs last time. "Next time" target preview. Primary **Save workout**; secondary **Save as routine** (Free workout) or **Update routine** (if exercises changed). Back returns to the workout with nothing lost. |
-| **EXERCISES** (tab) | Look up how-to and per-exercise progress | Search. One chip row: Body area (Legs/Push/Pull/Core/Cardio); equipment shown as an icon per row. Exercises you've done appear first, with last-done date and best set, then the rest A-Z. Curated library of about 70 exercises. Tap → Exercise detail sheet. |
+| **EXERCISES** (tab) | Look up how-to and per-exercise progress | Search. One chip row: Body area (Legs/Push/Pull/Core/Cardio); equipment shown as an icon per row. Exercises you've done appear first, with last-done date and best set, then the rest A-Z. Curated library of 94 exercises. Tap → Exercise detail sheet. |
 | **Exercise detail** (full-height sheet, the same everywhere) | Single source of truth for one exercise, including form | **How-to block** at the top: one bundled static illustration, at most 3 numbered cues, 1 "Common mistake" line, plain-language muscle chips ("Front of thighs"), equipment needed. Then: current target with a one-line "why" ("You hit 3×10 last time"), best set, last 5 sessions with ▲/= and words. One inline row "Rest 2:00 · +2.5 kg · Bar 20 kg" (bar only for barbell), editable with steppers. With no history: "You haven't done this one yet". Custom exercises: "No how-to for your own exercises". Closes with X, swipe down or Back. |
 | **HISTORY** (tab) | Show what was done | Sessions in reverse date order, grouped by week: name, date, duration, PR dot. Empty state with a button back to Train. |
 | **Session detail** (push) | Review or fix a past workout | All exercises and sets, PR markers. Tap a set to edit it in place (PRs recomputed). Tap an exercise name → Exercise detail sheet. **Repeat this workout**. Overflow: Save as routine, Delete (undo snackbar). |
-| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both (iPhone: Sound / Both). Keep screen on. **Reminders**: one row per plan with a due day, an on/off switch and a time (default 18:00); off by default; fires only on due days, at most once per due day, never once the plan is done that day; local notifications, no backend; in-order plans show "In-order plans have no set day, so there's nothing to remind". **Back up to file** / **Restore from file** (JSON via share sheet / file picker) with last backup date. Reset all data (typed confirm). "No account needed. Your phone's backup includes Gym Pal." |
+| **Settings** (gear) | The few preferences that matter, plus data safety | Units (kg/lb; history is converted, nothing is lost). Theme (System/Light/Dark). Default rest: Big lifts / Small lifts / Bodyweight & holds. Rest alert: Vibrate / Sound / Both (iPhone: Sound / Both). Keep screen on. **Reminders**: one row per plan with a due day, an on/off switch and a time (default 18:00); off by default; fires only on due days, at most once per due day, never once the plan is done that day; local notifications, no backend; in-order plans show "In-order plans have no set day, so there's nothing to remind". **Back up to file** / **Restore from file** (JSON via the phone's save window / file picker) with last backup date. Reset all data (typed confirm). "No account needed. Your phone's backup includes Gym Pal." |
 
 ## MVP features
 
 | Feature | Why | Friction rule |
 |---|---|---|
-| 5 curated starter plans | Expert templates beat a blank builder for newcomers | No plan builder; users customize via Swap and Save/Update routine |
+| 7 curated starter plans and a plan builder | Expert templates beat a blank page for newcomers | The builder asks a few questions and makes a plan; users customize in the editor, via Swap and Save/Update routine |
 | Up next rotation + per-plan When | Removes the "what today?" decision | Order picks which routine; each plan's When (in order / set days / every few days) picks which day. A missed day never shows as "missed" (see parallel-plans.md) |
 | Open on Train, crash-safe resume | Losing a half-logged workout is the worst failure in a local-only app | Every input is written immediately; a cold open with an active workout lands on the current set |
 | Focus-mode player, 1-tap Log set | Suits sweaty hands and short attention; no misnavigation mid-set | Bottom nav hidden; Log set full width at the bottom, labelled with the set number. A second tap within 1 s is ignored. The pinned button becomes Next exercise, then Finish |
@@ -58,7 +60,7 @@
 | Can't do this? (Swap / Skip today) | "Machine is taken" is the most common mid-workout derail | Filtered by equipment; "Just today" is the default so the routine isn't changed by accident; Skip today = 2 taps |
 | Undo + edit in place + delete set | Mis-taps happen | 5 s Undo snackbar after each log; tap any logged set to edit or delete it in place, mid-workout and in History; no confirm dialogs on logging |
 | Free workout + Exercise picker with Recents + custom exercise | Regular lifters and off-plan days | Picker opens on start; Recents add in 2 taps; a custom exercise needs only name and set type |
-| Save / Update routine from Finish | Routines come from real workouts, so no builder screen is needed | One button on the summary or in Session detail |
+| Save / Update routine from Finish | A good workout can be kept without opening the editor | One button on the summary or in Session detail |
 | Quiet PR detection | An honest, motivating signal | Inline chip plus a summary row; no sound, modal or confetti |
 | Finish summary with "Next time" | Closes the loop and makes the next visit easier | One sheet, one primary button; the unlogged warning is inside it (no extra dialog); neutral copy when there are no PRs |
 | Exercise detail: how-to + best + last 5 + target "why" | Answers "how do I do it?" and "am I improving?" in one place | Lists with arrows, no charts in v1; the same sheet from every entry point |
@@ -70,7 +72,7 @@
 ## Later (v1.1+)
 - Per-exercise progress chart; sticky note per exercise (seat or pin settings)
 - Effort check (Easy / Good / Too hard) to refine progression; deload suggestion after stalls
-- Full routine editor (reorder, sets and rep ranges); more starter plans
+- More starter plans
 - Supersets / circuits with a round counter (v1: manual circuits via tap-to-jump)
 - Warm-up set generator (logged warm-up sets) and a custom plate inventory
 - Body weight log (one optional number)
@@ -88,7 +90,7 @@
 | Onboarding | Delays the first logged set |
 | AI coach / chatbot / generated programs | Needs a network, is unpredictable and adds another surface; one transparent rule is enough |
 | Video library / streamed demos | Bloats the bundle, needs a network, is a rabbit hole mid-set |
-| 1000+ exercise database | Choice overload; about 70 curated exercises plus custom ones covers the need |
+| 1000+ exercise database | Choice overload; 94 curated exercises plus custom ones covers the need |
 | RPE scales, 1RM, tonnage and volume dashboards, stats tab | Jargon and clutter beginners don't act on |
 | Plate calculator sheet | The passive per-side line covers the need with 0 taps |
 | Missed/overdue states, catch-up backlogs, fixed weekday→routine mapping, calendar view | Create guilt; set days and every-few-days cover scheduling without them |

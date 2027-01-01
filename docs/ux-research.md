@@ -1,5 +1,7 @@
 # Gym Pal design brief (from the research)
 
+> **Status:** research that fed the design, not the plan. [feature-plan.md](feature-plan.md) says what the app does. It has no onboarding or setup, whatever point 7 says.
+
 These are interaction patterns only. Do not copy any app's visual identity.
 
 ## Adopt (strongest evidence)

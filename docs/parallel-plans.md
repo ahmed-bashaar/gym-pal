@@ -2,6 +2,8 @@
 
 > **Words:** the app now calls a plan a *routine*, a routine a *workout*, and a free workout a *one-time workout*. This document, the code and the saved file keep the earlier names.
 
+> **Status:** the behaviour below is what the app does. The parts about native Android classes, the migration and the artboards come from before the app was written in Flutter, and do not apply.
+
 ## Concept & vocabulary
 - **Plan**: a named list of routines done in order (Gym: Push day → Pull day → Legs day), plus one **When** setting:
   - **In order, whenever I'm ready**: the v1 behaviour and the default. It can have an optional aim per week.
@@ -55,7 +57,7 @@ The 3 tabs and the gear stay as in v1. Top bar: "Train" plus the gear. The scree
    - **Plan line:** a 56dp tappable row with the kit icon, the plan name and its rule ("Tue Fri Sun", "Every other day") ›. It opens the Plan sheet.
    - **Body:** the routine title ("Push day"), the exercise names (2 lines max), "5 exercises · about 50 min", and the text link "Pick another" (hidden when the plan has one routine).
    - **Button:** filled, full-width "Start Push day".
-   - **Done state:** "✓ Push day done · 52 min", 1 new best line, and the next line, and no button.
+   - **Done state:** "✓ Push day done · 52 min", 1 new best line, and the next line. No Start button; the swap icon beside the title starts another of the plan's routines (hidden when it has one).
    - **Next line, one format everywhere** (Train and Finish): "Next: {when} · {routine}", for example "Next: Sun · Pull day" or "Next: When you're ready · Full Body B".
 4. **Coming up:** a lesser card for each plan not due today, under the Today cards. It's an outline card with no fill: a small "Gym · Tue Fri Sun ›" line, the title "Pull day · Sun", the meta, and an outline "Start early" button. On a rest day the overline is followed by the line "Nothing planned today. Rest, or start one early." and then the Coming up cards.
 5. **Footer:** "Free workout" (secondary) and "Add a plan" (ghost).
