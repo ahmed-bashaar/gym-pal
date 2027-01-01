@@ -10,6 +10,7 @@ class Target {
   final double? weight;
   final int? reps;
   final int? seconds;
+  final double? distanceKm;
   final bool firstTime;
 
   /// Last session's sets, "3 × 8 @ 80 kg" (null on first time).
@@ -20,7 +21,15 @@ class Target {
 
   bool get up => upTo != null;
 
-  const Target({this.weight, this.reps, this.seconds, required this.firstTime, this.lastText, this.upTo});
+  const Target({
+    this.weight,
+    this.reps,
+    this.seconds,
+    this.distanceKm,
+    required this.firstTime,
+    this.lastText,
+    this.upTo,
+  });
 }
 
 /// What to aim for today, from the last session in the same plan, falling back to
@@ -41,7 +50,7 @@ Target target(
     SetType.weightReps => _nextWeightTarget(exercise, slot, sets, units),
     SetType.repsOnly => _nextRepsTarget(exercise, sets, units),
     SetType.hold => _nextHoldTarget(exercise, slot, sets, units),
-    SetType.timeDistance => _sameTimeTarget(sets),
+    SetType.timeDistance => _sameCardioTarget(exercise, sets, units),
   };
 }
 
@@ -118,7 +127,12 @@ Target _nextHoldTarget(Exercise exercise, RoutineExercise slot, List<LoggedSet> 
   );
 }
 
-Target _sameTimeTarget(List<LoggedSet> sets) {
-  final seconds = sets.first.seconds;
-  return Target(seconds: seconds, firstTime: false, lastText: formatSeconds(seconds ?? 0));
+Target _sameCardioTarget(Exercise exercise, List<LoggedSet> sets, String units) {
+  final lastSet = sets.first;
+  return Target(
+    seconds: lastSet.seconds,
+    distanceKm: lastSet.distanceKm,
+    firstTime: false,
+    lastText: formatSet(exercise, lastSet, units),
+  );
 }

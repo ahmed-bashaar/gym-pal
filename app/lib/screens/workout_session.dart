@@ -168,5 +168,5 @@ LoggedSet nextDraft(AppState appState, WorkoutExercise workoutExercise) {
     return LoggedSet(weight: last.weight, reps: last.reps, seconds: last.seconds, distanceKm: last.distanceKm);
   }
   final target = appState.activeTarget(workoutExercise);
-  return LoggedSet(weight: target.weight, reps: target.reps, seconds: target.seconds);
+  return LoggedSet(weight: target.weight, reps: target.reps, seconds: target.seconds, distanceKm: target.distanceKm);
 }

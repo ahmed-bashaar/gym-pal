@@ -254,4 +254,14 @@ void main() {
     final w = log('treadmill', [LoggedSet(seconds: 1200, distanceKm: 0)]);
     expect(formatSets(st.exercise('treadmill'), w.exercises.first.logged, 'kg', showsUnit: false), '20:00');
   });
+
+  testWidgets('a run starts from the last time and distance, and the hint shows both', (t) async {
+    log('outdoor-run', [LoggedSet(seconds: 1500, distanceKm: 5)]);
+    final run = begin('outdoor-run');
+    final draft = nextDraft(st, run);
+    expect((draft.seconds, draft.distanceKm), (1500, 5));
+
+    await t.pumpWidget(app(SetHints(workoutExercise: run, values: draft, isEditing: false)));
+    expect(find.bySemanticsLabel('Last time 25:00 · 5 km'), findsOneWidget);
+  });
 }
