@@ -132,7 +132,7 @@ void main() {
       expect((plan.when, plan.days, plan.reminderOn, plan.reminderMinutes), (When.setDays, 21, true, 18 * 60 + 30));
       expect(appState.nextRoutine(plan).name, 'Full Body B');
 
-      final [fromPlan, oneTime] = appState.workouts;
+      final [fromPlan, oneTime, ...] = appState.workouts;
       final squats = fromPlan.exercises.first;
       expect((fromPlan.routineNameSnapshot, fromPlan.localDate), ('Full Body A', '2026-12-14'));
       expect([for (final set in squats.logged) (set.weight, set.reps)], [(60, 8), (62.5, 8)]);
@@ -155,6 +155,14 @@ void main() {
       expect(appState.lastBackupOn, '2026-12-18');
     });
   }
+
+  test('what is saved only now and then loads too', () async {
+    final appState = await _load('1.0.0-rc.1');
+    final repeated = appState.workouts.last;
+    expect(repeated.repeat, isTrue);
+    expect([for (final exercise in repeated.exercises) exercise.occurrence], [0, 1]);
+    expect(appState.overrides['back-squat']?.keys, containsAll(['barKg_kg', 'barKg_lb', 'inc_lb', 'restSec']));
+  });
 
   test('loading and saving again changes nothing', () async {
     final savedJson = jsonDecode(_savedFile(_versions.last)) as Map..remove('exportedAt');

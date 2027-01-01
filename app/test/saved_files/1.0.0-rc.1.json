@@ -154,6 +154,13 @@
           "repsMin": 8,
           "repsMax": 12,
           "start": 20.0
+        },
+        {
+          "exerciseId": "plank",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 30.0
         }
       ]
     },
@@ -296,10 +303,54 @@
           "skipped": false
         }
       ]
+    },
+    {
+      "id": "whp64etybk09",
+      "planId": "php2tc4yrk03",
+      "routineId": "rhp2tc4yrk04",
+      "planNameSnapshot": "Core at home",
+      "routineNameSnapshot": "Core A",
+      "localDate": "2026-12-17",
+      "startedAt": "2026-12-17T17:00:00.000Z",
+      "finishedAt": "2026-12-17T17:06:00.000Z",
+      "lastSetAt": "2026-12-17T17:03:00.000Z",
+      "exercises": [
+        {
+          "exerciseId": "plank",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": null,
+              "reps": 10,
+              "seconds": 30,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false,
+          "occurrence": 0
+        },
+        {
+          "exerciseId": "plank",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": null,
+              "reps": 9,
+              "seconds": 25,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false,
+          "occurrence": 1
+        }
+      ],
+      "repeat": true
     }
   ],
   "active": {
-    "id": "whp6wiyups09",
+    "id": "whp6wiyups0a",
     "planId": "php2tc4yrk00",
     "routineId": "rhp2tc4yrk02",
     "planNameSnapshot": "Full Body",
@@ -350,8 +401,10 @@
   "lastBackupOn": "2026-12-18",
   "exerciseOverrides": {
     "back-squat": {
+      "barKg_kg": 15.0,
       "restSec": 150,
-      "inc_lb": 5.0
+      "inc_lb": 5.0,
+      "barKg_lb": 20.4
     }
   },
   "defaultRest": {
