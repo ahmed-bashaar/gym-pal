@@ -161,7 +161,7 @@ void main() {
     expect(find.text('${formatWeightWithUnit(want.weight!, 'kg')} × ${want.reps}'), findsOneWidget);
   });
 
-  testWidgets('L2: a primary button that appears as a sheet closes ignores taps for 1 s', (t) async {
+  testWidgets('L2: a primary button that appears as a sheet closes ignores the tail of a double tap', (t) async {
     var shown = false, started = 0;
     await t.pumpWidget(
       MaterialApp(

@@ -4,8 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// How long the spot just tapped stays dead after the tap opened or closed a screen.
-const _deadSpotDuration = Duration(milliseconds: 400);
+import 'tap_guard.dart';
 
 /// Tells [DoubleTapGuard] that a screen, sheet or dialog opened or closed.
 class ScreenChanges extends NavigatorObserver {
@@ -55,7 +54,7 @@ class _DoubleTapGuardState extends State<DoubleTapGuard> {
   void _ignoreLastSpot() {
     _deadSpot = _lastTap;
     _revive?.cancel();
-    _revive = Timer(_deadSpotDuration, () => _deadSpot = null);
+    _revive = Timer(screenChangeTapWindow, () => _deadSpot = null);
   }
 
   bool _isIgnored(Offset position) {

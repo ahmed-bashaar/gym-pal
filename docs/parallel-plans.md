@@ -101,7 +101,7 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
   - "Not this one? Back to Train" until the first set is logged.
   - No plan overline.
   - Targets are per plan.
-  - The 1 s tap guard now also covers any primary button that appears right after a sheet closes.
+  - The tap guard also covers any primary button that appears right after a sheet closes, for 0.4 s.
 - **Exercise sheet / Swap:** the alternatives are filtered by the plan's kit. A small chip ("Full gym ▾") changes the kit for this workout only. Free workouts use the kit of the most recent plan workout, or Full gym. "Always in Push day" is hidden when the workout has no routine.
 - **Finish:**
   - Week line for that plan, for example "Gym · 2 of 3 this week" or "Core · 3 this week".
@@ -124,7 +124,7 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Accidental start:** a workout with 0 sets never counts. "Not this one?" removes it in 1 tap.
 - **While a workout runs:** every Start is hidden (Today cards, Start early, picker, Add-to). In the plan that is running, Remove plan and Delete of the running routine are disabled, with the line "Finish or discard your workout first". When, name and rename are still allowed.
 - **Same plan twice in a day:** both workouts count. The rotation moves on only if each was the next routine.
-- **Crossing midnight:** a workout belongs to the day it started (test: start 23:50, finish 00:40). DST and time-zone changes use LocalDate. Train refreshes at midnight and on resume.
+- **Crossing midnight:** a workout belongs to the day it started (test: start 23:50, finish 00:40). One finished more than an hour after its last set ends at that set, as Finish was forgotten. DST and time-zone changes use LocalDate. Train refreshes at midnight and on resume.
 - **When changed mid-week:** the ratio counts only from whenChangedOn. Workouts already done still count.
 - **Two in-order plans:** both are Ready, so both get Today cards.
 - **3 or more plans due:** 3 equal Today cards. Design and test with up to 3.

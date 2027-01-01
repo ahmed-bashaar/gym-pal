@@ -26,7 +26,7 @@ void _tall(WidgetTester t) {
   addTearDown(t.view.reset);
 }
 
-/// GpButton ignores a second tap, or a tap right after a sheet closed, for 1 s of real time.
+/// GpButton ignores a second tap for 1 s of real time.
 Future<void> _wait(WidgetTester t) => t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1100)));
 
 void main() {

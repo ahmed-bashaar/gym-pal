@@ -197,6 +197,13 @@ void main() {
     await t.tap(find.text('LOG SET 1 OF 3'), warnIfMissed: false);
     await t.pump();
     expect(st.active!.loggedSets, 0);
+
+    // A tap of its own soon after does.
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('LOG SET 1 OF 3'));
+    await t.pump();
+    expect(st.active!.loggedSets, 1);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
   });
