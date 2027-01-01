@@ -43,6 +43,14 @@ jobs:
           fi
           mkdir -p ~/.android
           echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          fingerprint=$(keytool -exportcert -alias androiddebugkey -storepass android \
+            -keystore ~/.android/debug.keystore | sha256sum | cut -d ' ' -f 1)
+          if [ "$fingerprint" != "$KEY_SHA256" ]; then
+            echo "::error::The secret DEBUG_KEYSTORE_BASE64 holds another key (see README.md)."
+            exit 1
+          fi
+          # Without this, Gradle looks in ~/.config/.android and signs with a new key.
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
       - name: Install Flutter and the Android packages
         run: |
