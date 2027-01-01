@@ -51,3 +51,9 @@ Back up first (Settings → Back up to file). Then open the APK on the phone, or
 
 - Never use `flutter install` or `flutter run` on a phone with real workouts. They can remove the app first, and its data with it.
 - Never build with `--split-per-abi`. It changes the build numbers, and later updates are refused.
+
+## Licence
+
+Copyright 2026 Ahmed Elbashaar. Licensed under the [Apache License 2.0](LICENSE).
+
+The Barlow fonts in `app/assets/fonts` have their own licence, the [SIL Open Font License](app/assets/fonts/OFL.txt).
