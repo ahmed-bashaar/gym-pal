@@ -4,12 +4,23 @@ import '../data/models.dart';
 const defaultHoldSeconds = 30.0;
 const defaultCardioSeconds = 600.0;
 
+/// One set and the rest after it.
+const _setMinutes = 2.5;
+
+/// Getting to an exercise, setting it up and warming up.
+const _setupMinutes = 2.0;
+
 /// A fresh slot for an exercise added to a routine by hand.
 RoutineExercise newSlot(Exercise exercise) => switch (exercise.type) {
   SetType.hold => RoutineExercise(exercise.id, start: defaultHoldSeconds),
   SetType.timeDistance => RoutineExercise(exercise.id, sets: 1, start: defaultCardioSeconds),
   SetType.weightReps || SetType.repsOnly => RoutineExercise(exercise.id),
 };
+
+/// About how long [slot] takes, for an exercise of [type].
+double slotMinutes(RoutineExercise slot, SetType? type) => type == SetType.timeDistance
+    ? slot.sets * (slot.start ?? defaultCardioSeconds) / 60
+    : _setupMinutes + slot.sets * _setMinutes;
 
 /// "3 × 8–12", "3 × 30 s", "1 × 10 min": what a slot asks for, by set type.
 String slotLabel(Exercise exercise, RoutineExercise slot) {

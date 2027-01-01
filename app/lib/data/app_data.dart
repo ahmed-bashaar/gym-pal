@@ -118,14 +118,8 @@ abstract class AppData extends ChangeNotifier {
   int estimateMinutes(Routine routine) {
     var minutes = 0.0;
     for (final slot in routine.exercises) {
-      minutes += slot.sets * _minutesPerSet(slot);
+      minutes += slotMinutes(slot, exercises[slot.exerciseId]?.type);
     }
     return minutes.round().clamp(5, 180);
-  }
-
-  double _minutesPerSet(RoutineExercise slot) {
-    const strengthSetMinutes = 2.5; // including rest
-    final isCardio = exercises[slot.exerciseId]?.type == SetType.timeDistance;
-    return isCardio ? (slot.start ?? defaultCardioSeconds) / 60 : strengthSetMinutes;
   }
 }

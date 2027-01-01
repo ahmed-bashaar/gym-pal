@@ -43,7 +43,8 @@ void main() {
     expect(builderMeta['incline-db-press']!.gear, {Gear.dumbbells, Gear.bench});
   });
 
-  test('every combination gives a valid plan', () {
+  test('every combination gives a valid plan that takes about the time asked for', () {
+    final appState = AppState(MemoryStorage());
     for (final MapEntry(key: label, value: gear) in _gearSets.entries) {
       for (var days = 2; days <= 6; days++) {
         for (final mins in BuilderAnswers.minutesChoices) {
@@ -61,9 +62,12 @@ void main() {
               expect(d.routines, hasLength(days), reason: why);
               expect(d.aim, days, reason: why);
               expect(d.name, endsWith(' · $days days'), reason: why);
-              final want = slotCount(a) + (goal == Goal.fitness ? 1 : 0);
               for (final (name, exs) in d.routines) {
-                expect(exs, hasLength(want), reason: '$why $name');
+                final strengthCount = exs.length - (goal == Goal.fitness ? 1 : 0);
+                expect(strengthCount, inInclusiveRange(3, 7), reason: '$why $name');
+                final routine = Routine(id: 'r', planId: 'p', name: name, exercises: exs);
+                final tolerance = strengthCount == 7 ? 11 : 6; // a day has no more than 7 exercises
+                expect(appState.estimateMinutes(routine), closeTo(mins, tolerance), reason: '$why $name');
                 expect({for (final e in exs) e.exerciseId}, hasLength(exs.length), reason: '$why $name duplicates');
                 for (final e in exs) {
                   expect(builderMeta[e.exerciseId]!.fits(gear), isTrue, reason: '$why $name ${e.exerciseId}');

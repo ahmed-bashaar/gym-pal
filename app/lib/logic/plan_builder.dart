@@ -5,6 +5,7 @@ import '../data/starter_plans.dart';
 import 'builder_answers.dart';
 import 'first_session_start.dart';
 import 'plan_splits.dart';
+import 'routine_slots.dart';
 
 /// Builds a draft plan from [answers]. Deterministic; add it with AppState.addStarter.
 Starter buildPlan(BuilderAnswers answers) {
@@ -22,14 +23,6 @@ Starter buildPlan(BuilderAnswers answers) {
     aim: dayCount,
   );
 }
-
-/// Exercises per routine for a session length (fitness cardio comes on top).
-int slotCount(BuilderAnswers answers) => switch (answers.sessionMinutes) {
-  30 => answers.goal == Goal.strength ? 3 : 4, // strength rests longer
-  45 => 5,
-  60 => 6,
-  _ => 7,
-};
 
 Kit _kitFor(Set<Gear> gear) {
   const gymGear = {Gear.barbell, Gear.rack, Gear.cable, Gear.machines};
@@ -76,7 +69,7 @@ _DraftWeek _draftWeek(BuilderAnswers answers, int dayCount) {
 
 // ---------- filling a day ----------
 
-/// The first exercises of a routine; experienced lifters do an extra set of their compounds.
+/// The first exercises of a routine; experienced lifters do an extra set of their compounds, given the time.
 const _mainExerciseCount = 2;
 
 /// Full-body days fall back on these before core work when their own patterns run out.
@@ -105,32 +98,43 @@ const _compoundMoves = {
   Move.verticalPull,
 };
 
+/// As many exercises as come closest to the time asked for, at most one per pattern of the day.
 List<RoutineExercise> _exercisesFor(SplitDay day, BuilderAnswers answers) {
-  final wantedCount = slotCount(answers);
   final moves = day.kind.moves;
   // Patterns with nothing left fall through to the next one; bodyweight core always fills up.
   final movesToTry = [
     ...moves,
     ...moves.where((move) => move != Move.core),
     if (day.kind.isFullBody) ..._fullBodyFallback,
-    ...List.filled(wantedCount, Move.core),
+    ...List.filled(moves.length, Move.core),
   ];
 
+  final cardioSlot = answers.goal == Goal.fitness ? _cardioSlot(answers) : null;
+  var minutesLeft = answers.sessionMinutes - (cardioSlot == null ? 0.0 : _minutesOf(cardioSlot));
   final exercises = <RoutineExercise>[];
   final usedIds = <String>{};
   for (final move in movesToTry) {
-    if (exercises.length == wantedCount) break;
+    if (exercises.length == moves.length) break;
     String? pick(Move move) => _pickExercise(move, answers, usedIds: usedIds, variant: day.variant);
     final substitute = day.kind.isFullBody ? _fullBodySubstitute[move] : null;
     final id = pick(move) ?? (substitute == null ? null : pick(substitute));
     if (id == null) continue;
-    usedIds.add(id);
-    exercises.add(_slotFor(id, answers, isMain: exercises.length < _mainExerciseCount));
-  }
 
-  if (answers.goal == Goal.fitness) exercises.add(_cardioSlot(answers));
-  return exercises;
+    final slot = _slotFor(id, answers, isMain: exercises.length < _mainExerciseCount);
+    final minutesLeftAfter = minutesLeft - _minutesOf(slot);
+    final isCloserWithout = -minutesLeftAfter > minutesLeft;
+    if (isCloserWithout) break;
+
+    minutesLeft = minutesLeftAfter;
+    usedIds.add(id);
+    exercises.add(slot);
+  }
+  return [...exercises, ?cardioSlot];
 }
+
+Exercise _exercise(String id) => library.firstWhere((exercise) => exercise.id == id);
+
+double _minutesOf(RoutineExercise slot) => slotMinutes(slot, _exercise(slot.exerciseId).type);
 
 /// The id of the best exercise for [move] that is not in [usedIds], shifted by
 /// [variant]. New lifters only get beginner exercises. Null when none is left.
@@ -144,7 +148,7 @@ String? _pickExercise(Move move, BuilderAnswers answers, {required Set<String> u
 }
 
 RoutineExercise _slotFor(String exerciseId, BuilderAnswers answers, {required bool isMain}) {
-  final exercise = library.firstWhere((exercise) => exercise.id == exerciseId);
+  final exercise = _exercise(exerciseId);
   final isCompound = _compoundMoves.contains(builderMeta[exerciseId]!.move);
   final isNewbie = answers.experience == Experience.newbie;
 
@@ -155,7 +159,8 @@ RoutineExercise _slotFor(String exerciseId, BuilderAnswers answers, {required bo
     Goal.muscle => (3, 10, 15),
     Goal.fitness => (2, 10, 15),
   };
-  final getsExtraSet = isMain && isCompound && !isNewbie;
+  final isShort = answers.sessionMinutes == BuilderAnswers.minutesChoices.first;
+  final getsExtraSet = isMain && isCompound && !isNewbie && !isShort;
   return RoutineExercise(
     exerciseId,
     sets: getsExtraSet ? sets + 1 : sets,
