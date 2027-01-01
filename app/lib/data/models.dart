@@ -356,7 +356,17 @@ class Workout {
   /// With no set logged for this long, the workout was over and Finish was forgotten.
   static const _forgottenAfter = Duration(hours: 1);
 
+  /// A set logged this long after the one before was done back then and entered late.
+  static const _enteredLateAfter = Duration(hours: 4);
+
   int get loggedSets => exercises.fold(0, (count, exercise) => count + exercise.logged.length);
+
+  /// Moves the time of the last set to [now], unless that set was only entered late.
+  void markSetLogged(DateTime now) {
+    final lastSetAt = this.lastSetAt;
+    final isEnteredLate = lastSetAt != null && now.difference(lastSetAt) > _enteredLateAfter;
+    if (!isEnteredLate) this.lastSetAt = now;
+  }
 
   /// When this workout ends if it is finished [now]: at its last set if Finish was forgotten.
   DateTime endIfFinished(DateTime now) {

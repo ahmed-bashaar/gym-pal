@@ -124,7 +124,7 @@ Today cards use filled buttons and Coming up cards use outline buttons, so what'
 - **Accidental start:** a workout with 0 sets never counts. "Not this one?" removes it in 1 tap.
 - **While a workout runs:** every Start is hidden (Today cards, Start early, picker, Add-to). In the plan that is running, Remove plan and Delete of the running routine are disabled, with the line "Finish or discard your workout first". When, name and rename are still allowed.
 - **Same plan twice in a day:** both workouts count. The rotation moves on only if each was the next routine.
-- **Crossing midnight:** a workout belongs to the day it started (test: start 23:50, finish 00:40). One finished more than an hour after its last set ends at that set, as Finish was forgotten. DST and time-zone changes use LocalDate. Train refreshes at midnight and on resume.
+- **Crossing midnight:** a workout belongs to the day it started (test: start 23:50, finish 00:40). One finished more than an hour after its last set ends at that set, as Finish was forgotten. A set logged more than 4 hours after the one before counts as entered late and does not move the end. DST and time-zone changes use LocalDate. Train refreshes at midnight and on resume.
 - **When changed mid-week:** the ratio counts only from whenChangedOn. Workouts already done still count.
 - **Two in-order plans:** both are Ready, so both get Today cards.
 - **3 or more plans due:** 3 equal Today cards. Design and test with up to 3.

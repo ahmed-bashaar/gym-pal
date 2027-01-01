@@ -109,7 +109,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
   /// Logs a set and returns it (pr is set).
   LoggedSet logSet(WorkoutExercise workoutExercise, LoggedSet loggedSet) {
     workoutExercise.logged.add(loggedSet);
-    active!.lastSetAt = now;
+    active!.markSetLogged(now);
     _remarkPrs(workoutExercise.exerciseId, active!);
     changed();
     return loggedSet;

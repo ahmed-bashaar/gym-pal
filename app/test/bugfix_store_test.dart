@@ -122,6 +122,20 @@ void main() {
       expect(appState.finishActive()!.finishedAt, now);
     });
 
+    test('still ends at its last set if a missing one is added the next morning', () {
+      now = DateTime(2026, 12, 19, 8);
+      appState.logSet(appState.active!.exercises.first, LoggedSet(weight: 60, reps: 8));
+
+      expect(appState.finishActive()!.finishedAt, lastSetAt);
+    });
+
+    test('goes on after a long break', () {
+      now = lastSetAt.add(const Duration(minutes: 90));
+      appState.logSet(appState.active!.exercises.first, LoggedSet(weight: 60, reps: 8));
+
+      expect(appState.finishActive()!.finishedAt, now);
+    });
+
     test('ends at its last set when it makes way for the one going on now', () async {
       await appState.flush();
       final blocked = Slow(storage.data);
