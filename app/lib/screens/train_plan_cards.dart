@@ -125,6 +125,7 @@ class _DoneToday extends StatelessWidget {
             Expanded(
               child: Text(_doneLabel(workout), style: GpText.title.copyWith(color: colors.ink)),
             ),
+            if (_canPickRoutine(appState, plan)) _PickRoutineButton(plan: plan),
           ],
         ),
         if (newBests != null) ...[
@@ -165,13 +166,6 @@ class _NextRoutine extends StatelessWidget {
   final Plan plan;
   const _NextRoutine({required this.plan});
 
-  Future<void> _pickAnotherRoutine(BuildContext context) async {
-    final appState = AppScope.read(context);
-    final picked = await showRoutinePicker(context, plan);
-    // Off-order pick: never moves next.
-    if (picked != null && context.mounted && appState.active == null) _startRoutine(context, plan, picked);
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = AppScope.of(context);
@@ -193,12 +187,7 @@ class _NextRoutine extends StatelessWidget {
                 ],
               ),
             ),
-            if (canStart && plan.routineIds.length > 1)
-              GpIconButton(
-                Icons.swap_horiz,
-                label: 'Pick another workout from ${plan.name}',
-                onPressed: () => _pickAnotherRoutine(context),
-              ),
+            if (_canPickRoutine(appState, plan)) _PickRoutineButton(plan: plan),
           ],
         ),
         if (canStart) ...[
@@ -214,6 +203,27 @@ class _NextRoutine extends StatelessWidget {
       ],
     );
   }
+}
+
+bool _canPickRoutine(AppState appState, Plan plan) => appState.active == null && plan.routineIds.length > 1;
+
+/// The two arrows: starts any routine of the plan. One out of order never moves next (see [advanceRotation]).
+class _PickRoutineButton extends StatelessWidget {
+  final Plan plan;
+  const _PickRoutineButton({required this.plan});
+
+  Future<void> _pickAndStart(BuildContext context) async {
+    final appState = AppScope.read(context);
+    final picked = await showRoutinePicker(context, plan);
+    if (picked != null && context.mounted && appState.active == null) _startRoutine(context, plan, picked);
+  }
+
+  @override
+  Widget build(BuildContext context) => GpIconButton(
+    Icons.swap_horiz,
+    label: 'Pick another workout from ${plan.name}',
+    onPressed: () => _pickAndStart(context),
+  );
 }
 
 /// The next routine and its day, with an early Start while no workout runs.

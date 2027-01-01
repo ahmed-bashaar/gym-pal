@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/starter_plans.dart';
 import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
@@ -64,5 +65,36 @@ void main() {
     expect(st.plans.map((p) => p.name), contains('Core at home'));
     expect(find.text('Core at home added'), findsOneWidget);
     await st.flush();
+  });
+
+  testWidgets('after today\'s workout, another one from the routine can be started', (t) async {
+    final st = AppState(MemoryStorage());
+    final plan = st.addStarter(starters.first);
+    final workout = st.startWorkout(plan: plan, routine: st.nextRoutine(plan));
+    final exercise = workout.exercises.first;
+    st.logSet(exercise, LoggedSet(weight: 60, reps: 8));
+    st.finishActive();
+    await t.pumpWidget(
+      AppScope(
+        state: st,
+        child: MaterialApp(
+          theme: gpTheme(Brightness.light),
+          home: const Scaffold(body: TrainScreen()),
+        ),
+      ),
+    );
+    expect(find.textContaining('done ·'), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+
+    final another = st.nextRoutine(plan);
+    await t.tap(find.byTooltip('Pick another workout from Full Body'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Start ${another.name}'));
+    await t.pump();
+    expect(st.active?.routineId, another.id);
+
+    await t.pumpWidget(const SizedBox());
+    await st.flush();
+    await t.pump(const Duration(seconds: 7));
   });
 }
