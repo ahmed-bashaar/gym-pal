@@ -68,6 +68,13 @@ jobs:
         run: |
           apk="$RUNNER_TEMP/gym-pal-${GITHUB_REF_NAME#v}.apk"
           mv build/app/outputs/flutter-apk/app-release.apk "$apk"
+
+          # A tag made on the GitHub website comes with its release.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            exit
+          fi
+
           prerelease=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag "${prerelease[@]}" \

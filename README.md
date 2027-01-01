@@ -40,8 +40,8 @@ Everything a person logs is in one file, `gympal.json`, in the app's private fol
 ## Release
 
 1. In `app/pubspec.yaml`, raise the version **and** the build number after the `+`.
-2. Push a tag with that version: `git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1`.
-3. GitHub tests the app, builds the APK and attaches it to a release.
+2. Push a tag with that version: `git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1`. Or publish a release with that new tag on the GitHub website.
+3. GitHub tests the app, builds the APK and attaches it to the release.
 
 GitHub signs with the key in the repository secret `DEBUG_KEYSTORE_BASE64` (the keystore file as base64). It is a debug key, not meant for an app store. Keep a copy of it outside the repository: without that key, no update installs over the app people have.
 
