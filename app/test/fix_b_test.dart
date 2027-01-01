@@ -180,6 +180,17 @@ void main() {
     expect((back.restAlert, back.keepScreenOn), ('vibrate', false));
   });
 
+  testWidgets('settings on iPhone: no Vibrate alone, and one set on Android counts as Both', (t) async {
+    final st = AppState(MemoryStorage())..setWorkoutPrefs(alert: 'vibrate');
+    await t.pumpWidget(_app(st, const SettingsScreen()));
+    await t.scrollUntilVisible(find.text('Keep screen on'), 200);
+    expect(find.text('Vibrate'), findsNothing);
+    expect(find.text('Sound'), findsOneWidget);
+    final selected = find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.selected == true);
+    expect(find.descendant(of: selected, matching: find.text('Both')), findsOneWidget);
+    await st.flush();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('train: no footer while a workout runs; Discard says Discard', (t) async {
     final st = AppState(MemoryStorage());
     final p = st.addStarter(starters.first);

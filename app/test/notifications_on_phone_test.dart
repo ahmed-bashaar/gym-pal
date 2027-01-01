@@ -8,6 +8,7 @@ import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/starter_plans.dart';
 import 'package:gym_pal/data/storage.dart';
 import 'package:gym_pal/data/store.dart';
+import 'package:gym_pal/platform/notification_content.dart';
 import 'package:gym_pal/platform/notifications.dart';
 import 'package:gym_pal/screens/settings.dart';
 import 'package:gym_pal/screens/workout_alerts.dart';
@@ -104,12 +105,10 @@ void main() {
     expect(phone.scheduled[ReminderSync.restId]?['timeZoneName'], 'Etc/UTC');
   });
 
-  test('iPhone: Vibrate leaves the buzz to the app, as a silent notification has none', () async {
-    await startAppOn(TargetPlatform.iOS);
-
-    expect(await reminderSync.restOverNow('vibrate'), isFalse);
-    await reminderSync.cancelRest();
-    expect(await reminderSync.restOverNow('both'), isTrue);
+  test('iPhone: the rest alert always sounds, as a silent notification does not vibrate either', () {
+    for (final alert in ['vibrate', 'sound', 'both']) {
+      expect(restOverDetails(alert).iOS!.presentSound, isTrue, reason: alert);
+    }
   });
 
   test('the workout notification shows as soon as notifications are allowed', () async {

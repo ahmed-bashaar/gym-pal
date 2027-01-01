@@ -13,7 +13,8 @@ const restOverTitle = 'Rest over';
 const restOverBody = 'Time for your next set.';
 
 /// [alert] is 'vibrate', 'sound' or 'both'. Android fixes sound and vibration per
-/// channel, so one channel per choice.
+/// channel, so one channel per choice. iOS vibrates only along with a sound, so there
+/// every choice has one.
 NotificationDetails restOverDetails(String alert) {
   final playsSound = alert != 'vibrate';
   final vibrates = alert != 'sound';
@@ -29,7 +30,7 @@ NotificationDetails restOverDetails(String alert) {
       // The in-app "rest over now" and the scheduled one never alert twice.
       onlyAlertOnce: true,
     ),
-    iOS: DarwinNotificationDetails(presentSound: playsSound),
+    iOS: const DarwinNotificationDetails(presentSound: true),
   );
 }
 

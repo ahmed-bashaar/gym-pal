@@ -192,15 +192,14 @@ class ReminderSync {
   /// id as the scheduled one. onlyAlertOnce is Android-only, so: skipped when
   /// that one already showed, else it is cancelled first so it can't alert again
   /// later. True when the notification carried the alert (the caller then adds
-  /// no vibration of its own); never for 'vibrate' on iOS, where a notification
-  /// vibrates only along with a sound.
+  /// no vibration of its own).
   Future<bool> restOverNow(String alert) async {
     var alerted = false;
     await _enqueue(() async {
       if (!_ready) return;
       try {
         if (!(await _areNotificationsOn() ?? false)) return;
-        alerted = _iosPlugin == null || alert != 'vibrate';
+        alerted = true;
         final showing = await _plugin.getActiveNotifications();
         if (showing.any((notification) => notification.id == restId)) return;
         await _plugin.cancel(id: restId);

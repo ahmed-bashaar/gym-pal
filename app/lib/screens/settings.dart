@@ -197,6 +197,9 @@ class _WorkoutSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppScope.of(context);
+    // An iPhone notification vibrates only along with a sound.
+    final canOnlyVibrate = Theme.of(context).platform != TargetPlatform.iOS;
+    final restAlert = appState.restAlert == 'vibrate' && !canOnlyVibrate ? 'both' : appState.restAlert;
 
     Future<void> setRestAlert(String restAlert) async {
       appState.setWorkoutPrefs(alert: restAlert);
@@ -209,8 +212,8 @@ class _WorkoutSettings extends StatelessWidget {
         SettingsRow(
           label: 'Rest alert',
           trailing: SettingsChoice(
-            options: const {'vibrate': 'Vibrate', 'sound': 'Sound', 'both': 'Both'},
-            value: appState.restAlert,
+            options: {if (canOnlyVibrate) 'vibrate': 'Vibrate', 'sound': 'Sound', 'both': 'Both'},
+            value: restAlert,
             onChanged: setRestAlert,
           ),
         ),
