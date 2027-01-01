@@ -172,7 +172,7 @@ class AppState extends AppData with StateJson, ExerciseSetup, PlanActions, Worko
       return;
     }
     if (savedActive == null || !savedActive.counts) return;
-    savedActive.finishedAt = savedActive.startedAt; // when its last set was logged is not known
+    savedActive.finishedAt = savedActive.lastSetAt ?? savedActive.startedAt;
     savedActive.exercises.removeWhere((workoutExercise) => workoutExercise.logged.isEmpty);
     workouts.add(savedActive);
   }

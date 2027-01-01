@@ -325,6 +325,9 @@ class Workout {
   final String localDate;
   final DateTime startedAt;
   DateTime? finishedAt;
+
+  /// When the latest set was logged; null in files from before it was kept.
+  DateTime? lastSetAt;
   List<WorkoutExercise> exercises;
 
   /// Started with Repeat from History: never moves the plan's rotation.
@@ -339,6 +342,7 @@ class Workout {
     required this.localDate,
     required this.startedAt,
     this.finishedAt,
+    this.lastSetAt,
     required this.exercises,
     this.repeat = false,
   });
@@ -349,7 +353,17 @@ class Workout {
   /// What [oneTimeName] was before; still in older files and backups.
   static const _oldOneTimeName = 'Free workout';
 
+  /// With no set logged for this long, the workout was over and Finish was forgotten.
+  static const _forgottenAfter = Duration(hours: 1);
+
   int get loggedSets => exercises.fold(0, (count, exercise) => count + exercise.logged.length);
+
+  /// When this workout ends if it is finished [now]: at its last set if Finish was forgotten.
+  DateTime endIfFinished(DateTime now) {
+    final lastSetAt = this.lastSetAt;
+    final isForgotten = lastSetAt != null && now.difference(lastSetAt) > _forgottenAfter;
+    return isForgotten ? lastSetAt : now;
+  }
 
   /// A workout with 0 logged sets never counts.
   bool get counts => loggedSets > 0;
@@ -371,6 +385,7 @@ class Workout {
     // UTC, so a flight to another time zone does not move them.
     'startedAt': startedAt.toUtc().toIso8601String(),
     'finishedAt': finishedAt?.toUtc().toIso8601String(),
+    'lastSetAt': ?lastSetAt?.toUtc().toIso8601String(),
     'exercises': [for (final exercise in exercises) exercise.toJson()],
     if (repeat) 'repeat': true,
   };
@@ -378,6 +393,7 @@ class Workout {
   factory Workout.fromJson(Map<String, Object?> json) {
     final startedAt = DateTime.parse(json['startedAt'] as String).toLocal();
     final finishedAt = json['finishedAt'] as String?;
+    final lastSetAt = json['lastSetAt'] as String?;
     final planId = json['planId'] as String?;
     final savedName = json['routineNameSnapshot'] as String? ?? 'Workout';
     return Workout(
@@ -389,6 +405,7 @@ class Workout {
       localDate: _day(json['localDate']) ?? dayKey(startedAt),
       startedAt: startedAt,
       finishedAt: finishedAt == null ? null : DateTime.parse(finishedAt).toLocal(),
+      lastSetAt: lastSetAt == null ? null : DateTime.parse(lastSetAt).toLocal(),
       exercises: [
         for (final exercise in (json['exercises'] as List? ?? const []))
           WorkoutExercise.fromJson((exercise as Map).cast<String, Object?>()),

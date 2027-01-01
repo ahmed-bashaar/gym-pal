@@ -46,6 +46,29 @@ void main() {
     expect(st.active, isNull);
   });
 
+  testWidgets('a workout finished the next morning shows the time up to its last set', (tester) async {
+    var now = DateTime(2026, 12, 18, 18);
+    final appState = AppState(MemoryStorage(), clock: () => now);
+    final plan = appState.addStarter(starters.first);
+    final workout = appState.startWorkout(plan: plan, routine: appState.nextRoutine(plan));
+    now = DateTime(2026, 12, 18, 18, 50);
+    appState.logSet(workout.exercises.first, LoggedSet(weight: 20, reps: 10));
+    now = DateTime(2026, 12, 19, 8);
+
+    await tester.pumpWidget(
+      _app(
+        appState,
+        Builder(
+          builder: (context) => TextButton(onPressed: () => showFinishSheet(context), child: const Text('open')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('50:00'), findsOneWidget);
+  });
+
   testWidgets('Save to a routine with no plans creates My routine', (tester) async {
     final st = AppState(MemoryStorage());
     final w = st.startWorkout();

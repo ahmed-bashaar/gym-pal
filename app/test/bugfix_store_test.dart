@@ -93,6 +93,49 @@ void main() {
     expect(ids, contains(ow.id));
   });
 
+  group('a workout you forgot to finish', () {
+    final lastSetAt = DateTime(2026, 12, 18, 18, 50);
+    late MemoryStorage storage;
+    late AppState appState;
+
+    setUp(() {
+      now = DateTime(2026, 12, 18, 18);
+      storage = MemoryStorage();
+      appState = fresh(storage);
+      appState.startWorkout().exercises.add(WorkoutExercise('bench-press'));
+      now = lastSetAt;
+      appState.logSet(appState.active!.exercises.first, LoggedSet(weight: 60, reps: 8));
+    });
+
+    test('ends at its last set, also after the app was closed', () async {
+      await appState.flush();
+      final reopened = fresh(storage);
+      await reopened.load();
+      now = DateTime(2026, 12, 19, 8);
+
+      expect(reopened.finishActive()!.finishedAt, lastSetAt);
+    });
+
+    test('ends when Finish is tapped if that is within the hour', () {
+      now = lastSetAt.add(const Duration(minutes: 59));
+
+      expect(appState.finishActive()!.finishedAt, now);
+    });
+
+    test('ends at its last set when it makes way for the one going on now', () async {
+      await appState.flush();
+      final blocked = Slow(storage.data);
+      final later = fresh(blocked);
+      await later.load();
+      now = DateTime(2026, 12, 19, 8);
+      later.startWorkout();
+      blocked.fail = false;
+      await later.retryRead();
+
+      expect(later.workouts.single.finishedAt, lastSetAt);
+    });
+  });
+
   test('a reset while a retry reads is not undone by it', () async {
     final mem = Slow(jsonEncode((fresh()..addStarter(starters.first)).toJson()));
     final st = fresh(mem);

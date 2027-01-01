@@ -51,7 +51,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
       return null;
     }
 
-    workout.finishedAt = now;
+    workout.finishedAt = workout.endIfFinished(now);
     _noteOccurrences(workout);
     workout.exercises.removeWhere((workoutExercise) => workoutExercise.logged.isEmpty);
     workouts.add(workout);
@@ -109,6 +109,7 @@ mixin WorkoutActions on AppData, ExerciseSetup {
   /// Logs a set and returns it (pr is set).
   LoggedSet logSet(WorkoutExercise workoutExercise, LoggedSet loggedSet) {
     workoutExercise.logged.add(loggedSet);
+    active!.lastSetAt = now;
     _remarkPrs(workoutExercise.exerciseId, active!);
     changed();
     return loggedSet;

@@ -114,7 +114,7 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = AppScope.of(context).now.difference(workout.startedAt);
+    final duration = workout.endIfFinished(AppScope.of(context).now).difference(workout.startedAt);
 
     return Wrap(
       runSpacing: space2,
@@ -162,7 +162,7 @@ class _PlanProgress extends StatelessWidget {
     final appState = AppScope.of(context);
     final colors = context.gp;
 
-    final savedWorkout = _asSaved(workout, appState.now);
+    final savedWorkout = _asSaved(workout, workout.endIfFinished(appState.now));
     final allWorkouts = [...appState.workouts, savedWorkout];
     // A workout belongs to the day it started, even if Finish is after midnight.
     final startDay = parseDay(workout.localDate);
