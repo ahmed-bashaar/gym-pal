@@ -19,6 +19,10 @@ import 'package:material_ui/material_ui.dart';
 /// The phone's side of the notification plugin: what is showing, what is scheduled and what is allowed.
 class _FakePhone {
   bool isAllowed = true;
+  bool allowsExactAlarms = false;
+
+  /// The user says no when asked for notifications.
+  bool refusesNotifications = false;
 
   /// Time zones the phone's own list does not have.
   Set<String> unknownZones = {};
@@ -40,9 +44,11 @@ class _FakePhone {
       case 'checkPermissions':
         return {'isEnabled': isAllowed};
       case 'requestNotificationsPermission' || 'requestPermissions':
-        return isAllowed = true;
-      case 'canScheduleExactNotifications' || 'requestExactAlarmsPermission':
-        return false;
+        return isAllowed = !refusesNotifications;
+      case 'canScheduleExactNotifications':
+        return allowsExactAlarms;
+      case 'requestExactAlarmsPermission':
+        return allowsExactAlarms = true;
       case 'pendingNotificationRequests':
         return [for (final id in scheduled.keys) _notification(id)];
       case 'getActiveNotifications':
@@ -141,28 +147,60 @@ void main() {
     expect(phone.scheduled.keys, isNot(contains(ReminderSync.restId)));
   });
 
+  Future<void> chooseSound(WidgetTester tester) async {
+    final settings = AppScope(
+      state: AppState(MemoryStorage()),
+      child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
+    );
+    await tester.pumpWidget(settings);
+    await tester.scrollUntilVisible(find.text('Sound'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Sound'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sound'));
+    await tester.pumpAndSettle();
+  }
+
   const permissionRequests = {
     TargetPlatform.android: 'requestNotificationsPermission',
     TargetPlatform.iOS: 'requestPermissions',
   };
   for (final MapEntry(key: platform, value: request) in permissionRequests.entries) {
-    testWidgets('${platform.name}: choosing a rest alert asks for notifications, nothing else', (tester) async {
-      phone.isAllowed = false;
+    testWidgets('${platform.name}: choosing a rest alert asks for notifications', (tester) async {
+      phone
+        ..isAllowed = false
+        ..allowsExactAlarms = true;
       await tester.runAsync(() => startAppOn(platform));
-      final settings = AppScope(
-        state: AppState(MemoryStorage()),
-        child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
-      );
-      await tester.pumpWidget(settings);
-      await tester.scrollUntilVisible(find.text('Sound'), 200, scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(find.text('Sound'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sound'));
-      await tester.pumpAndSettle();
+      await chooseSound(tester);
       debugDefaultTargetPlatformOverride = null;
 
       expect(phone.callCount(request), 1);
-      expect(phone.callCount('requestExactAlarmsPermission'), 0);
+      expect(find.byType(Dialog), findsNothing);
     });
   }
+
+  testWidgets('choosing a rest alert offers on-time alerts again while they are off', (tester) async {
+    await tester.runAsync(() => startAppOn(TargetPlatform.android));
+    await chooseSound(tester);
+    expect(find.text('Buzz right when rest ends?'), findsOneWidget);
+    expect(phone.allowsExactAlarms, isFalse);
+
+    await tester.tap(find.text('Open setting'));
+    await tester.pumpAndSettle();
+    expect(phone.allowsExactAlarms, isTrue);
+
+    await tester.tap(find.text('Both'));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+    expect(find.text('Buzz right when rest ends?'), findsNothing);
+  });
+
+  testWidgets('with notifications refused, on-time alerts are not offered', (tester) async {
+    phone
+      ..isAllowed = false
+      ..refusesNotifications = true;
+    await tester.runAsync(() => startAppOn(TargetPlatform.android));
+    await chooseSound(tester);
+    debugDefaultTargetPlatformOverride = null;
+    expect(find.text('Buzz right when rest ends?'), findsNothing);
+  });
 }

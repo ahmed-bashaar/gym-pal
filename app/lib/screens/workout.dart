@@ -225,15 +225,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
 
     // Its own once-only marker: also reached when notifications were allowed earlier.
-    if (!await reminderSync.shouldAskOnTimeOnce() || !mounted) return;
-    final wantsOnTime = await showGpConfirm(
-      context,
-      title: 'Buzz right when rest ends?',
-      text: 'Turn on “Alarms & reminders” so it’s on time with the phone locked.',
-      action: 'Open setting',
-      cancel: 'Not now',
-    );
-    if (wantsOnTime) await reminderSync.requestOnTimeAlerts();
+    if (await reminderSync.shouldAskOnTimeOnce() && mounted) await askForOnTimeAlerts(context);
   }
 
   /// A free workout starts empty: opens the picker, and drops the workout when nothing is picked.

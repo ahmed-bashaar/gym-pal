@@ -12,6 +12,7 @@ import 'backup_and_restore.dart';
 import 'reminder_settings.dart';
 import 'reset_data.dart';
 import 'settings_rows.dart';
+import 'workout_alerts.dart';
 
 /// Pushes Settings (gear in the top bar of all three tabs).
 Future<void> openSettings(BuildContext context) =>
@@ -204,7 +205,11 @@ class _WorkoutSettings extends StatelessWidget {
     Future<void> setRestAlert(String restAlert) async {
       appState.setWorkoutPrefs(alert: restAlert);
       final isAllowed = await reminderSync.requestPermission();
-      if (!isAllowed && context.mounted) showGpSnack(context, notificationsOff);
+      if (!context.mounted) return;
+      if (!isAllowed) return showGpSnack(context, notificationsOff);
+
+      final isOnTime = await reminderSync.canAlertOnTime();
+      if (!isOnTime && context.mounted) await askForOnTimeAlerts(context);
     }
 
     return RowGroup(

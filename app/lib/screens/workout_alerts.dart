@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
 import '../logic/set_text.dart';
 import '../logic/workout_progress.dart';
 import '../platform/notifications.dart';
+import '../ui/widgets.dart';
 import 'workout_session.dart';
 
 /// Rest that ended longer ago than this ended while the app was in the background.
@@ -49,6 +53,19 @@ Future<void> _alertRestOver(String restAlert) async {
   // The notification carries the sound and vibration, once; vibrate here only when it can't.
   final alerted = await reminderSync.restOverNow(restAlert);
   if (!alerted && restAlert != 'sound') HapticFeedback.heavyImpact();
+}
+
+/// Offers Android's "Alarms & reminders" switch, without which rest alerts can be late.
+Future<void> askForOnTimeAlerts(BuildContext context) async {
+  unawaited(reminderSync.markAskedOnTime());
+  final wantsOnTime = await showGpConfirm(
+    context,
+    title: 'Buzz right when rest ends?',
+    text: 'Turn on “Alarms & reminders” so it’s on time with the phone locked.',
+    action: 'Open setting',
+    cancel: 'Not now',
+  );
+  if (wantsOnTime) await reminderSync.requestOnTimeAlerts();
 }
 
 /// Keeps the ongoing workout notification in step (deduped, so cheap per tick).

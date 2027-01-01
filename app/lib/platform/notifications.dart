@@ -358,31 +358,34 @@ class ReminderSync {
     }
   }
 
-  Future<void> markAsked() async {
+  Future<void> markAsked() => _markAsked(_askedFileName);
+
+  Future<void> _markAsked(String fileName) async {
     try {
-      final askedFile = await _documentsFile(_askedFileName);
+      final askedFile = await _documentsFile(fileName);
       await askedFile.writeAsString('asked');
     } catch (_) {
       // Not fatal: the question comes once more.
     }
   }
 
-  /// True once ever, when notifications are on (granted now or earlier) but
+  /// True until asked once, when notifications are on (granted now or earlier) but
   /// exact alarms are not, so rest alerts could be late. Asked apart from
-  /// [shouldAskOnce], which a phone with notifications already on skips.
+  /// [shouldAskOnce], which a phone with notifications already on skips. The
+  /// caller calls [markAskedOnTime] when it asks.
   Future<bool> shouldAskOnTimeOnce() async {
     if (!_ready) return false;
     try {
       final askedFile = await _documentsFile(_onTimeAskedFileName);
       if (await askedFile.exists()) return false;
       if (!(await _areNotificationsOn() ?? false)) return false;
-      if (await canAlertOnTime()) return false;
-      await askedFile.writeAsString('asked');
-      return true;
+      return !await canAlertOnTime();
     } catch (_) {
       return false;
     }
   }
+
+  Future<void> markAskedOnTime() => _markAsked(_onTimeAskedFileName);
 
   /// Android 14+ denies exact alarms by default, so rest alerts can be late.
   /// True when there is nothing to ask (granted, older Android, iOS, tests).
