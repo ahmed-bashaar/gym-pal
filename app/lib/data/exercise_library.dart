@@ -1,6 +1,6 @@
 import 'models.dart';
 
-/// The curated library (~70). Ids are stored in workouts: never rename one.
+/// The curated library. Ids are stored in workouts: never rename one.
 const library = <Exercise>[
   // Legs
   Exercise(

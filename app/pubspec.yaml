@@ -1,7 +1,7 @@
 name: gym_pal
 description: "Gym Pal: a calm, local-only gym companion."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0-rc.1+2
 
 environment:
   sdk: ^3.14.3
@@ -26,6 +26,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/form/
+  licenses:
+    - assets/fonts/OFL.txt
   fonts:
     - family: Barlow
       fonts:
