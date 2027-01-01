@@ -128,7 +128,7 @@ void main() {
 
   testWidgets('session detail set editor lays out at 200% text', (t) async {
     _phone200(t);
-    final st = AppState(MemoryStorage());
+    final st = AppState(MemoryStorage(), clock: () => DateTime(2026, 12, 18));
     final w = benchDay(st, '2026-12-01');
     st.debugAddWorkout(w);
     await t.pumpWidget(_app(st, SessionScreen(workout: w)));
