@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "customExercises": [
+    {
+      "id": "xhp2tc4yrk06",
+      "name": "Sled push",
+      "type": "repsOnly",
+      "area": "legs",
+      "equipment": "bodyweight",
+      "restSec": 60,
+      "increment": 2.5,
+      "barKg": null,
+      "custom": true
+    }
+  ],
+  "plans": [
+    {
+      "id": "php2tc4yrk00",
+      "name": "Full Body",
+      "kit": "gym",
+      "when": "setDays",
+      "days": 21,
+      "everyN": 2,
+      "weeklyAim": 3,
+      "routineIds": [
+        "rhp2tc4yrk01",
+        "rhp2tc4yrk02"
+      ],
+      "nextRoutineId": "rhp2tc4yrk02",
+      "createdOn": "2026-12-14",
+      "whenChangedOn": "2026-12-14",
+      "reminderOn": true,
+      "reminderMinutes": 1110
+    },
+    {
+      "id": "php2tc4yrk03",
+      "name": "Core at home",
+      "kit": "none",
+      "when": "everyN",
+      "days": 0,
+      "everyN": 2,
+      "weeklyAim": null,
+      "routineIds": [
+        "rhp2tc4yrk04",
+        "rhp2tc4yrk05"
+      ],
+      "nextRoutineId": "rhp2tc4yrk04",
+      "createdOn": "2026-12-14",
+      "whenChangedOn": "2026-12-14",
+      "reminderOn": false,
+      "reminderMinutes": 1080
+    }
+  ],
+  "routines": [
+    {
+      "id": "rhp2tc4yrk01",
+      "planId": "php2tc4yrk00",
+      "name": "Full Body A",
+      "exercises": [
+        {
+          "exerciseId": "back-squat",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        },
+        {
+          "exerciseId": "bench-press",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        },
+        {
+          "exerciseId": "barbell-row",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        },
+        {
+          "exerciseId": "plank",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 30.0
+        }
+      ]
+    },
+    {
+      "id": "rhp2tc4yrk02",
+      "planId": "php2tc4yrk00",
+      "name": "Full Body B",
+      "exercises": [
+        {
+          "exerciseId": "deadlift",
+          "sets": 2,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 40.0
+        },
+        {
+          "exerciseId": "overhead-press",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        },
+        {
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 25.0
+        },
+        {
+          "exerciseId": "db-lunge",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 6.0
+        }
+      ]
+    },
+    {
+      "id": "rhp2tc4yrk04",
+      "planId": "php2tc4yrk03",
+      "name": "Core A",
+      "exercises": [
+        {
+          "exerciseId": "plank",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 30.0
+        },
+        {
+          "exerciseId": "dead-bug",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": null
+        },
+        {
+          "exerciseId": "bird-dog",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": null
+        },
+        {
+          "exerciseId": "hollow-hold",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        }
+      ]
+    },
+    {
+      "id": "rhp2tc4yrk05",
+      "planId": "php2tc4yrk03",
+      "name": "Core B",
+      "exercises": [
+        {
+          "exerciseId": "side-plank",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 20.0
+        },
+        {
+          "exerciseId": "crunch",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": null
+        },
+        {
+          "exerciseId": "glute-bridge",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": null
+        },
+        {
+          "exerciseId": "plank",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "start": 30.0
+        }
+      ]
+    }
+  ],
+  "workouts": [
+    {
+      "id": "whp2tc4yrk07",
+      "planId": "php2tc4yrk00",
+      "routineId": "rhp2tc4yrk01",
+      "planNameSnapshot": "Full Body",
+      "routineNameSnapshot": "Full Body A",
+      "localDate": "2026-12-14",
+      "startedAt": "2026-12-14T17:00:00.000Z",
+      "finishedAt": "2026-12-14T17:09:00.000Z",
+      "lastSetAt": "2026-12-14T17:06:00.000Z",
+      "exercises": [
+        {
+          "exerciseId": "back-squat",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": 60.0,
+              "reps": 8,
+              "seconds": null,
+              "distanceKm": null,
+              "pr": false
+            },
+            {
+              "weight": 62.5,
+              "reps": 8,
+              "seconds": null,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false
+        },
+        {
+          "exerciseId": "plank",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": null,
+              "reps": null,
+              "seconds": 45,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false
+        }
+      ]
+    },
+    {
+      "id": "whp50pxmgw08",
+      "planId": null,
+      "routineId": null,
+      "planNameSnapshot": null,
+      "routineNameSnapshot": "One-time workout",
+      "localDate": "2026-12-16",
+      "startedAt": "2026-12-16T17:00:00.000Z",
+      "finishedAt": "2026-12-16T17:09:00.000Z",
+      "lastSetAt": "2026-12-16T17:06:00.000Z",
+      "exercises": [
+        {
+          "exerciseId": "outdoor-run",
+          "planned": 1,
+          "logged": [
+            {
+              "weight": null,
+              "reps": null,
+              "seconds": 1500,
+              "distanceKm": 5.0,
+              "pr": false
+            }
+          ],
+          "skipped": false
+        },
+        {
+          "exerciseId": "pull-up",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": 5.0,
+              "reps": 8,
+              "seconds": null,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false
+        },
+        {
+          "exerciseId": "xhp2tc4yrk06",
+          "planned": 3,
+          "logged": [
+            {
+              "weight": null,
+              "reps": 20,
+              "seconds": null,
+              "distanceKm": null,
+              "pr": false
+            }
+          ],
+          "skipped": false
+        }
+      ]
+    }
+  ],
+  "active": {
+    "id": "whp6wiyups09",
+    "planId": "php2tc4yrk00",
+    "routineId": "rhp2tc4yrk02",
+    "planNameSnapshot": "Full Body",
+    "routineNameSnapshot": "Full Body B",
+    "localDate": "2026-12-18",
+    "startedAt": "2026-12-18T10:00:00.000Z",
+    "finishedAt": null,
+    "lastSetAt": "2026-12-18T10:00:00.000Z",
+    "exercises": [
+      {
+        "exerciseId": "deadlift",
+        "planned": 2,
+        "logged": [
+          {
+            "weight": 80.0,
+            "reps": 5,
+            "seconds": null,
+            "distanceKm": null,
+            "pr": false
+          }
+        ],
+        "skipped": false
+      },
+      {
+        "exerciseId": "overhead-press",
+        "planned": 3,
+        "logged": [],
+        "skipped": false
+      },
+      {
+        "exerciseId": "lat-pulldown",
+        "planned": 3,
+        "logged": [],
+        "skipped": false
+      },
+      {
+        "exerciseId": "db-lunge",
+        "planned": 3,
+        "logged": [],
+        "skipped": false
+      }
+    ]
+  },
+  "theme": "dark",
+  "restAlert": "sound",
+  "keepScreenOn": false,
+  "units": "lb",
+  "lastBackupOn": "2026-12-18",
+  "exerciseOverrides": {
+    "back-squat": {
+      "restSec": 150,
+      "inc_lb": 5.0
+    }
+  },
+  "defaultRest": {
+    "big": 180
+  },
+  "builderAnswers": {
+    "gear": [
+      "dumbbells"
+    ],
+    "daysPerWeek": 4,
+    "sessionMinutes": 60,
+    "goal": "strength",
+    "experience": "experienced"
+  },
+  "exportedAt": "2026-12-18T10:03:00.000Z"
+}
