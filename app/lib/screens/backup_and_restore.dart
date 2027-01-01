@@ -22,8 +22,8 @@ Future<void> backUpToFile(BuildContext context) async {
   if (appState.savesBlocked) return showGpSnack(context, 'Can’t read your saved data, so no backup was made.');
 
   try {
-    final fileName = await shareBackup(appState);
-    if (fileName != null && context.mounted) showGpSnack(context, 'Backup saved · $fileName');
+    final isSaved = await saveBackup(appState);
+    if (isSaved && context.mounted) showGpSnack(context, 'Backup saved');
   } catch (error) {
     debugPrint('Backup failed: $error');
     if (context.mounted) showGpSnack(context, 'Couldn’t make the backup. Nothing on this phone has changed.');

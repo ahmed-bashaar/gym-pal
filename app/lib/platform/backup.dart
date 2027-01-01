@@ -1,10 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../data/day.dart';
 import '../data/store.dart';
@@ -12,27 +9,27 @@ import '../data/store.dart';
 /// "gympal-2026-12-18.json"
 String backupName(DateTime day) => 'gympal-${dayKey(day)}.json';
 
-/// Counts the share sheets opened: a double tap opens two, and only the last one's answer is real.
-int _shareCount = 0;
-
-/// Writes the backup to a temp file and opens the share sheet. Returns the file
-/// name, or null if the sheet was dismissed (nothing counts as backed up then).
-Future<String?> shareBackup(AppState appState) async {
-  final shareNumber = ++_shareCount;
-  final name = backupName(appState.today);
-  final directory = await getTemporaryDirectory();
-  final file = File('${directory.path}/$name');
-  await file.writeAsString(appState.backupJson(), flush: true);
-
-  final backup = XFile(file.path, mimeType: 'application/json');
-  final result = await SharePlus.instance.share(ShareParams(files: [backup], title: name));
-  if (result.status == ShareResultStatus.dismissed || shareNumber != _shareCount) return null;
-  appState.markBackedUp();
-  return name;
-}
-
-/// Android's and iOS's answer to a second pick while the first is open.
+/// Android's and iOS's answer to a second window while the first is open.
 const _pickerAlreadyOpenCodes = {'already_active', 'multiple_request'};
+
+/// Opens the phone's save window on a backup of everything. True once the file is written; false when the
+/// window was closed or already open.
+Future<bool> saveBackup(AppState appState) async {
+  final Uri? savedFile;
+  try {
+    savedFile = await FilePicker.saveFile(
+      fileName: backupName(appState.today),
+      bytes: utf8.encode(appState.backupJson()),
+      mimeType: 'application/json',
+    );
+  } on PlatformException catch (error) {
+    if (_pickerAlreadyOpenCodes.contains(error.code)) return false; // a double tap
+    rethrow;
+  }
+  if (savedFile == null) return false;
+  appState.markBackedUp();
+  return true;
+}
 
 /// Far above years of training; a video picked by mistake would not fit in memory.
 const _maxBackupBytes = 50 * 1024 * 1024;

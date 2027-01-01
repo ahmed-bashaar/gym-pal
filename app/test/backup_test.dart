@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_pal/data/models.dart';
 import 'package:gym_pal/data/starter_plans.dart';
@@ -141,4 +143,96 @@ void main() {
     expect(st.plans, isEmpty);
     await st.flush();
   });
+
+  group('Back up to file', () {
+    late _FakeSaveWindow saveWindow;
+    setUp(() {
+      final platform = FilePickerPlatform.instance;
+      addTearDown(() => FilePickerPlatform.instance = platform);
+      FilePickerPlatform.instance = saveWindow = _FakeSaveWindow();
+    });
+
+    Future<AppState> openSettings(WidgetTester tester) async {
+      final appState = _filled();
+      await tester.pumpWidget(
+        AppScope(
+          state: appState,
+          child: MaterialApp(theme: gpTheme(Brightness.light), home: const SettingsScreen()),
+        ),
+      );
+      await tester.scrollUntilVisible(find.text('Back up to file'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Back up to file'));
+      await tester.pumpAndSettle();
+      return appState;
+    }
+
+    testWidgets('counts as backed up once the phone has written the file', (tester) async {
+      final saving = Completer<Uri?>();
+      saveWindow.answer = () => saving.future;
+      final appState = await openSettings(tester);
+      await tester.tap(find.text('Back up to file'));
+      await tester.pumpAndSettle();
+      expect(saveWindow.offeredName, 'gympal-2026-12-18.json');
+      expect(find.text('Backup saved'), findsNothing);
+      expect(appState.lastBackupOn, isNull);
+
+      saving.complete(Uri.parse('/document/primary:Download/gympal-2026-12-18.json'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backup saved'), findsOneWidget);
+      expect(appState.lastBackupOn, '2026-12-18');
+      expect(AppState.parseBackup(utf8.decode(saveWindow.bytes!)).data.workouts, hasLength(1));
+    });
+
+    testWidgets('closing the save window backs nothing up and says nothing', (tester) async {
+      final appState = await openSettings(tester);
+      saveWindow.answer = () async => null;
+      await tester.tap(find.text('Back up to file'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ackup saved'), findsNothing);
+      expect(appState.lastBackupOn, isNull);
+    });
+
+    testWidgets('a file that could not be written is not a backup', (tester) async {
+      final appState = await openSettings(tester);
+      saveWindow.answer = () async => throw PlatformException(code: 'Error while saving file');
+      await tester.tap(find.text('Back up to file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t make the backup. Nothing on this phone has changed.'), findsOneWidget);
+      expect(appState.lastBackupOn, isNull);
+    });
+
+    testWidgets('a double tap while the window opens is not an error', (tester) async {
+      await openSettings(tester);
+      saveWindow.answer = () async => throw PlatformException(code: 'already_active');
+      await tester.tap(find.text('Back up to file'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Couldn’t'), findsNothing);
+    });
+  });
+}
+
+/// The phone's "save as" window.
+class _FakeSaveWindow extends FilePickerPlatform {
+  late Future<Uri?> Function() answer;
+  String? offeredName;
+  Uint8List? bytes;
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    offeredName = fileName;
+    this.bytes = bytes;
+    return answer();
+  }
 }
