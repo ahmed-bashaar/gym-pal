@@ -31,7 +31,7 @@ flutter test
 | `app/lib/platform` | The phone: notifications and backup files |
 | `app/lib/screens`, `app/lib/ui` | The screens, and the parts they share |
 | `app/tool/form_art` | How the exercise drawings are made (`STYLE.md`) |
-| `docs` | The design history. Where a document and the app differ, the app is right |
+| `docs` | The design history, and the list for testing on a phone (`phone-test.md`). Where a design document and the app differ, the app is right |
 
 In the code and the saved file, a *plan* is what the app calls a routine, and a *routine* is what it calls a workout.
 
